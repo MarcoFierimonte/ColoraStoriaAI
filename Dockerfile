@@ -37,6 +37,7 @@ COPY packages ./packages
 COPY backend ./backend
 COPY prompts ./prompts
 COPY dataset ./dataset
+COPY --from=builder /app/web-app/src/assets/images/examples ./web-app/src/assets/images/examples
 COPY firebase-applet-config.json ./
 
 RUN chown -R node:node /app

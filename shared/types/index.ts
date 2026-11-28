@@ -43,3 +43,20 @@ export {
   type RedeemInviteRequest,
   type UpdateInviteRequest,
 } from './access.ts';
+
+export {
+  type AddFreeBookPageRequest,
+  type AdminFreeBookSourceItem,
+  type AdminFreeBookSourceKind,
+  type AdminFreeBookSourcesResponse,
+  type AdminFreeBooksListResponse,
+  type AdminTransformPhotoPreviewResponse,
+  type CreateFreeBookRequest,
+  type FreeBookAccentTone,
+  type FreeBookAdminDto,
+  type FreeBookPageSummary,
+  type FreeBookPublicDto,
+  type PublicFreeBooksListResponse,
+  type UpdateFreeBookPageRequest,
+  type UpdateFreeBookRequest,
+} from './freeBooks.ts';

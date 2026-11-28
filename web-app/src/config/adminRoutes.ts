@@ -1,4 +1,4 @@
-export type AdminServiceTab = 'prompt-lab' | 'invites' | 'telemetry';
+export type AdminServiceTab = 'prompt-lab' | 'free-books' | 'invites' | 'telemetry';
 
 export const ADMIN_BASE_PATH = '/admin';
 
@@ -14,6 +14,13 @@ export const ADMIN_TABS: Array<{
     shortLabel: 'Prompt & Batch',
     description:
       'Testa i prompt su più immagini con API Standard o Batch (-50%), scarica i risultati, ricevi email e salva note.',
+  },
+  {
+    id: 'free-books',
+    label: 'Libri Gratuiti (Landing)',
+    shortLabel: 'Libri Gratuiti',
+    description:
+      'Crea e pubblica i libri tematici gratuiti (4 pagine ciascuno) visibili e scaricabili da tutti sulla landing page.',
   },
   {
     id: 'invites',
@@ -39,7 +46,12 @@ export function isAdminPath(pathname: string): boolean {
 export function parseAdminTabFromSearch(search: string): AdminServiceTab {
   const params = new URLSearchParams(search);
   const raw = params.get('tab')?.trim().toLowerCase();
-  if (raw === 'invites' || raw === 'telemetry' || raw === 'prompt-lab') {
+  if (
+    raw === 'free-books' ||
+    raw === 'invites' ||
+    raw === 'telemetry' ||
+    raw === 'prompt-lab'
+  ) {
     return raw;
   }
   return 'prompt-lab';

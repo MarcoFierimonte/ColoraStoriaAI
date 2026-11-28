@@ -3,6 +3,8 @@ import sharp from 'sharp';
 import type { PrintPdfLayout } from '../../../../../shared/types/index.ts';
 import {
   PrintPdfError,
+  type GenerateBookPrintPdfInput,
+  type GeneratedBookPrintPdfResult,
   type GeneratePrintPdfInput,
   type GeneratedPrintPdfResult,
   type PrintPdfGenerator,
@@ -153,24 +155,33 @@ function drawCutGuides(page: PDFPage, geometry: LayoutGeometry) {
   }
 }
 
-export class SharpPdfLibGenerator implements PrintPdfGenerator {
-  async generatePdf(
-    input: GeneratePrintPdfInput
-  ): Promise<GeneratedPrintPdfResult> {
-    const { mimeType, buffer } = parseImageDataUrl(input.imageDataUrl);
-    const geometry = getLayoutGeometry(input.layout);
+function sanitizeBookFilenameSlug(raw?: string): string {
+  const normalized = (raw ?? '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64);
+  return normalized || 'libro-gratuito';
+}
 
-    // Exact 300 DPI target dimensions for the chosen cell geometry
+export class SharpPdfLibGenerator implements PrintPdfGenerator {
+  private async masterImageForCell(
+    dataUrl: string,
+    cellWidthPt: number,
+    cellHeightPt: number
+  ): Promise<Buffer> {
+    const { mimeType, buffer } = parseImageDataUrl(dataUrl);
     const targetWidthPx = Math.max(
       600,
-      Math.round((geometry.cellWidthPt / 72) * PRINT_DPI)
+      Math.round((cellWidthPt / 72) * PRINT_DPI)
     );
     const targetHeightPx = Math.max(
       600,
-      Math.round((geometry.cellHeightPt / 72) * PRINT_DPI)
+      Math.round((cellHeightPt / 72) * PRINT_DPI)
     );
 
-    let masteredPng: Buffer;
     try {
       const pipeline =
         mimeType === 'image/svg+xml'
@@ -183,7 +194,7 @@ export class SharpPdfLibGenerator implements PrintPdfGenerator {
       // 3. Upscale smoothly with Lanczos3 to 300 DPI for the exact cell size
       // 4. Clean levels (linear 1.28, -42): forces >=92% light paper background to pure #FFFFFF and <=13% dark ink to #000000 while keeping anti-aliased facial details smooth
       // 5. Mild sharpen + lossless PNG
-      masteredPng = await pipeline
+      return await pipeline
         .flatten({ background: '#ffffff' })
         .grayscale()
         .resize({
@@ -204,6 +215,17 @@ export class SharpPdfLibGenerator implements PrintPdfGenerator {
         `sharp print mastering failed: ${msg}`
       );
     }
+  }
+
+  async generatePdf(
+    input: GeneratePrintPdfInput
+  ): Promise<GeneratedPrintPdfResult> {
+    const geometry = getLayoutGeometry(input.layout);
+    const masteredPng = await this.masterImageForCell(
+      input.imageDataUrl,
+      geometry.cellWidthPt,
+      geometry.cellHeightPt
+    );
 
     const pdfDoc = await PDFDocument.create();
     pdfDoc.setTitle(`ColoraStoria - Stampa A4 (${input.layout})`);
@@ -251,6 +273,65 @@ export class SharpPdfLibGenerator implements PrintPdfGenerator {
       pdfBuffer: Buffer.from(pdfBytes),
       filename: `colorastoria-stampa-${input.layout}.pdf`,
       layout: input.layout,
+      pageWidthPt: geometry.pageWidthPt,
+      pageHeightPt: geometry.pageHeightPt,
+    };
+  }
+
+  async generateBookPdf(
+    input: GenerateBookPrintPdfInput
+  ): Promise<GeneratedBookPrintPdfResult> {
+    if (
+      !Array.isArray(input.pagesDataUrls) ||
+      input.pagesDataUrls.length < 1 ||
+      input.pagesDataUrls.length > 24
+    ) {
+      throw new PrintPdfError(
+        'Il libro PDF deve contenere tra 1 e 24 pagine valide.',
+        400,
+        `Invalid pagesDataUrls count: ${Array.isArray(input.pagesDataUrls) ? input.pagesDataUrls.length : 'not-array'}`
+      );
+    }
+
+    const geometry = getLayoutGeometry('1-up');
+    const pdfDoc = await PDFDocument.create();
+    const safeTitle = input.bookTitle?.trim() || 'Libro da colorare';
+    pdfDoc.setTitle(`ColoraStoria - ${safeTitle}`);
+    pdfDoc.setCreator('ColoraStoria Print Engine');
+    pdfDoc.setProducer('ColoraStoria');
+
+    for (const pageDataUrl of input.pagesDataUrls) {
+      const masteredPng = await this.masterImageForCell(
+        pageDataUrl,
+        geometry.cellWidthPt,
+        geometry.cellHeightPt
+      );
+      const page = pdfDoc.addPage([geometry.pageWidthPt, geometry.pageHeightPt]);
+      const embeddedImage = await pdfDoc.embedPng(masteredPng);
+
+      const scale = Math.min(
+        geometry.cellWidthPt / embeddedImage.width,
+        geometry.cellHeightPt / embeddedImage.height
+      );
+      const drawWidth = embeddedImage.width * scale;
+      const drawHeight = embeddedImage.height * scale;
+      const drawX = SAFE_MARGIN_PT + (geometry.cellWidthPt - drawWidth) / 2;
+      const drawY = SAFE_MARGIN_PT + (geometry.cellHeightPt - drawHeight) / 2;
+
+      page.drawImage(embeddedImage, {
+        x: drawX,
+        y: drawY,
+        width: drawWidth,
+        height: drawHeight,
+      });
+    }
+
+    const slug = sanitizeBookFilenameSlug(input.filenameSlug ?? input.bookTitle);
+    const pdfBytes = await pdfDoc.save();
+    return {
+      pdfBuffer: Buffer.from(pdfBytes),
+      filename: `colorastoria-${slug}.pdf`,
+      pageCount: input.pagesDataUrls.length,
       pageWidthPt: geometry.pageWidthPt,
       pageHeightPt: geometry.pageHeightPt,
     };

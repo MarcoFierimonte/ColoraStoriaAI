@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   ArrowLeft,
   BarChart3,
+  BookOpen,
   FlaskConical,
   LogIn,
   LogOut,
@@ -25,6 +26,7 @@ import {
   PromptEvalWorkbench,
   type PromptEvalQuickSampleOption,
 } from '../modules/prompt-eval';
+import { AdminFreeBooksPanel } from './AdminFreeBooksPanel';
 import { AdminInvitesPanel } from './AdminInvitesPanel';
 import { AdminTelemetryPanel } from './AdminTelemetryPanel';
 import { UiBadge, UiButton, UiCard } from './ui';
@@ -265,9 +267,11 @@ export function AdminPage({
             const Icon =
               tab.id === 'prompt-lab'
                 ? FlaskConical
-                : tab.id === 'invites'
-                  ? Ticket
-                  : BarChart3;
+                : tab.id === 'free-books'
+                  ? BookOpen
+                  : tab.id === 'invites'
+                    ? Ticket
+                    : BarChart3;
             return (
               <button
                 key={tab.id}
@@ -305,6 +309,8 @@ export function AdminPage({
               onSelectRunId={onSelectRunId}
               quickSamples={quickSamples}
             />
+          ) : activeTab === 'free-books' ? (
+            <AdminFreeBooksPanel />
           ) : activeTab === 'invites' ? (
             <AdminInvitesPanel />
           ) : (

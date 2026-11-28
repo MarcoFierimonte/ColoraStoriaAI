@@ -228,6 +228,23 @@
     display: none;
   }
 
+  .cs-books-track {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    touch-action: manipulation;
+    scrollbar-width: thin;
+    padding: 4px 4px 10px;
+  }
+
+  .cs-book-slide {
+    flex: 0 0 min(268px, 78vw);
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+
   .cs-carousel-slide {
     flex: 0 0 100%;
     min-width: 0;
@@ -801,7 +818,8 @@
 
 @media (prefers-reduced-motion: no-preference) {
   html,
-  .cs-carousel-track {
+  .cs-carousel-track,
+  .cs-books-track {
     scroll-behavior: smooth;
   }
 }

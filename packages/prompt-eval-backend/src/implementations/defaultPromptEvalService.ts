@@ -291,11 +291,21 @@ export class DefaultPromptEvalService implements PromptEvalService {
     );
   }
 
-  private async loadDatasetItemOrThrow(
-    ref: PromptEvalDatasetItemRef
-  ): Promise<PromptEvalStoredDatasetItem> {
-    const validDatasetId = assertValidEntityId(ref.datasetId, 'dataset');
-    const validItemId = assertValidEntityId(ref.itemId, 'elemento dataset');
+  async loadDatasetItemBytes(
+    datasetId: string,
+    itemId: string
+  ): Promise<PromptEvalStoredDatasetItem | null> {
+    const validDatasetId = assertValidEntityId(datasetId, 'dataset');
+    const validItemId = assertValidEntityId(itemId, 'elemento dataset');
+
+    if (validDatasetId.startsWith('repo:')) {
+      return (
+        (await this.datasetRepository?.loadDatasetItemBytes(
+          validDatasetId,
+          validItemId
+        )) ?? null
+      );
+    }
 
     if (this.datasetRepository) {
       const fromRepo = await this.datasetRepository.loadDatasetItemBytes(
@@ -305,12 +315,17 @@ export class DefaultPromptEvalService implements PromptEvalService {
       if (fromRepo) return fromRepo;
     }
 
-    const fromStore = await this.datasetStore.loadDatasetItemBytes(
-      validDatasetId,
-      validItemId
-    );
-    if (fromStore) return fromStore;
+    return this.datasetStore.loadDatasetItemBytes(validDatasetId, validItemId);
+  }
 
+  private async loadDatasetItemOrThrow(
+    ref: PromptEvalDatasetItemRef
+  ): Promise<PromptEvalStoredDatasetItem> {
+    const loaded = await this.loadDatasetItemBytes(ref.datasetId, ref.itemId);
+    if (loaded) return loaded;
+
+    const validDatasetId = assertValidEntityId(ref.datasetId, 'dataset');
+    const validItemId = assertValidEntityId(ref.itemId, 'elemento dataset');
     throw new PromptEvalError(
       `Immagine "${validItemId}" del dataset "${validDatasetId}" non trovata.`,
       404,

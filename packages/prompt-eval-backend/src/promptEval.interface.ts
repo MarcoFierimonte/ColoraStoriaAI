@@ -319,6 +319,10 @@ export interface PromptEvalService {
   ): ResolvedPromptPreview;
   listDatasets(): Promise<PromptEvalDatasetSummary[]>;
   getDataset(datasetId: string): Promise<PromptEvalDatasetDetail>;
+  loadDatasetItemBytes(
+    datasetId: string,
+    itemId: string
+  ): Promise<PromptEvalStoredDatasetItem | null>;
   createDataset(
     input: CreatePromptEvalDatasetInput
   ): Promise<PromptEvalDatasetDetail>;

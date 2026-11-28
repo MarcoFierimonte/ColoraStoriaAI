@@ -318,6 +318,67 @@
         "imageDataUrl": { "type": "string" }
       },
       "required": ["id", "index", "name", "mimeType", "sizeBytes", "imageDataUrl"]
+    },
+    "FreeBook": {
+      "title": "FreeBook",
+      "description": "Server-managed thematic free coloring book with page summaries and cover reference",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 240 },
+        "accentTone": {
+          "type": "string",
+          "enum": ["yellow", "mint", "pink", "lavender", "sky"]
+        },
+        "targetPages": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "coverPageId": { "type": ["string", "null"] },
+        "pages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" },
+              "sortOrder": { "type": "integer" },
+              "mode": { "type": "string", "enum": ["fedele", "creativa"] },
+              "themeId": { "type": "string" },
+              "ageGroup": { "type": "string" },
+              "previewDataUrl": { "type": "string" }
+            },
+            "required": ["id", "title", "sortOrder", "mode", "previewDataUrl"]
+          }
+        },
+        "createdAtMs": { "type": "integer" },
+        "updatedAtMs": { "type": "integer" },
+        "createdByEmail": { "type": "string" }
+      },
+      "required": [
+        "id",
+        "slug",
+        "title",
+        "accentTone",
+        "targetPages",
+        "published",
+        "sortOrder",
+        "pages",
+        "createdAtMs",
+        "updatedAtMs"
+      ]
+    },
+    "FreeBookPageAsset": {
+      "title": "FreeBookPageAsset",
+      "description": "High-resolution grayscale WebP coloring page stored server-side for print PDF/PNG export",
+      "type": "object",
+      "properties": {
+        "pageId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "drawingDataUrl": { "type": "string" },
+        "updatedAtMs": { "type": "integer" }
+      },
+      "required": ["pageId", "drawingDataUrl", "updatedAtMs"]
     }
   },
   "firestore": {
@@ -362,6 +423,27 @@
         "$ref": "#/entities/PromptEvalDatasetItem"
       },
       "description": "Server-only normalized dataset images and thumbnails"
+    },
+    "/free_books/{bookId}": {
+      "schema": {
+        "$ref": "#/entities/FreeBook"
+      },
+      "description": "Server-only thematic free coloring books catalog"
+    },
+    "/free_books/{bookId}/page_assets/{pageId}": {
+      "schema": {
+        "$ref": "#/entities/FreeBookPageAsset"
+      },
+      "description": "Server-only high-resolution WebP drawings for free coloring books"
+    },
+    "/free_books_meta/{docId}": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "seededAtMs": { "type": "integer" }
+        }
+      },
+      "description": "Server-only one-time seed guard metadata for free coloring books"
     }
   }
 }

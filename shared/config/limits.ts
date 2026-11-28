@@ -73,3 +73,21 @@ export type PrintPdfLayout = (typeof PRINT_PDF_LAYOUTS)[number];
 export function isPrintPdfLayout(value: string): value is PrintPdfLayout {
   return (PRINT_PDF_LAYOUTS as readonly string[]).includes(value);
 }
+
+export const DEFAULT_FREE_BOOK_TARGET_PAGES = 4;
+export const MAX_FREE_BOOK_PAGES = 8;
+export const FREE_BOOK_ACCENT_TONES = [
+  'yellow',
+  'mint',
+  'pink',
+  'lavender',
+  'sky',
+] as const;
+
+export type FreeBookAccentTone = (typeof FREE_BOOK_ACCENT_TONES)[number];
+
+export function isFreeBookAccentTone(
+  value: string
+): value is FreeBookAccentTone {
+  return (FREE_BOOK_ACCENT_TONES as readonly string[]).includes(value);
+}

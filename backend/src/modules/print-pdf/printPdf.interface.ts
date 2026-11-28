@@ -13,6 +13,20 @@ export interface GeneratedPrintPdfResult {
   pageHeightPt: number;
 }
 
+export interface GenerateBookPrintPdfInput {
+  pagesDataUrls: string[];
+  bookTitle?: string;
+  filenameSlug?: string;
+}
+
+export interface GeneratedBookPrintPdfResult {
+  pdfBuffer: Buffer;
+  filename: string;
+  pageCount: number;
+  pageWidthPt: number;
+  pageHeightPt: number;
+}
+
 export class PrintPdfError extends Error {
   readonly statusCode: number;
   readonly rawDetails?: string;
@@ -27,4 +41,7 @@ export class PrintPdfError extends Error {
 
 export interface PrintPdfGenerator {
   generatePdf(input: GeneratePrintPdfInput): Promise<GeneratedPrintPdfResult>;
+  generateBookPdf(
+    input: GenerateBookPrintPdfInput
+  ): Promise<GeneratedBookPrintPdfResult>;
 }

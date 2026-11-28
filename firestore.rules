@@ -125,5 +125,18 @@ service cloud.firestore {
         allow read, write: if false;
       }
     }
+
+    // Thematic free coloring books & high-res page assets are strictly managed server-side via firebase-admin
+    match /free_books/{bookId} {
+      allow read, write: if false;
+
+      match /page_assets/{pageId} {
+        allow read, write: if false;
+      }
+    }
+
+    match /free_books_meta/{docId} {
+      allow read, write: if false;
+    }
   }
 }

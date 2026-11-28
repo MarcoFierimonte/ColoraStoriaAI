@@ -1,0 +1,112 @@
+import type {
+  ColoringAgeGroup,
+  ColoringStyleMode,
+  FreeBookAccentTone,
+  ProviderId,
+  ThemeId,
+} from '../config/limits.ts';
+
+export type { FreeBookAccentTone };
+
+export interface FreeBookPageSummary {
+  id: string;
+  title: string;
+  sortOrder: number;
+  mode: ColoringStyleMode;
+  themeId?: ThemeId;
+  ageGroup?: ColoringAgeGroup;
+  previewDataUrl: string;
+}
+
+export interface FreeBookPublicDto {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  accentTone: FreeBookAccentTone;
+  targetPages: number;
+  coverPageId: string | null;
+  coverPreviewDataUrl: string | null;
+  pages: FreeBookPageSummary[];
+  updatedAtMs: number;
+}
+
+export interface FreeBookAdminDto extends FreeBookPublicDto {
+  published: boolean;
+  sortOrder: number;
+  createdAtMs: number;
+  createdByEmail: string;
+}
+
+export interface PublicFreeBooksListResponse {
+  books: FreeBookPublicDto[];
+}
+
+export interface AdminFreeBooksListResponse {
+  books: FreeBookAdminDto[];
+}
+
+export interface CreateFreeBookRequest {
+  title: string;
+  description?: string;
+  accentTone?: FreeBookAccentTone;
+  published?: boolean;
+}
+
+export interface UpdateFreeBookRequest {
+  title?: string;
+  description?: string;
+  accentTone?: FreeBookAccentTone;
+  published?: boolean;
+  sortOrder?: number;
+  coverPageId?: string | null;
+  pageOrderIds?: string[];
+}
+
+export interface UpdateFreeBookPageRequest {
+  title: string;
+}
+
+export type AdminFreeBookSourceKind =
+  | 'example_drawing'
+  | 'eval_output'
+  | 'example_photo'
+  | 'dataset_photo';
+
+export interface AdminFreeBookSourceItem {
+  sourceKind: AdminFreeBookSourceKind;
+  sourceId: string;
+  label: string;
+  groupLabel: string;
+  previewDataUrl?: string;
+  suggestedMode?: ColoringStyleMode;
+  suggestedThemeId?: ThemeId;
+  suggestedAgeGroup?: ColoringAgeGroup;
+}
+
+export interface AdminFreeBookSourcesResponse {
+  readyDrawings: AdminFreeBookSourceItem[];
+  transformablePhotos: AdminFreeBookSourceItem[];
+}
+
+export interface AdminTransformPhotoPreviewResponse {
+  drawingDataUrl: string;
+  previewDataUrl: string;
+  mode: ColoringStyleMode;
+  themeId?: ThemeId;
+  ageGroup?: ColoringAgeGroup;
+  promptVersion: string;
+  provider: ProviderId;
+  model: string;
+  estimatedCostUsd: number;
+}
+
+export interface AddFreeBookPageRequest {
+  title: string;
+  sourceId?: string;
+  drawingDataUrl?: string;
+  mode?: ColoringStyleMode;
+  themeId?: ThemeId;
+  ageGroup?: ColoringAgeGroup;
+  setAsCover?: boolean;
+}

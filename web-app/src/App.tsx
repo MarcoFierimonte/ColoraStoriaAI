@@ -18,6 +18,7 @@ import { SITE_TEMPLATE } from './config/siteTemplate';
 import {
   BottomCtaSection,
   CategoriesSection,
+  FreeBooksSection,
   HeroSection,
   HowItWorksSection,
   Navbar,
@@ -421,6 +422,7 @@ export default function App() {
               activeCategoryLabel={activeCategoryLabel}
               onSelectCategory={handleSelectCategory}
             />
+            <FreeBooksSection />
             <HowItWorksSection />
             <div ref={bottomCtaSentinelRef}>
               <BottomCtaSection onStartClick={openCreator} />

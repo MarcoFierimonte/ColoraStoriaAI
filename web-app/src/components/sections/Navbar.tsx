@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import {
   BarChart3,
+  BookOpen,
   FlaskConical,
   Home,
   LogOut,
@@ -123,6 +124,12 @@ export function Navbar({
                   {SITE_TEMPLATE.examplesGallery.title}
                 </a>
                 <a
+                  href="#libri-gratuiti"
+                  className="rounded-[8px] px-2.5 py-1.5 text-sm font-bold text-[var(--cs-ink-muted)] hover:bg-[var(--cs-surface)] hover:text-[var(--cs-ink)] transition-colors"
+                >
+                  Libri gratuiti
+                </a>
+                <a
                   href="#come-funziona"
                   className="rounded-[8px] px-2.5 py-1.5 text-sm font-bold text-[var(--cs-ink-muted)] hover:bg-[var(--cs-surface)] hover:text-[var(--cs-ink)] transition-colors"
                 >
@@ -193,6 +200,16 @@ export function Navbar({
                   <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Crea pagina da colorare</span>
                 </button>
+                {isOnHomePage ? (
+                  <a
+                    href="#libri-gratuiti"
+                    onClick={() => closeAndRun(() => {})}
+                    className="w-full flex items-center gap-2.5 rounded-[8px] border-2 border-transparent px-2.5 py-2 text-left text-sm font-bold text-[var(--cs-ink)] hover:border-[var(--cs-border)] hover:bg-[var(--cs-bg)]"
+                  >
+                    <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>Libri da colorare gratuiti</span>
+                  </a>
+                ) : null}
               </div>
 
               {onNavigateAdmin ? (
@@ -222,6 +239,19 @@ export function Navbar({
                           aria-hidden="true"
                         />
                         <span>Laboratorio Prompt &amp; Batch</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          closeAndRun(() => onNavigateAdmin('free-books'))
+                        }
+                        className="w-full flex items-center gap-2.5 rounded-[8px] border-2 border-transparent px-2.5 py-2 text-left text-sm font-bold hover:border-[var(--cs-border)] hover:bg-[var(--cs-bg)] cursor-pointer"
+                      >
+                        <BookOpen
+                          className="h-4 w-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>Libri Gratuiti (Landing)</span>
                       </button>
                       <button
                         type="button"
