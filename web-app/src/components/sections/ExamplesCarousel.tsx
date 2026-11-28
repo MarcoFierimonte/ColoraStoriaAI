@@ -8,8 +8,12 @@ import {
 } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { SITE_TEMPLATE, type ExampleTrioSlot } from '../../config/siteTemplate';
-import { ModalDialog, UiBadge } from '../ui';
-import { ExampleTrio, type ExampleTilePreview } from './ExampleTrio';
+import { ModalDialog } from '../ui';
+import {
+  ExampleTrio,
+  TransitionArrowSymbol,
+  type ExampleTilePreview,
+} from './ExampleTrio';
 
 interface PendingScrollTarget {
   index: number;
@@ -51,9 +55,8 @@ export function ExamplesCarousel({
       onActiveIndexChange(settledIdx);
       if (settledIdx !== lastSettledIndexRef.current) {
         lastSettledIndexRef.current = settledIdx;
-        const settledItem = items[settledIdx];
         setSettledAnnouncement(
-          `Esempio ${settledIdx + 1} di ${items.length}: ${settledItem?.title ?? settledItem?.id ?? ''}`
+          `Esempio ${settledIdx + 1} di ${items.length}`
         );
       }
     },
@@ -194,8 +197,6 @@ export function ExamplesCarousel({
     }
   };
 
-  const activeItem = items[safeActiveIndex] ?? items[0];
-
   return (
     <section
       ref={sectionRef}
@@ -204,6 +205,7 @@ export function ExamplesCarousel({
       aria-roledescription="carousel"
       aria-label={examplesGallery.title}
     >
+      <TransitionArrowSymbol />
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-bold uppercase tracking-wider text-[var(--cs-ink-muted)]">
           {examplesGallery.title}
@@ -227,18 +229,13 @@ export function ExamplesCarousel({
             key={item.id}
             role="group"
             aria-roledescription="slide"
-            aria-label={`${index + 1} di ${items.length}: ${item.title ?? item.id}`}
+            aria-label={`${index + 1} di ${items.length}`}
             className="cs-carousel-slide"
           >
             <ExampleTrio
               item={item}
               priority={index === 0 ? 'lcp' : 'hidden-slide'}
-              onTileClick={(tile) =>
-                setZoomedTile({
-                  ...tile,
-                  title: item.title ?? activeItem.title,
-                })
-              }
+              onTileClick={setZoomedTile}
             />
           </div>
         ))}
@@ -267,7 +264,7 @@ export function ExamplesCarousel({
               key={item.id}
               type="button"
               className="cs-carousel-dot"
-              aria-label={`Mostra esempio ${index + 1}: ${item.title ?? item.id}`}
+              aria-label={`Mostra esempio ${index + 1}`}
               aria-current={index === safeActiveIndex ? 'true' : undefined}
               onClick={() => scrollToIndex(index)}
             />
@@ -293,23 +290,17 @@ export function ExamplesCarousel({
       <ModalDialog
         open={zoomedTile !== null}
         size="examples"
-        title={zoomedTile?.title ?? examplesGallery.title}
+        title={zoomedTile?.label ?? examplesGallery.title}
         closeLabel={examplesGallery.zoomCloseLabel}
         onRequestClose={() => setZoomedTile(null)}
       >
         {zoomedTile ? (
           <div className="space-y-3 px-4 pb-[calc(20px+env(safe-area-inset-bottom,0px))] pt-1">
-            <div className="flex items-center gap-2">
-              <UiBadge tone={zoomedTile.badgeTone}>{zoomedTile.label}</UiBadge>
-            </div>
             <img
               src={zoomedTile.src}
               alt={zoomedTile.alt}
               className="mx-auto max-h-[75dvh] w-auto max-w-full rounded-[10px] border-[3px] border-[var(--cs-border)] bg-white"
             />
-            <p className="text-sm text-[var(--cs-ink-muted)]">
-              {zoomedTile.alt}
-            </p>
           </div>
         ) : null}
       </ModalDialog>

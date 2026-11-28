@@ -269,12 +269,16 @@ test('DefaultFreeBooksService seeds mixed book once, allows public downloads wit
         Authorization: 'Bearer admin-token',
         'Content-Type': 'application/json',
       },
+      // Title is optional: the simplified Admin UI sends none.
       body: JSON.stringify({
-        title: 'Bimbo tra i dinosauri',
         sourceId: 'example_drawing::toddler-playing-creative.webp',
       }),
     });
     assert.equal(addPage2Res.status, 201);
+    const addPage2Json = (await addPage2Res.json()) as {
+      book: { pages: Array<{ title: string }> };
+    };
+    assert.equal(addPage2Json.book.pages[1].title, 'Disegno da colorare');
 
     const publishRes = await fetch(`${base}/admin/free-books/${dinoBookId}`, {
       method: 'PATCH',
@@ -400,11 +404,30 @@ test('DefaultFreeBooksService seeds mixed book once, allows public downloads wit
     assert.equal(createdExJson.example.hasCreative, true);
     assert.equal(createdExJson.example.bundledPhotoSlug, null);
 
-    // Public list now includes the 7th custom example
+    // Title and category are optional (tagless 1-click publish from Admin)
+    const taglessExRes = await fetch(`${base}/admin/free-books/examples`, {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer admin-token',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        photoSourceId: 'example_photo::cute-cat-photo.jpg',
+        faithfulSourceId: 'example_drawing::cute-cat-faithful.webp',
+      }),
+    });
+    assert.equal(taglessExRes.status, 201);
+    const taglessExJson = (await taglessExRes.json()) as {
+      example: { id: string; title: string; categoryLabel: string };
+    };
+    assert.equal(taglessExJson.example.title, 'Esempio');
+    assert.equal(taglessExJson.example.categoryLabel, 'Animali');
+
+    // Public list now includes the 2 custom examples
     const pubEx2Json = (await (
       await fetch(`${base}/free-books/examples`)
     ).json()) as { examples: Array<{ id: string }> };
-    assert.equal(pubEx2Json.examples.length, 7);
+    assert.equal(pubEx2Json.examples.length, 8);
 
     // Removing the only drawing slot is rejected
     const clearOnlyDrawing = await fetch(
@@ -432,7 +455,7 @@ test('DefaultFreeBooksService seeds mixed book once, allows public downloads wit
     const pubEx3Json = (await (
       await fetch(`${base}/free-books/examples`)
     ).json()) as { examples: Array<{ id: string }> };
-    assert.equal(pubEx3Json.examples.length, 6);
+    assert.equal(pubEx3Json.examples.length, 7);
     assert.equal(
       pubEx3Json.examples.some((e) => e.id === pubExJson.examples[0].id),
       false

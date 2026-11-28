@@ -251,7 +251,7 @@ export class FetchFreeBooksClient implements FreeBooksApiClient {
     if (input.drawingFile) {
       const formData = new FormData();
       formData.append('drawing', input.drawingFile);
-      formData.append('title', input.title);
+      if (input.title) formData.append('title', input.title);
       if (input.mode) formData.append('mode', input.mode);
       if (input.themeId) formData.append('themeId', input.themeId);
       if (input.ageGroup) formData.append('ageGroup', input.ageGroup);
@@ -365,8 +365,10 @@ export class FetchFreeBooksClient implements FreeBooksApiClient {
 
     if (input.photoFile || input.faithfulFile || input.creativeFile) {
       const formData = new FormData();
-      formData.append('title', input.title);
-      formData.append('categoryLabel', input.categoryLabel);
+      if (input.title) formData.append('title', input.title);
+      if (input.categoryLabel) {
+        formData.append('categoryLabel', input.categoryLabel);
+      }
       if (input.published !== undefined) {
         formData.append('published', String(input.published));
       }

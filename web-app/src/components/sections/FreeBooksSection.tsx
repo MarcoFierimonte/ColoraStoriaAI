@@ -33,23 +33,6 @@ const BOOK_COVER_BG: Record<FreeBookAccentTone, string> = {
   sky: 'bg-[var(--cs-sky)]',
 };
 
-const PAGE_MODE_LABELS: Record<string, string> = {
-  fedele: 'Fedele',
-  pirati: 'Pirati',
-  unicorni: 'Unicorni',
-  draghi: 'Draghi',
-  spazio: 'Spazio',
-  dinosauri: 'Dinosauri',
-  principessa: 'Principessa',
-};
-
-function formatPageBadge(page: FreeBookPageSummary): string {
-  if (page.mode === 'creativa' && page.themeId) {
-    return PAGE_MODE_LABELS[page.themeId] ?? 'Creativa';
-  }
-  return 'Fedele';
-}
-
 let supportsDisplayTransition: boolean | undefined;
 
 function canTransitionDisplay(): boolean {
@@ -599,18 +582,13 @@ export function FreeBooksSection() {
                         key={page.id}
                         className="flex flex-col gap-2 rounded-[10px] border-2 border-[var(--cs-border)] bg-white p-2 shadow-[3px_3px_0_var(--cs-border)]"
                       >
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="rounded-[6px] border border-[var(--cs-border)] bg-[var(--cs-yellow)] px-1.5 py-0.5 text-[11px] font-bold font-mono-num">
-                            Pag. {pageIdx + 1}
-                          </span>
-                          <span className="text-[10px] font-bold text-[var(--cs-ink-muted)] truncate">
-                            {formatPageBadge(page)}
-                          </span>
-                        </div>
+                        <span className="self-start rounded-[6px] border border-[var(--cs-border)] bg-[var(--cs-yellow)] px-1.5 py-0.5 text-[11px] font-bold font-mono-num">
+                          Pag. {pageIdx + 1}
+                        </span>
 
                         <button
                           type="button"
-                          aria-label={`Ingrandisci disegno ${page.title}`}
+                          aria-label={`Ingrandisci pagina ${pageIdx + 1}`}
                           onClick={() => {
                             setZoomPdfLayout('1-up');
                             setZoomPage({
@@ -623,7 +601,7 @@ export function FreeBooksSection() {
                         >
                           <img
                             src={page.previewDataUrl}
-                            alt={`Disegno da colorare: ${page.title}`}
+                            alt={`Pagina ${pageIdx + 1} da colorare`}
                             className="h-full w-full object-contain bg-white p-1"
                           />
                           <span
@@ -634,9 +612,6 @@ export function FreeBooksSection() {
                           </span>
                         </button>
 
-                        <h4 className="text-xs font-bold leading-snug text-[var(--cs-ink)] line-clamp-2">
-                          {page.title}
-                        </h4>
                       </article>
                     ))}
                   </div>
@@ -679,7 +654,7 @@ export function FreeBooksSection() {
         size="examples"
         title={
           zoomPage
-            ? `${zoomPage.page.title} (Pag. ${zoomPage.index + 1})`
+            ? `Pagina ${zoomPage.index + 1}`
             : 'Anteprima disegno'
         }
         closeLabel="Chiudi anteprima"
@@ -690,7 +665,7 @@ export function FreeBooksSection() {
             <div className="mx-auto max-w-[340px] aspect-[1/1.414] overflow-hidden rounded-[12px] border-[3px] border-[var(--cs-border)] bg-white shadow-[4px_4px_0_var(--cs-border)]">
               <img
                 src={zoomPage.page.previewDataUrl}
-                alt={`Anteprima disegno da colorare: ${zoomPage.page.title}`}
+                alt={`Anteprima pagina ${zoomPage.index + 1} da colorare`}
                 className="h-full w-full object-contain bg-white p-2"
               />
             </div>

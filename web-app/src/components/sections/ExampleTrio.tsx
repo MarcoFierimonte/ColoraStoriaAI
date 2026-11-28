@@ -1,11 +1,14 @@
-import { ArrowRight, ZoomIn } from 'lucide-react';
+import { ZoomIn } from 'lucide-react';
 import type { ExampleTrioSlot } from '../../config/siteTemplate';
-import { UiBadge } from '../ui';
+
+/** Shared `<symbol>` id rendered once by `ExamplesCarousel` (see `TransitionArrowSymbol`). */
+export const TRANSITION_ARROW_SYMBOL_ID = 'cs-example-transition-arrow';
+
+export const EXAMPLE_PHOTO_CAPTION = 'Foto originale';
+export const EXAMPLE_DRAWING_CAPTION = 'Foto da colorare';
 
 export interface ExampleTilePreview {
-  title?: string;
   label: string;
-  badgeTone: 'yellow' | 'mint' | 'pink';
   src: string;
   alt: string;
 }
@@ -16,195 +19,195 @@ export interface ExampleTrioProps {
   onTileClick?: (tile: ExampleTilePreview) => void;
 }
 
+/**
+ * Inline SVG sprite with the playful curved "photo → drawing" arrow.
+ * Render it once per page and reference it with `<use href>` in every slide.
+ */
+export function TransitionArrowSymbol() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="0"
+      height="0"
+      style={{ position: 'absolute', overflow: 'hidden' }}
+    >
+      <symbol id={TRANSITION_ARROW_SYMBOL_ID} viewBox="0 0 72 48">
+        {/* Swooping hand-drawn style curve */}
+        <path
+          d="M14 4 C 2 18, 18 30, 34 26 S 52 30, 44 42"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {/* Arrow head pointing down */}
+        <path
+          d="M35 37 L 44 44 L 50 34"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {/* Little sparkle */}
+        <path
+          d="M60 8 L 62 14 L 68 16 L 62 18 L 60 24 L 58 18 L 52 16 L 58 14 Z"
+          fill="var(--cs-yellow)"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        <circle cx="54" cy="30" r="2.2" fill="var(--cs-pink-strong)" />
+      </symbol>
+    </svg>
+  );
+}
+
+function Caption({ children }: { children: string }) {
+  return (
+    <figcaption className="text-center text-xs font-extrabold uppercase tracking-wider text-[var(--cs-ink-muted)]">
+      {children}
+    </figcaption>
+  );
+}
+
 interface DrawingTileProps {
-  badgeLabel: string;
-  badgeTone: 'mint' | 'pink';
-  loading?: 'eager' | 'lazy';
+  src: string;
+  alt: string;
+  loading?: 'lazy';
   fetchPriority?: 'high' | 'low';
-  src?: string;
-  alt?: string;
   width?: number;
   height?: number;
   onClick?: (tile: ExampleTilePreview) => void;
 }
 
 function DrawingTile({
-  badgeLabel,
-  badgeTone,
-  loading,
-  fetchPriority,
   src,
   alt,
+  loading,
+  fetchPriority,
   width,
   height,
   onClick,
 }: DrawingTileProps) {
-  if (!src) return null;
-
-  const resolvedAlt = alt ?? badgeLabel;
-  const imgElement = (
-    <img
-      src={src}
-      alt={resolvedAlt}
-      width={width}
-      height={height}
-      loading={loading}
-      fetchPriority={fetchPriority}
-      decoding="async"
-      className="block w-full aspect-[3/4] object-contain bg-white"
-    />
-  );
-
   return (
-    <div className="cs-tile">
-      {onClick ? (
-        <button
-          type="button"
-          onClick={() =>
-            onClick({
-              label: badgeLabel,
-              badgeTone,
-              src,
-              alt: resolvedAlt,
-            })
-          }
-          aria-label={`Ingrandisci ${badgeLabel}: ${resolvedAlt}`}
-          className="group relative block w-full cursor-zoom-in text-left focus-visible:outline-[3px] focus-visible:outline-[var(--cs-pink-strong)] focus-visible:outline-offset-[-3px]"
-        >
-          {imgElement}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute right-2 bottom-2 inline-grid h-7 w-7 place-items-center rounded-[7px] border-2 border-[var(--cs-border)] bg-[var(--cs-bg)]/95 opacity-85 transition-opacity group-hover:opacity-100"
-          >
-            <ZoomIn className="h-3.5 w-3.5" />
-          </span>
-        </button>
-      ) : (
-        imgElement
-      )}
-      <UiBadge
-        tone={badgeTone}
-        className="pointer-events-none absolute left-2 top-2"
+    <button
+      type="button"
+      onClick={() => onClick?.({ label: EXAMPLE_DRAWING_CAPTION, src, alt })}
+      aria-label={`Ingrandisci ${EXAMPLE_DRAWING_CAPTION.toLowerCase()}`}
+      className="group relative block w-full cursor-zoom-in overflow-hidden rounded-[14px] border-[3px] border-[var(--cs-border)] bg-white p-1.5 shadow-[5px_5px_0_var(--cs-border)] focus-visible:outline-[3px] focus-visible:outline-[var(--cs-pink-strong)] focus-visible:outline-offset-2"
+    >
+      <img
+        src={src}
+        alt={alt}
+        width={width}
+        height={height}
+        loading={loading}
+        fetchPriority={fetchPriority}
+        decoding="async"
+        className="block w-full aspect-[3/4] object-contain bg-white"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute right-2 bottom-2 inline-grid h-7 w-7 place-items-center rounded-[7px] border-2 border-[var(--cs-border)] bg-[var(--cs-bg)]/95 opacity-75 transition-opacity group-hover:opacity-100"
       >
-        {badgeLabel}
-      </UiBadge>
-    </div>
+        <ZoomIn className="h-3.5 w-3.5" />
+      </span>
+    </button>
   );
 }
 
+/**
+ * One example slide: "Foto originale" → curved arrow → "Foto da colorare".
+ * No titles, tags or badges: the visual transition tells the story.
+ */
 export function ExampleTrio({
   item,
   priority = 'default',
   onTileClick,
 }: ExampleTrioProps) {
-  const resolvedLoading: 'eager' | 'lazy' | undefined =
-    priority === 'lcp' ? undefined : 'lazy';
+  const isHidden = priority === 'hidden-slide';
+  const loading: 'lazy' | undefined = priority === 'lcp' ? undefined : 'lazy';
+  const lowPriority: 'low' | undefined = isHidden ? 'low' : undefined;
 
-  const primaryFetchPriority: 'high' | 'low' | undefined =
-    priority === 'lcp'
-      ? 'high'
-      : priority === 'hidden-slide'
-        ? 'low'
-        : undefined;
+  const drawings = [
+    item.faithfulSrc
+      ? { src: item.faithfulSrc, alt: item.faithfulAlt ?? 'Disegno da colorare' }
+      : null,
+    item.creativeSrc
+      ? { src: item.creativeSrc, alt: item.creativeAlt ?? 'Disegno da colorare' }
+      : null,
+  ].filter((d): d is { src: string; alt: string } => d !== null);
 
-  const secondaryFetchPriority: 'low' | undefined =
-    priority === 'hidden-slide' ? 'low' : undefined;
-
-  const photoAlt = item.photoAlt ?? item.photoLabel;
-  const hasFaithful = Boolean(item.faithfulSrc);
-  const hasCreative = Boolean(item.creativeSrc);
-  const hasBothDrawings = hasFaithful && hasCreative;
+  const photoAlt = item.photoAlt ?? EXAMPLE_PHOTO_CAPTION;
 
   return (
-    <figure className="m-0 grid gap-2.5 sm:gap-3" aria-label={item.ariaLabel}>
-      {/* Compact horizontal source strip so photo + drawing(s) fit above the mobile fold */}
-      <div className="flex items-center gap-2.5 sm:gap-3 rounded-[12px] border-[3px] border-[var(--cs-border)] bg-[var(--cs-surface)] p-2 shadow-[4px_4px_0_var(--cs-border)]">
-        {item.photoSrc ? (
+    <div className="grid justify-items-center gap-1" aria-label={item.ariaLabel} role="group">
+      {item.photoSrc ? (
+        <figure className="m-0 grid w-full justify-items-center gap-1.5">
+          <Caption>{EXAMPLE_PHOTO_CAPTION}</Caption>
           <button
             type="button"
             onClick={() =>
               onTileClick?.({
-                label: item.photoLabel,
-                badgeTone: 'yellow',
+                label: EXAMPLE_PHOTO_CAPTION,
                 src: item.photoSrc!,
                 alt: photoAlt,
               })
             }
-            aria-label={`Ingrandisci ${item.photoLabel}: ${photoAlt}`}
-            className="relative w-[88px] sm:w-[118px] shrink-0 overflow-hidden rounded-[8px] border-2 border-[var(--cs-border)] bg-white cursor-zoom-in focus-visible:outline-[3px] focus-visible:outline-[var(--cs-pink-strong)] focus-visible:outline-offset-2"
+            aria-label={`Ingrandisci ${EXAMPLE_PHOTO_CAPTION.toLowerCase()}`}
+            className="block w-[150px] sm:w-[188px] -rotate-2 cursor-zoom-in overflow-hidden rounded-[12px] border-[3px] border-[var(--cs-border)] bg-white p-1 shadow-[3px_3px_0_var(--cs-border)] transition-transform hover:rotate-0 focus-visible:outline-[3px] focus-visible:outline-[var(--cs-pink-strong)] focus-visible:outline-offset-2"
           >
             <img
               src={item.photoSrc}
               alt={photoAlt}
               width={item.photoWidth ?? item.width}
               height={item.photoHeight ?? item.height}
-              loading={resolvedLoading}
-              fetchPriority={primaryFetchPriority}
+              loading={loading}
+              fetchPriority={lowPriority}
               decoding="async"
-              className="block w-full aspect-[4/3] object-cover"
+              className="block w-full aspect-[4/3] rounded-[8px] object-cover"
             />
           </button>
-        ) : null}
+        </figure>
+      ) : null}
 
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <UiBadge tone="yellow">{item.photoLabel}</UiBadge>
-            {item.categoryLabel ? (
-              <UiBadge tone={item.categoryTone ?? 'yellow'}>
-                {item.categoryLabel}
-              </UiBadge>
-            ) : null}
-          </div>
-          <p className="truncate text-sm sm:text-base font-bold text-[var(--cs-ink)]">
-            {item.title ?? item.ariaLabel}
-          </p>
+      {item.photoSrc && drawings.length > 0 ? (
+        <div aria-hidden="true" className="text-[var(--cs-ink)] translate-x-3">
+          <svg width="60" height="40">
+            <use href={`#${TRANSITION_ARROW_SYMBOL_ID}`} />
+          </svg>
         </div>
+      ) : null}
 
-        <span
-          aria-hidden="true"
-          className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-[8px] border-2 border-[var(--cs-border)] bg-[var(--cs-bg)] text-[var(--cs-ink)]"
-        >
-          <ArrowRight className="h-4 w-4" />
-        </span>
-      </div>
-
-      {/* Prominent A4 coloring output(s): side-by-side when both exist, centered single card otherwise */}
-      <div
-        className={
-          hasBothDrawings
-            ? 'grid grid-cols-2 gap-2.5 sm:gap-3.5'
-            : 'mx-auto w-full max-w-[280px] sm:max-w-[310px]'
-        }
-      >
-        {hasFaithful ? (
-          <DrawingTile
-            badgeLabel={item.faithfulLabel}
-            badgeTone="mint"
-            loading={resolvedLoading}
-            fetchPriority={primaryFetchPriority}
-            src={item.faithfulSrc}
-            alt={item.faithfulAlt}
-            width={item.drawingWidth ?? item.width}
-            height={item.drawingHeight ?? item.height}
-            onClick={onTileClick}
-          />
-        ) : null}
-        {hasCreative ? (
-          <DrawingTile
-            badgeLabel={item.creativeLabel}
-            badgeTone="pink"
-            loading={resolvedLoading}
-            fetchPriority={
-              hasBothDrawings ? secondaryFetchPriority : primaryFetchPriority
+      {drawings.length > 0 ? (
+        <figure className="m-0 grid w-full justify-items-center gap-1.5">
+          <Caption>{EXAMPLE_DRAWING_CAPTION}</Caption>
+          <div
+            className={
+              drawings.length > 1
+                ? 'grid w-full grid-cols-2 gap-2.5 sm:gap-3.5'
+                : 'w-full max-w-[250px] sm:max-w-[290px]'
             }
-            src={item.creativeSrc}
-            alt={item.creativeAlt}
-            width={item.drawingWidth ?? item.width}
-            height={item.drawingHeight ?? item.height}
-            onClick={onTileClick}
-          />
-        ) : null}
-      </div>
-    </figure>
+          >
+            {drawings.map((drawing, idx) => (
+              <DrawingTile
+                key={drawing.src}
+                src={drawing.src}
+                alt={drawing.alt}
+                loading={loading}
+                fetchPriority={
+                  priority === 'lcp' && idx === 0 ? 'high' : lowPriority
+                }
+                width={item.drawingWidth ?? item.width}
+                height={item.drawingHeight ?? item.height}
+                onClick={onTileClick}
+              />
+            ))}
+          </div>
+        </figure>
+      ) : null}
+    </div>
   );
 }

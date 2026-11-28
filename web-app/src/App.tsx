@@ -382,13 +382,15 @@ export default function App() {
         return acc;
       }, []);
 
-      if (matchingIndices.length === 0) return;
+      if (items.length === 0) return;
 
       const currentMatchPos = matchingIndices.indexOf(activeSlideIndex);
       const nextIndex =
-        currentMatchPos >= 0
-          ? matchingIndices[(currentMatchPos + 1) % matchingIndices.length]
-          : matchingIndices[0];
+        matchingIndices.length === 0
+          ? (activeSlideIndex + 1) % items.length
+          : currentMatchPos >= 0
+            ? matchingIndices[(currentMatchPos + 1) % matchingIndices.length]
+            : matchingIndices[0];
 
       scrollSeqRef.current += 1;
       setScrollRequest({ index: nextIndex, seq: scrollSeqRef.current });

@@ -109,7 +109,8 @@ export interface AdminTransformPhotoPreviewResponse {
 }
 
 export interface AddFreeBookPageRequest {
-  title: string;
+  /** Optional; defaults to "Disegno da colorare" server-side. */
+  title?: string;
   sourceId?: string;
   drawingDataUrl?: string;
   mode?: ColoringStyleMode;
@@ -153,8 +154,10 @@ export interface AdminLandingExamplesListResponse {
 }
 
 export interface CreateLandingExampleRequest {
-  title: string;
-  categoryLabel: LandingExampleCategory;
+  /** Optional; defaults to "Esempio" server-side (not shown on the landing). */
+  title?: string;
+  /** Optional; defaults to "Animali" server-side. */
+  categoryLabel?: LandingExampleCategory;
   published?: boolean;
   creativeThemeId?: ThemeId;
   photoSourceId?: string;

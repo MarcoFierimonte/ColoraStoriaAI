@@ -792,6 +792,23 @@
     animation: var(--progress-bar-animation, revert-rule);
   }
 
+  .cs-input {
+    min-height: 40px;
+    padding: 8px 10px;
+    border: 2px solid var(--cs-border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--cs-ink);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+
+  .cs-input:focus-visible {
+    outline: 3px solid var(--cs-pink-strong);
+    outline-offset: 2px;
+  }
+
   .cs-admin-subtabs {
     display: flex;
     gap: 8px;

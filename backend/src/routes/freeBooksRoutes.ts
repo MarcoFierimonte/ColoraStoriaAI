@@ -459,7 +459,7 @@ export function createAdminFreeBooksRouter(deps?: {
     async (req: RequestWithAdmin, res: Response) => {
       try {
         const body = (req.body ?? {}) as Record<string, unknown>;
-        const rawCategory = String(body.categoryLabel ?? '').trim();
+        const rawCategory = String(body.categoryLabel ?? '').trim() || 'Animali';
         if (!isLandingExampleCategory(rawCategory)) {
           res.status(400).json({
             error:
@@ -474,7 +474,7 @@ export function createAdminFreeBooksRouter(deps?: {
 
         const example = await service.createLandingExample(
           {
-            title: String(body.title ?? ''),
+            title: String(body.title ?? '').trim() || 'Esempio',
             categoryLabel: rawCategory as LandingExampleCategory,
             published: readOptionalBool(body.published) ?? true,
             creativeThemeId:

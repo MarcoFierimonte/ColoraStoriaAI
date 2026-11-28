@@ -1603,14 +1603,8 @@ export class DefaultFreeBooksService implements FreeBooksService {
       );
     }
 
-    const title = String(input.title ?? '').trim().slice(0, 80);
-    if (!title) {
-      throw new FreeBooksError(
-        'Inserisci un titolo per la pagina.',
-        400,
-        'invalid_page_title'
-      );
-    }
+    const title =
+      String(input.title ?? '').trim().slice(0, 80) || 'Disegno da colorare';
 
     const resolved = await this.resolveDrawingInputBuffer({
       fileBuffer: input.uploadedDrawingBuffer,
@@ -1825,8 +1819,8 @@ export class DefaultFreeBooksService implements FreeBooksService {
       );
     }
 
-    const title = String(input.title ?? '').trim();
-    if (!title || title.length > 80) {
+    const title = String(input.title ?? '').trim() || 'Esempio';
+    if (title.length > 80) {
       throw new FreeBooksError(
         'Inserisci un titolo valido per l’esempio (max 80 caratteri).',
         400,
@@ -1834,7 +1828,7 @@ export class DefaultFreeBooksService implements FreeBooksService {
       );
     }
 
-    const categoryRaw = String(input.categoryLabel ?? '').trim();
+    const categoryRaw = String(input.categoryLabel ?? '').trim() || 'Animali';
     if (!isLandingExampleCategory(categoryRaw)) {
       throw new FreeBooksError(
         'Seleziona una categoria valida (Animali, Giocattoli, Paesaggi o Persone).',
