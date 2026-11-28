@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import { ShieldCheck, Ticket } from 'lucide-react';
-import { SITE_TEMPLATE } from '../../config/siteTemplate';
+import { SITE_TEMPLATE, type ExampleTrioSlot } from '../../config/siteTemplate';
 import type { AccessSessionResponse } from '../../modules/beta-access';
 import { UiBadge, UiButton } from '../ui';
 import { ExamplesCarousel } from './ExamplesCarousel';
@@ -8,6 +8,7 @@ import { ExamplesCarousel } from './ExamplesCarousel';
 export interface HeroSectionProps {
   isAdmin: boolean;
   accessSession: AccessSessionResponse | null;
+  examplesItems?: readonly ExampleTrioSlot[];
   activeSlideIndex: number;
   carouselScrollRequest: { index: number; seq: number } | null;
   carouselSectionRef: RefObject<HTMLElement | null>;
@@ -19,6 +20,7 @@ export interface HeroSectionProps {
 export function HeroSection({
   isAdmin,
   accessSession,
+  examplesItems,
   activeSlideIndex,
   carouselScrollRequest,
   carouselSectionRef,
@@ -86,6 +88,7 @@ export function HeroSection({
         </div>
 
         <ExamplesCarousel
+          items={examplesItems}
           activeIndex={activeSlideIndex}
           scrollRequest={carouselScrollRequest}
           sectionRef={carouselSectionRef}

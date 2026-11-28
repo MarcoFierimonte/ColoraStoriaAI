@@ -323,3 +323,9 @@ export const SITE_TEMPLATE = {
     inviteLogoutCta: 'Cambia invito',
   },
 } as const;
+
+export const BUNDLED_EXAMPLE_SLOTS_BY_ID: Readonly<
+  Record<string, ExampleTrioSlot>
+> = Object.fromEntries(
+  SITE_TEMPLATE.examplesGallery.items.map((item) => [item.id, item])
+);

@@ -305,6 +305,138 @@ test('DefaultFreeBooksService seeds mixed book once, allows public downloads wit
     ).json()) as { books: Array<{ id: string }> };
     assert.equal(afterDelList.books.length, 1);
     assert.equal(afterDelList.books[0].id, dinoBookId);
+
+    // 6. Landing Examples: auto-seeds 6 examples, serves WebP assets, supports Admin CRUD & single-drawing updates
+    const pubExRes = await fetch(`${base}/free-books/examples`);
+    assert.equal(pubExRes.status, 200);
+    const pubExJson = (await pubExRes.json()) as {
+      examples: Array<{
+        id: string;
+        slug: string;
+        title: string;
+        hasFaithful: boolean;
+        hasCreative: boolean;
+      }>;
+    };
+    assert.equal(pubExJson.examples.length, 6);
+    assert.equal(pubExJson.examples[0].slug, 'cute-cat');
+    assert.equal(pubExJson.examples[0].hasFaithful, true);
+    assert.equal(pubExJson.examples[0].hasCreative, true);
+
+    const photoAssetRes = await fetch(
+      `${base}/free-books/examples/${pubExJson.examples[0].id}/assets/photo?v=1`
+    );
+    assert.equal(photoAssetRes.status, 200);
+    assert.equal(photoAssetRes.headers.get('content-type'), 'image/webp');
+    const photoAssetBuf = Buffer.from(await photoAssetRes.arrayBuffer());
+    assert.equal(
+      photoAssetBuf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+        photoAssetBuf.subarray(8, 12).toString('ascii') === 'WEBP',
+      true
+    );
+
+    // Admin sources returns pairedPhotoSourceId and suggestedCategory on bundled examples
+    const sourcesRes = await fetch(`${base}/admin/free-books/sources`, {
+      headers: { Authorization: 'Bearer admin-token' },
+    });
+    assert.equal(sourcesRes.status, 200);
+    const sourcesJson = (await sourcesRes.json()) as {
+      readyDrawings: Array<{
+        sourceId: string;
+        pairedPhotoSourceId?: string;
+        suggestedCategory?: string;
+      }>;
+    };
+    const catExampleDrawing = sourcesJson.readyDrawings.find(
+      (item) => item.sourceId === 'example_drawing::cute-cat-creative.webp'
+    );
+    assert.ok(catExampleDrawing);
+    assert.equal(
+      catExampleDrawing.pairedPhotoSourceId,
+      'example_photo::cute-cat-photo.jpg'
+    );
+    assert.equal(catExampleDrawing.suggestedCategory, 'Animali');
+
+    // Create a new single-drawing landing example (requires original photo)
+    const missingPhotoEx = await fetch(`${base}/admin/free-books/examples`, {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer admin-token',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        title: 'Senza foto',
+        categoryLabel: 'Animali',
+        creativeSourceId: 'example_drawing::cute-cat-creative.webp',
+      }),
+    });
+    assert.equal(missingPhotoEx.status, 400);
+
+    const createExRes = await fetch(`${base}/admin/free-books/examples`, {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer admin-token',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        title: 'Gattino personalizzato',
+        categoryLabel: 'Animali',
+        creativeThemeId: 'dinosauri',
+        photoSourceId: 'example_photo::cute-cat-photo.jpg',
+        creativeDataUrl: transformed.drawingDataUrl,
+        published: true,
+      }),
+    });
+    assert.equal(createExRes.status, 201);
+    const createdExJson = (await createExRes.json()) as {
+      example: {
+        id: string;
+        hasFaithful: boolean;
+        hasCreative: boolean;
+        bundledPhotoSlug: string | null;
+      };
+    };
+    assert.equal(createdExJson.example.hasFaithful, false);
+    assert.equal(createdExJson.example.hasCreative, true);
+    assert.equal(createdExJson.example.bundledPhotoSlug, null);
+
+    // Public list now includes the 7th custom example
+    const pubEx2Json = (await (
+      await fetch(`${base}/free-books/examples`)
+    ).json()) as { examples: Array<{ id: string }> };
+    assert.equal(pubEx2Json.examples.length, 7);
+
+    // Removing the only drawing slot is rejected
+    const clearOnlyDrawing = await fetch(
+      `${base}/admin/free-books/examples/${createdExJson.example.id}`,
+      {
+        method: 'PATCH',
+        headers: {
+          Authorization: 'Bearer admin-token',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ clearCreative: true }),
+      }
+    );
+    assert.equal(clearOnlyDrawing.status, 400);
+
+    // Deleting seeded examples works without re-seeding
+    const delExRes = await fetch(
+      `${base}/admin/free-books/examples/${pubExJson.examples[0].id}`,
+      {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer admin-token' },
+      }
+    );
+    assert.equal(delExRes.status, 200);
+    const pubEx3Json = (await (
+      await fetch(`${base}/free-books/examples`)
+    ).json()) as { examples: Array<{ id: string }> };
+    assert.equal(pubEx3Json.examples.length, 6);
+    assert.equal(
+      pubEx3Json.examples.some((e) => e.id === pubExJson.examples[0].id),
+      false
+    );
   } finally {
     server.close();
   }

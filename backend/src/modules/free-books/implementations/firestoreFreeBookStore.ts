@@ -9,11 +9,16 @@ import {
   isColoringAgeGroup,
   isColoringStyleMode,
   isFreeBookAccentTone,
+  isLandingExampleCategory,
 } from '../../../../../shared/config/index.ts';
-import type { FreeBookPageSummary } from '../../../../../shared/types/index.ts';
+import type {
+  FreeBookPageSummary,
+  LandingExampleSlot,
+} from '../../../../../shared/types/index.ts';
 import type {
   FreeBookStore,
   StoredFreeBookRecord,
+  StoredLandingExampleRecord,
 } from '../freeBooks.interface.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -25,9 +30,17 @@ const DEFAULT_FIREBASE_CONFIG_PATH = path.resolve(
 
 const BOOKS_COLLECTION = 'free_books';
 const PAGE_ASSETS_SUBCOLLECTION = 'page_assets';
+const EXAMPLES_COLLECTION = 'landing_examples';
+const EXAMPLE_ASSETS_SUBCOLLECTION = 'assets';
 const META_COLLECTION = 'free_books_meta';
 const SEED_META_DOC_ID = 'seed_v1';
+const EXAMPLES_SEED_META_DOC_ID = 'seed_examples_v1';
 const SAFE_ID_PATTERN = /^[a-zA-Z0-9_-]{1,128}$/;
+const ALLOWED_EXAMPLE_SLOTS = new Set<LandingExampleSlot>([
+  'photo',
+  'faithful',
+  'creative',
+]);
 
 interface FirebaseAppletConfig {
   projectId?: string;
@@ -114,6 +127,64 @@ function normalizeBookRecord(
         ? raw.coverPageId
         : null,
     pages,
+    createdAtMs: Number(raw.createdAtMs ?? 0),
+    updatedAtMs: Number(raw.updatedAtMs ?? 0),
+    createdByEmail: String(raw.createdByEmail ?? ''),
+  };
+}
+
+function normalizeLandingExampleRecord(
+  docId: string,
+  raw: FirebaseFirestore.DocumentData
+): StoredLandingExampleRecord {
+  const rawCategory = String(raw.categoryLabel ?? 'Animali');
+  const categoryLabel = isLandingExampleCategory(rawCategory)
+    ? rawCategory
+    : 'Animali';
+  const rawTheme = typeof raw.creativeThemeId === 'string' ? raw.creativeThemeId : '';
+
+  return {
+    id: String(raw.id ?? docId),
+    slug: String(raw.slug ?? docId),
+    title: String(raw.title ?? 'Esempio'),
+    categoryLabel,
+    ...(isAllowedThemeId(rawTheme) ? { creativeThemeId: rawTheme } : {}),
+    hasFaithful: Boolean(raw.hasFaithful),
+    hasCreative: Boolean(raw.hasCreative),
+    bundledPhotoSlug:
+      typeof raw.bundledPhotoSlug === 'string' && raw.bundledPhotoSlug.trim()
+        ? raw.bundledPhotoSlug.trim()
+        : null,
+    bundledFaithfulSlug:
+      typeof raw.bundledFaithfulSlug === 'string' &&
+      raw.bundledFaithfulSlug.trim()
+        ? raw.bundledFaithfulSlug.trim()
+        : null,
+    bundledCreativeSlug:
+      typeof raw.bundledCreativeSlug === 'string' &&
+      raw.bundledCreativeSlug.trim()
+        ? raw.bundledCreativeSlug.trim()
+        : null,
+    published: Boolean(raw.published),
+    sortOrder:
+      typeof raw.sortOrder === 'number' && Number.isFinite(raw.sortOrder)
+        ? raw.sortOrder
+        : 0,
+    photoPreviewDataUrl:
+      typeof raw.photoPreviewDataUrl === 'string' &&
+      raw.photoPreviewDataUrl.trim()
+        ? raw.photoPreviewDataUrl
+        : null,
+    faithfulPreviewDataUrl:
+      typeof raw.faithfulPreviewDataUrl === 'string' &&
+      raw.faithfulPreviewDataUrl.trim()
+        ? raw.faithfulPreviewDataUrl
+        : null,
+    creativePreviewDataUrl:
+      typeof raw.creativePreviewDataUrl === 'string' &&
+      raw.creativePreviewDataUrl.trim()
+        ? raw.creativePreviewDataUrl
+        : null,
     createdAtMs: Number(raw.createdAtMs ?? 0),
     updatedAtMs: Number(raw.updatedAtMs ?? 0),
     createdByEmail: String(raw.createdByEmail ?? ''),
@@ -259,6 +330,122 @@ export class FirestoreFreeBookStore implements FreeBookStore {
       .doc(bookId)
       .collection(PAGE_ASSETS_SUBCOLLECTION)
       .doc(pageId)
+      .delete();
+  }
+
+  async isExamplesSeedMarked(): Promise<boolean> {
+    const snap = await this.getDb()
+      .collection(META_COLLECTION)
+      .doc(EXAMPLES_SEED_META_DOC_ID)
+      .get();
+    return snap.exists;
+  }
+
+  async markExamplesSeedDone(seededAtMs: number): Promise<void> {
+    await this.getDb()
+      .collection(META_COLLECTION)
+      .doc(EXAMPLES_SEED_META_DOC_ID)
+      .set({ seededAtMs });
+  }
+
+  async listLandingExamples(): Promise<StoredLandingExampleRecord[]> {
+    const snap = await this.getDb().collection(EXAMPLES_COLLECTION).get();
+    return snap.docs
+      .map((doc) => normalizeLandingExampleRecord(doc.id, doc.data()))
+      .sort((a, b) => a.sortOrder - b.sortOrder || a.createdAtMs - b.createdAtMs);
+  }
+
+  async getLandingExample(
+    exampleId: string
+  ): Promise<StoredLandingExampleRecord | null> {
+    if (!SAFE_ID_PATTERN.test(exampleId)) return null;
+    const snap = await this.getDb()
+      .collection(EXAMPLES_COLLECTION)
+      .doc(exampleId)
+      .get();
+    if (!snap.exists || !snap.data()) return null;
+    return normalizeLandingExampleRecord(snap.id, snap.data()!);
+  }
+
+  async saveLandingExample(example: StoredLandingExampleRecord): Promise<void> {
+    if (!SAFE_ID_PATTERN.test(example.id)) {
+      throw new Error(`Invalid exampleId: ${example.id}`);
+    }
+    await this.getDb()
+      .collection(EXAMPLES_COLLECTION)
+      .doc(example.id)
+      .set(stripUndefined(example));
+  }
+
+  async deleteLandingExample(exampleId: string): Promise<boolean> {
+    if (!SAFE_ID_PATTERN.test(exampleId)) return false;
+    const db = this.getDb();
+    const exampleRef = db.collection(EXAMPLES_COLLECTION).doc(exampleId);
+    const snap = await exampleRef.get();
+    if (!snap.exists) return false;
+
+    const assetsSnap = await exampleRef
+      .collection(EXAMPLE_ASSETS_SUBCOLLECTION)
+      .get();
+    if (!assetsSnap.empty) {
+      const batch = db.batch();
+      for (const assetDoc of assetsSnap.docs) {
+        batch.delete(assetDoc.ref);
+      }
+      await batch.commit();
+    }
+
+    await exampleRef.delete();
+    return true;
+  }
+
+  async saveLandingExampleAssetDataUrl(
+    exampleId: string,
+    slot: LandingExampleSlot,
+    assetDataUrl: string,
+    updatedAtMs: number
+  ): Promise<void> {
+    if (!SAFE_ID_PATTERN.test(exampleId) || !ALLOWED_EXAMPLE_SLOTS.has(slot)) {
+      throw new Error('Invalid exampleId or slot.');
+    }
+    await this.getDb()
+      .collection(EXAMPLES_COLLECTION)
+      .doc(exampleId)
+      .collection(EXAMPLE_ASSETS_SUBCOLLECTION)
+      .doc(slot)
+      .set({ slot, assetDataUrl, updatedAtMs });
+  }
+
+  async getLandingExampleAssetDataUrl(
+    exampleId: string,
+    slot: LandingExampleSlot
+  ): Promise<string | null> {
+    if (!SAFE_ID_PATTERN.test(exampleId) || !ALLOWED_EXAMPLE_SLOTS.has(slot)) {
+      return null;
+    }
+    const snap = await this.getDb()
+      .collection(EXAMPLES_COLLECTION)
+      .doc(exampleId)
+      .collection(EXAMPLE_ASSETS_SUBCOLLECTION)
+      .doc(slot)
+      .get();
+    if (!snap.exists) return null;
+    const val = snap.data()?.assetDataUrl;
+    return typeof val === 'string' && val ? val : null;
+  }
+
+  async deleteLandingExampleAsset(
+    exampleId: string,
+    slot: LandingExampleSlot
+  ): Promise<void> {
+    if (!SAFE_ID_PATTERN.test(exampleId) || !ALLOWED_EXAMPLE_SLOTS.has(slot)) {
+      return;
+    }
+    await this.getDb()
+      .collection(EXAMPLES_COLLECTION)
+      .doc(exampleId)
+      .collection(EXAMPLE_ASSETS_SUBCOLLECTION)
+      .doc(slot)
       .delete();
   }
 }

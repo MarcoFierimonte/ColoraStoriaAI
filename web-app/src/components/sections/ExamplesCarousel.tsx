@@ -7,7 +7,7 @@ import {
   type RefObject,
 } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { SITE_TEMPLATE } from '../../config/siteTemplate';
+import { SITE_TEMPLATE, type ExampleTrioSlot } from '../../config/siteTemplate';
 import { ModalDialog, UiBadge } from '../ui';
 import { ExampleTrio, type ExampleTilePreview } from './ExampleTrio';
 
@@ -17,6 +17,7 @@ interface PendingScrollTarget {
 }
 
 export interface ExamplesCarouselProps {
+  items?: readonly ExampleTrioSlot[];
   activeIndex: number;
   scrollRequest?: { index: number; seq: number } | null;
   sectionRef?: RefObject<HTMLElement | null>;
@@ -24,13 +25,17 @@ export interface ExamplesCarouselProps {
 }
 
 export function ExamplesCarousel({
+  items: providedItems,
   activeIndex,
   scrollRequest = null,
   sectionRef,
   onActiveIndexChange,
 }: ExamplesCarouselProps) {
   const { examplesGallery } = SITE_TEMPLATE;
-  const items = examplesGallery.items;
+  const items =
+    providedItems && providedItems.length > 0
+      ? providedItems
+      : examplesGallery.items;
 
   const [settledAnnouncement, setSettledAnnouncement] = useState('');
   const [zoomedTile, setZoomedTile] = useState<ExampleTilePreview | null>(null);
@@ -151,8 +156,10 @@ export function ExamplesCarousel({
     };
   }, []);
 
+  const safeActiveIndex = Math.max(0, Math.min(items.length - 1, activeIndex));
+
   const stepSlide = (delta: number) => {
-    const baseIndex = pendingScrollRef.current?.index ?? activeIndex;
+    const baseIndex = pendingScrollRef.current?.index ?? safeActiveIndex;
     scrollToIndex(baseIndex + delta);
   };
 
@@ -170,7 +177,7 @@ export function ExamplesCarousel({
 
       const rawIdx = Math.round(track.scrollLeft / track.clientWidth);
       const clampedIdx = Math.max(0, Math.min(items.length - 1, rawIdx));
-      if (clampedIdx !== activeIndex) {
+      if (clampedIdx !== safeActiveIndex) {
         onActiveIndexChange(clampedIdx);
       }
     });
@@ -187,7 +194,7 @@ export function ExamplesCarousel({
     }
   };
 
-  const activeItem = items[activeIndex] ?? items[0];
+  const activeItem = items[safeActiveIndex] ?? items[0];
 
   return (
     <section
@@ -202,7 +209,7 @@ export function ExamplesCarousel({
           {examplesGallery.title}
         </span>
         <span className="font-mono-num shrink-0 text-sm font-bold text-[var(--cs-ink-muted)]">
-          {activeIndex + 1} / {items.length}
+          {safeActiveIndex + 1} / {items.length}
         </span>
       </div>
 
@@ -213,7 +220,7 @@ export function ExamplesCarousel({
         tabIndex={0}
         role="group"
         className="cs-carousel-track rounded-[12px] focus-visible:outline-[3px] focus-visible:outline-[var(--cs-pink-strong)] focus-visible:outline-offset-2"
-        aria-label={examplesGallery.carouselAriaLabel}
+        aria-label={`Galleria scorrevole di ${items.length} esempi reali`}
       >
         {items.map((item, index) => (
           <div
@@ -261,7 +268,7 @@ export function ExamplesCarousel({
               type="button"
               className="cs-carousel-dot"
               aria-label={`Mostra esempio ${index + 1}: ${item.title ?? item.id}`}
-              aria-current={index === activeIndex ? 'true' : undefined}
+              aria-current={index === safeActiveIndex ? 'true' : undefined}
               onClick={() => scrollToIndex(index)}
             />
           ))}
@@ -278,7 +285,9 @@ export function ExamplesCarousel({
       </div>
 
       <p className="text-center text-xs font-medium text-[var(--cs-ink-muted)]">
-        {examplesGallery.sliderHint}
+        {items.length === 6
+          ? examplesGallery.sliderHint
+          : `Scorri di lato per tutti i ${items.length} esempi · Tocca per ingrandire`}
       </p>
 
       <ModalDialog

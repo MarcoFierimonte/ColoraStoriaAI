@@ -138,5 +138,14 @@ service cloud.firestore {
     match /free_books_meta/{docId} {
       allow read, write: if false;
     }
+
+    // Dynamic landing page examples & WebP assets are strictly managed server-side via firebase-admin
+    match /landing_examples/{exampleId} {
+      allow read, write: if false;
+
+      match /assets/{slotId} {
+        allow read, write: if false;
+      }
+    }
   }
 }

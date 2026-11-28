@@ -7,13 +7,16 @@ import {
   DEFAULT_AGE_GROUP,
   DEFAULT_FREE_BOOK_TARGET_PAGES,
   MAX_FREE_BOOK_PAGES,
+  MAX_LANDING_EXAMPLES,
   isAllowedThemeId,
   isColoringAgeGroup,
   isColoringStyleMode,
   isFreeBookAccentTone,
+  isLandingExampleCategory,
   type ColoringAgeGroup,
   type ColoringStyleMode,
   type FreeBookAccentTone,
+  type LandingExampleCategory,
   type PrintPdfLayout,
   type ProviderId,
   type ThemeId,
@@ -26,11 +29,17 @@ import type {
   FreeBookAdminDto,
   FreeBookPageSummary,
   FreeBookPublicDto,
+  LandingExampleAdminDto,
+  LandingExamplePublicDto,
+  LandingExampleSlot,
   UpdateFreeBookPageRequest,
   UpdateFreeBookRequest,
 } from '../../../../../shared/types/index.ts';
 import type { AiProviderRegistry } from '../../ai-providers/index.ts';
-import type { ServerMediaValidator } from '../../media-validation/index.ts';
+import type {
+  ServerMediaValidator,
+  VerifiedImageMime,
+} from '../../media-validation/index.ts';
 import type {
   GeneratedBookPrintPdfResult,
   GeneratedPrintPdfResult,
@@ -41,20 +50,27 @@ import type { PromptRepository } from '../../prompts/index.ts';
 import {
   FreeBooksError,
   type AdminAddFreeBookPageInput,
+  type AdminCreateLandingExampleInput,
   type AdminTransformPhotoInput,
+  type AdminUpdateLandingExampleInput,
+  type ExportedExampleAssetResult,
   type ExportedFreePagePngResult,
   type FreeBookStore,
   type FreeBooksService,
   type StoredFreeBookRecord,
+  type StoredLandingExampleRecord,
 } from '../freeBooks.interface.ts';
 
 const PUBLIC_CACHE_TTL_MS = 60_000;
 const MAX_STORED_DATA_URL_CHARS = 620_000;
+const MAX_STORED_PHOTO_DATA_URL_CHARS = 580_000;
 const MAX_BOOK_PDF_CACHE_ENTRIES = 8;
+const MAX_EXAMPLE_ASSET_CACHE_ENTRIES = 36;
 
 interface BundledExampleDef {
   id: string;
   label: string;
+  category: LandingExampleCategory;
   themeId: ThemeId;
   photoFilename: string;
   faithfulFilename: string;
@@ -65,6 +81,7 @@ const BUNDLED_EXAMPLES: readonly BundledExampleDef[] = [
   {
     id: 'cute-cat',
     label: 'Gattino',
+    category: 'Animali',
     themeId: 'unicorni',
     photoFilename: 'cute-cat-photo.jpg',
     faithfulFilename: 'cute-cat-faithful.webp',
@@ -73,6 +90,7 @@ const BUNDLED_EXAMPLES: readonly BundledExampleDef[] = [
   {
     id: 'cute-dog',
     label: 'Cagnolino',
+    category: 'Animali',
     themeId: 'pirati',
     photoFilename: 'cute-dog-photo.jpg',
     faithfulFilename: 'cute-dog-faithful.webp',
@@ -80,7 +98,8 @@ const BUNDLED_EXAMPLES: readonly BundledExampleDef[] = [
   },
   {
     id: 'toy-boy',
-    label: 'Giocattolo trenino',
+    label: 'Giocattolo',
+    category: 'Giocattoli',
     themeId: 'spazio',
     photoFilename: 'toy-boy-photo.jpg',
     faithfulFilename: 'toy-boy-faithful.webp',
@@ -89,6 +108,7 @@ const BUNDLED_EXAMPLES: readonly BundledExampleDef[] = [
   {
     id: 'doll-girl',
     label: 'Bambola',
+    category: 'Giocattoli',
     themeId: 'principessa',
     photoFilename: 'doll-girl-photo.jpg',
     faithfulFilename: 'doll-girl-faithful.webp',
@@ -97,6 +117,7 @@ const BUNDLED_EXAMPLES: readonly BundledExampleDef[] = [
   {
     id: 'mountain-landscape',
     label: 'Montagna con alberi',
+    category: 'Paesaggi',
     themeId: 'draghi',
     photoFilename: 'mountain-landscape-photo.jpg',
     faithfulFilename: 'mountain-landscape-faithful.webp',
@@ -104,7 +125,8 @@ const BUNDLED_EXAMPLES: readonly BundledExampleDef[] = [
   },
   {
     id: 'toddler-playing',
-    label: 'Bimbo che gioca',
+    label: 'Bimbo di 2 anni che gioca',
+    category: 'Persone',
     themeId: 'dinosauri',
     photoFilename: 'toddler-playing-photo.jpg',
     faithfulFilename: 'toddler-playing-faithful.webp',
@@ -208,6 +230,47 @@ function toAdminDto(record: StoredFreeBookRecord): FreeBookAdminDto {
   };
 }
 
+function toPublicExampleDto(
+  record: StoredLandingExampleRecord
+): LandingExamplePublicDto {
+  return {
+    id: record.id,
+    slug: record.slug,
+    title: record.title,
+    categoryLabel: record.categoryLabel,
+    ...(record.creativeThemeId ? { creativeThemeId: record.creativeThemeId } : {}),
+    hasFaithful: record.hasFaithful,
+    hasCreative: record.hasCreative,
+    bundledPhotoSlug: record.bundledPhotoSlug,
+    bundledFaithfulSlug: record.bundledFaithfulSlug,
+    bundledCreativeSlug: record.bundledCreativeSlug,
+    sortOrder: record.sortOrder,
+    updatedAtMs: record.updatedAtMs,
+  };
+}
+
+function toAdminExampleDto(
+  record: StoredLandingExampleRecord
+): LandingExampleAdminDto {
+  return {
+    ...toPublicExampleDto(record),
+    published: record.published,
+    photoPreviewDataUrl: record.photoPreviewDataUrl,
+    faithfulPreviewDataUrl: record.faithfulPreviewDataUrl,
+    creativePreviewDataUrl: record.creativePreviewDataUrl,
+    createdAtMs: record.createdAtMs,
+    createdByEmail: record.createdByEmail,
+  };
+}
+
+function filenameStemKey(rawName: string): string {
+  return path
+    .basename(rawName)
+    .replace(/\.[^.]+$/, '')
+    .trim()
+    .toLowerCase();
+}
+
 function parseEvalMetadata(
   params: Record<string, string> | undefined
 ): {
@@ -255,9 +318,15 @@ export class DefaultFreeBooksService implements FreeBooksService {
   private readonly now: () => number;
 
   private seedPromise: Promise<void> | null = null;
+  private examplesSeedPromise: Promise<void> | null = null;
   private publicCache: { expiresAt: number; books: FreeBookPublicDto[] } | null =
     null;
+  private publicExamplesCache: {
+    expiresAt: number;
+    examples: LandingExamplePublicDto[];
+  } | null = null;
   private readonly bookPdfCache = new Map<string, GeneratedBookPrintPdfResult>();
+  private readonly exampleAssetCache = new Map<string, Buffer>();
   private readonly sourceThumbCache = new Map<string, string>();
 
   constructor(options: DefaultFreeBooksServiceOptions) {
@@ -284,6 +353,66 @@ export class DefaultFreeBooksService implements FreeBooksService {
     } else {
       this.bookPdfCache.clear();
     }
+  }
+
+  private invalidateExamplesCaches(exampleId?: string) {
+    this.publicExamplesCache = null;
+    if (exampleId) {
+      const prefix = `${exampleId}:`;
+      for (const key of this.exampleAssetCache.keys()) {
+        if (key.startsWith(prefix)) {
+          this.exampleAssetCache.delete(key);
+        }
+      }
+    } else {
+      this.exampleAssetCache.clear();
+    }
+  }
+
+  private async prepareStoredColorPhoto(
+    rawBuffer: Buffer
+  ): Promise<{ photoDataUrl: string; previewDataUrl: string }> {
+    const basePipeline = sharp(rawBuffer).rotate();
+
+    const previewBuf = await basePipeline
+      .clone()
+      .resize({
+        width: 240,
+        height: 180,
+        fit: 'cover',
+        withoutEnlargement: true,
+      })
+      .jpeg({ quality: 72 })
+      .toBuffer();
+
+    const passes: Array<{ width: number; height: number; quality: number }> = [
+      { width: 960, height: 720, quality: 82 },
+      { width: 800, height: 600, quality: 74 },
+      { width: 640, height: 480, quality: 66 },
+    ];
+
+    let photoDataUrl = '';
+    for (const pass of passes) {
+      const outBuf = await basePipeline
+        .clone()
+        .resize({
+          width: pass.width,
+          height: pass.height,
+          fit: 'inside',
+          withoutEnlargement: true,
+        })
+        .webp({ quality: pass.quality })
+        .toBuffer();
+      photoDataUrl = `data:image/webp;base64,${outBuf.toString('base64')}`;
+      if (photoDataUrl.length <= MAX_STORED_PHOTO_DATA_URL_CHARS) {
+        break;
+      }
+    }
+
+    return {
+      photoDataUrl,
+      previewDataUrl: `data:image/jpeg;base64,${previewBuf.toString('base64')}`,
+    };
   }
 
   private async prepareStoredDrawing(
@@ -424,6 +553,110 @@ export class DefaultFreeBooksService implements FreeBooksService {
     })();
 
     return this.seedPromise;
+  }
+
+  private async ensureExamplesSeeded(): Promise<void> {
+    if (this.examplesSeedPromise) {
+      return this.examplesSeedPromise;
+    }
+
+    this.examplesSeedPromise = (async () => {
+      try {
+        const alreadyMarked = await this.store.isExamplesSeedMarked();
+        if (alreadyMarked) return;
+
+        const existing = await this.store.listLandingExamples();
+        if (
+          existing.length === 0 &&
+          this.examplesDir &&
+          fs.existsSync(this.examplesDir)
+        ) {
+          const nowMs = this.now();
+          for (let i = 0; i < BUNDLED_EXAMPLES.length; i++) {
+            const ex = BUNDLED_EXAMPLES[i];
+            const photoPath = path.join(this.examplesDir, ex.photoFilename);
+            const faithfulPath = path.join(this.examplesDir, ex.faithfulFilename);
+            const creativePath = path.join(this.examplesDir, ex.creativeFilename);
+            if (
+              !fs.existsSync(photoPath) ||
+              (!fs.existsSync(faithfulPath) && !fs.existsSync(creativePath))
+            ) {
+              continue;
+            }
+
+            const exampleId = `example_${ex.id.replace(/-/g, '_')}`;
+            const { photoDataUrl, previewDataUrl: photoPreviewDataUrl } =
+              await this.prepareStoredColorPhoto(fs.readFileSync(photoPath));
+            await this.store.saveLandingExampleAssetDataUrl(
+              exampleId,
+              'photo',
+              photoDataUrl,
+              nowMs
+            );
+
+            let hasFaithful = false;
+            let faithfulPreviewDataUrl: string | null = null;
+            if (fs.existsSync(faithfulPath)) {
+              const prep = await this.prepareStoredDrawing(
+                fs.readFileSync(faithfulPath)
+              );
+              await this.store.saveLandingExampleAssetDataUrl(
+                exampleId,
+                'faithful',
+                prep.drawingDataUrl,
+                nowMs
+              );
+              hasFaithful = true;
+              faithfulPreviewDataUrl = prep.previewDataUrl;
+            }
+
+            let hasCreative = false;
+            let creativePreviewDataUrl: string | null = null;
+            if (fs.existsSync(creativePath)) {
+              const prep = await this.prepareStoredDrawing(
+                fs.readFileSync(creativePath)
+              );
+              await this.store.saveLandingExampleAssetDataUrl(
+                exampleId,
+                'creative',
+                prep.drawingDataUrl,
+                nowMs
+              );
+              hasCreative = true;
+              creativePreviewDataUrl = prep.previewDataUrl;
+            }
+
+            await this.store.saveLandingExample({
+              id: exampleId,
+              slug: ex.id,
+              title: ex.label,
+              categoryLabel: ex.category,
+              creativeThemeId: ex.themeId,
+              hasFaithful,
+              hasCreative,
+              bundledPhotoSlug: ex.id,
+              bundledFaithfulSlug: hasFaithful ? ex.id : null,
+              bundledCreativeSlug: hasCreative ? ex.id : null,
+              published: true,
+              sortOrder: i,
+              photoPreviewDataUrl,
+              faithfulPreviewDataUrl,
+              creativePreviewDataUrl,
+              createdAtMs: nowMs,
+              updatedAtMs: nowMs,
+              createdByEmail: 'system@colorastoria',
+            });
+          }
+        }
+
+        await this.store.markExamplesSeedDone(this.now());
+      } catch (err) {
+        this.examplesSeedPromise = null;
+        throw err;
+      }
+    })();
+
+    return this.examplesSeedPromise;
   }
 
   private resolveExampleFilePath(filename: string): string {
@@ -592,9 +825,56 @@ export class DefaultFreeBooksService implements FreeBooksService {
   async listAdminSources(): Promise<AdminFreeBookSourcesResponse> {
     const readyDrawings: AdminFreeBookSourceItem[] = [];
     const transformablePhotos: AdminFreeBookSourceItem[] = [];
+    const photoIndex = new Map<
+      string,
+      {
+        sourceId: string;
+        previewDataUrl?: string;
+        suggestedCategory?: LandingExampleCategory;
+      }
+    >();
 
     if (this.examplesDir && fs.existsSync(this.examplesDir)) {
       for (const ex of BUNDLED_EXAMPLES) {
+        let pairedPhotoSourceId: string | undefined;
+        let pairedPhotoPreviewDataUrl: string | undefined;
+
+        const photoPath = path.join(this.examplesDir, ex.photoFilename);
+        if (fs.existsSync(photoPath)) {
+          const photoSourceId = `example_photo::${ex.photoFilename}`;
+          let photoThumb = this.sourceThumbCache.get(photoSourceId);
+          if (!photoThumb) {
+            photoThumb = await this.makeCompactThumbnail(
+              fs.readFileSync(photoPath),
+              'jpeg'
+            );
+            this.sourceThumbCache.set(photoSourceId, photoThumb);
+          }
+          pairedPhotoSourceId = photoSourceId;
+          pairedPhotoPreviewDataUrl = photoThumb;
+
+          const entry = {
+            sourceId: photoSourceId,
+            previewDataUrl: photoThumb,
+            suggestedCategory: ex.category,
+          };
+          photoIndex.set(ex.photoFilename.toLowerCase(), entry);
+          photoIndex.set(filenameStemKey(ex.photoFilename), entry);
+          photoIndex.set(ex.id.toLowerCase(), entry);
+
+          transformablePhotos.push({
+            sourceKind: 'example_photo',
+            sourceId: photoSourceId,
+            label: ex.label,
+            groupLabel: 'Foto esempi dell’app',
+            previewDataUrl: photoThumb,
+            suggestedMode: 'creativa',
+            suggestedThemeId: ex.themeId,
+            suggestedAgeGroup: '3-4',
+            suggestedCategory: ex.category,
+          });
+        }
+
         const faithfulPath = path.join(this.examplesDir, ex.faithfulFilename);
         if (fs.existsSync(faithfulPath)) {
           const sourceId = `example_drawing::${ex.faithfulFilename}`;
@@ -613,6 +893,11 @@ export class DefaultFreeBooksService implements FreeBooksService {
             groupLabel: 'Esempi dell’app',
             previewDataUrl,
             suggestedMode: 'fedele',
+            suggestedCategory: ex.category,
+            ...(pairedPhotoSourceId ? { pairedPhotoSourceId } : {}),
+            ...(pairedPhotoPreviewDataUrl
+              ? { pairedPhotoPreviewDataUrl }
+              : {}),
           });
         }
 
@@ -636,29 +921,11 @@ export class DefaultFreeBooksService implements FreeBooksService {
             suggestedMode: 'creativa',
             suggestedThemeId: ex.themeId,
             suggestedAgeGroup: '3-4',
-          });
-        }
-
-        const photoPath = path.join(this.examplesDir, ex.photoFilename);
-        if (fs.existsSync(photoPath)) {
-          const sourceId = `example_photo::${ex.photoFilename}`;
-          let previewDataUrl = this.sourceThumbCache.get(sourceId);
-          if (!previewDataUrl) {
-            previewDataUrl = await this.makeCompactThumbnail(
-              fs.readFileSync(photoPath),
-              'jpeg'
-            );
-            this.sourceThumbCache.set(sourceId, previewDataUrl);
-          }
-          transformablePhotos.push({
-            sourceKind: 'example_photo',
-            sourceId,
-            label: ex.label,
-            groupLabel: 'Foto esempi dell’app',
-            previewDataUrl,
-            suggestedMode: 'creativa',
-            suggestedThemeId: ex.themeId,
-            suggestedAgeGroup: '3-4',
+            suggestedCategory: ex.category,
+            ...(pairedPhotoSourceId ? { pairedPhotoSourceId } : {}),
+            ...(pairedPhotoPreviewDataUrl
+              ? { pairedPhotoPreviewDataUrl }
+              : {}),
           });
         }
       }
@@ -666,10 +933,58 @@ export class DefaultFreeBooksService implements FreeBooksService {
 
     if (this.promptEvalService) {
       try {
-        const runs = await this.promptEvalService.listRuns(10);
+        const datasets = await this.promptEvalService.listDatasets();
+        for (const dsSummary of datasets) {
+          const dsDetail = await this.promptEvalService
+            .getDataset(dsSummary.id)
+            .catch(() => null);
+          if (!dsDetail) continue;
+          for (const item of dsDetail.items) {
+            const sourceId = `dataset_photo::${dsDetail.id}::${item.id}`;
+            let previewDataUrl = item.thumbnailDataUrl;
+            if (!previewDataUrl) {
+              previewDataUrl = this.sourceThumbCache.get(sourceId);
+              if (!previewDataUrl) {
+                const loaded = await this.promptEvalService
+                  .loadDatasetItemBytes(dsDetail.id, item.id)
+                  .catch(() => null);
+                if (loaded) {
+                  previewDataUrl = await this.makeCompactThumbnail(
+                    Buffer.from(loaded.bytes),
+                    'jpeg'
+                  );
+                  this.sourceThumbCache.set(sourceId, previewDataUrl);
+                }
+              }
+            }
+            const dsEntry = { sourceId, previewDataUrl };
+            const lowerName = item.name.trim().toLowerCase();
+            if (!photoIndex.has(lowerName)) {
+              photoIndex.set(lowerName, dsEntry);
+            }
+            const stem = filenameStemKey(item.name);
+            if (stem && !photoIndex.has(stem)) {
+              photoIndex.set(stem, dsEntry);
+            }
+
+            transformablePhotos.push({
+              sourceKind: 'dataset_photo',
+              sourceId,
+              label: item.name,
+              groupLabel: `Dataset · ${dsDetail.name}`,
+              previewDataUrl,
+            });
+          }
+        }
+      } catch (err) {
+        console.warn('[FREE_BOOKS] Failed loading datasets:', err);
+      }
+
+      try {
+        const runs = await this.promptEvalService.listRuns(12);
         const usableRuns = runs
           .filter((r) => r.modality === 'image' && r.completedItems > 0)
-          .slice(0, 5);
+          .slice(0, 6);
 
         for (const summary of usableRuns) {
           const detail = await this.promptEvalService
@@ -693,6 +1008,14 @@ export class DefaultFreeBooksService implements FreeBooksService {
               previewDataUrl = await this.makeCompactThumbnail(rawBuf, 'webp');
               this.sourceThumbCache.set(sourceId, previewDataUrl);
             }
+
+            const matchedPhoto =
+              photoIndex.get(item.inputName.trim().toLowerCase()) ??
+              photoIndex.get(filenameStemKey(item.inputName));
+            const fallbackPhotoId = item.inputThumbnailDataUrl
+              ? `eval_input::${detail.id}::${item.id}`
+              : undefined;
+
             readyDrawings.push({
               sourceKind: 'eval_output',
               sourceId,
@@ -702,49 +1025,30 @@ export class DefaultFreeBooksService implements FreeBooksService {
               suggestedMode: meta.mode,
               ...(meta.themeId ? { suggestedThemeId: meta.themeId } : {}),
               ...(meta.ageGroup ? { suggestedAgeGroup: meta.ageGroup } : {}),
+              ...(matchedPhoto?.suggestedCategory
+                ? { suggestedCategory: matchedPhoto.suggestedCategory }
+                : {}),
+              ...(matchedPhoto
+                ? {
+                    pairedPhotoSourceId: matchedPhoto.sourceId,
+                    ...(matchedPhoto.previewDataUrl
+                      ? {
+                          pairedPhotoPreviewDataUrl:
+                            matchedPhoto.previewDataUrl,
+                        }
+                      : {}),
+                  }
+                : fallbackPhotoId
+                  ? {
+                      pairedPhotoSourceId: fallbackPhotoId,
+                      pairedPhotoPreviewDataUrl: item.inputThumbnailDataUrl,
+                    }
+                  : {}),
             });
           }
         }
       } catch (err) {
         console.warn('[FREE_BOOKS] Failed loading Prompt Lab runs:', err);
-      }
-
-      try {
-        const datasets = await this.promptEvalService.listDatasets();
-        for (const dsSummary of datasets) {
-          const dsDetail = await this.promptEvalService
-            .getDataset(dsSummary.id)
-            .catch(() => null);
-          if (!dsDetail) continue;
-          for (const item of dsDetail.items) {
-            let previewDataUrl = item.thumbnailDataUrl;
-            if (!previewDataUrl) {
-              const sourceKey = `dataset_photo::${dsDetail.id}::${item.id}`;
-              previewDataUrl = this.sourceThumbCache.get(sourceKey);
-              if (!previewDataUrl) {
-                const loaded = await this.promptEvalService
-                  .loadDatasetItemBytes(dsDetail.id, item.id)
-                  .catch(() => null);
-                if (loaded) {
-                  previewDataUrl = await this.makeCompactThumbnail(
-                    Buffer.from(loaded.bytes),
-                    'jpeg'
-                  );
-                  this.sourceThumbCache.set(sourceKey, previewDataUrl);
-                }
-              }
-            }
-            transformablePhotos.push({
-              sourceKind: 'dataset_photo',
-              sourceId: `dataset_photo::${dsDetail.id}::${item.id}`,
-              label: item.name,
-              groupLabel: `Dataset · ${dsDetail.name}`,
-              previewDataUrl,
-            });
-          }
-        }
-      } catch (err) {
-        console.warn('[FREE_BOOKS] Failed loading datasets:', err);
       }
     }
 
@@ -902,6 +1206,290 @@ export class DefaultFreeBooksService implements FreeBooksService {
     this.invalidateCaches(bookId);
   }
 
+  private async resolvePhotoInputBuffer(input: {
+    fileBuffer?: Buffer;
+    fileMimeType?: string;
+    dataUrl?: string;
+    sourceId?: string;
+    requireMediaValidator?: boolean;
+  }): Promise<{
+    rawBytes: Buffer;
+    declaredMime: VerifiedImageMime;
+    suggestedCategory?: LandingExampleCategory;
+  }> {
+    if (input.fileBuffer && input.fileBuffer.length > 0) {
+      const verified = this.mediaValidator.validate(
+        input.fileBuffer,
+        input.fileMimeType
+      );
+      return { rawBytes: input.fileBuffer, declaredMime: verified.mimeType };
+    }
+
+    if (input.dataUrl) {
+      const decoded = decodeRasterDataUrl(input.dataUrl);
+      if (!decoded) {
+        throw new FreeBooksError(
+          'Foto originale non valida.',
+          400,
+          'invalid_photo_data_url'
+        );
+      }
+      if (input.requireMediaValidator) {
+        const verified = this.mediaValidator.validate(decoded);
+        return { rawBytes: decoded, declaredMime: verified.mimeType };
+      }
+      const meta = await sharp(decoded).metadata().catch(() => null);
+      if (!meta?.width || !meta?.height || meta.width < 64 || meta.height < 64) {
+        throw new FreeBooksError(
+          'Immagine originale troppo piccola o danneggiata.',
+          400,
+          'invalid_photo_data_url'
+        );
+      }
+      const normalizedMime: VerifiedImageMime =
+        meta.format === 'png'
+          ? 'image/png'
+          : meta.format === 'jpeg'
+            ? 'image/jpeg'
+            : meta.format === 'heif'
+              ? 'image/avif'
+              : 'image/webp';
+      return {
+        rawBytes: decoded,
+        declaredMime: normalizedMime,
+      };
+    }
+
+    if (input.sourceId?.startsWith('example_photo::')) {
+      const filename = input.sourceId.slice('example_photo::'.length);
+      const validExample = BUNDLED_EXAMPLES.find(
+        (ex) => ex.photoFilename === path.basename(filename)
+      );
+      if (!validExample) {
+        throw new FreeBooksError(
+          'Foto di esempio non trovata.',
+          404,
+          'source_not_found'
+        );
+      }
+      const fullPath = this.resolveExampleFilePath(validExample.photoFilename);
+      const rawBytes = fs.readFileSync(fullPath);
+      const verified = this.mediaValidator.validate(rawBytes, 'image/jpeg');
+      return {
+        rawBytes,
+        declaredMime: verified.mimeType,
+        suggestedCategory: validExample.category,
+      };
+    }
+
+    if (input.sourceId?.startsWith('dataset_photo::')) {
+      const parts = input.sourceId.split('::');
+      const datasetId = parts[1];
+      const itemId = parts[2];
+      if (!datasetId || !itemId || !this.promptEvalService) {
+        throw new FreeBooksError(
+          'Elemento dataset non trovato.',
+          404,
+          'source_not_found'
+        );
+      }
+      const loaded = await this.promptEvalService.loadDatasetItemBytes(
+        datasetId,
+        itemId
+      );
+      if (!loaded) {
+        throw new FreeBooksError(
+          'Immagine dataset non trovata.',
+          404,
+          'source_not_found'
+        );
+      }
+      const rawBytes = Buffer.from(loaded.bytes);
+      const verified = this.mediaValidator.validate(rawBytes, loaded.mimeType);
+      return { rawBytes, declaredMime: verified.mimeType };
+    }
+
+    if (input.sourceId?.startsWith('eval_input::')) {
+      const parts = input.sourceId.split('::');
+      const runId = parts[1];
+      const itemId = parts[2];
+      if (!runId || !itemId || !this.promptEvalService) {
+        throw new FreeBooksError(
+          'Foto di input del Prompt Lab non trovata.',
+          404,
+          'source_not_found'
+        );
+      }
+      const runDetail = await this.promptEvalService
+        .getRun(runId)
+        .catch(() => null);
+      const item = runDetail?.items.find((entry) => entry.id === itemId);
+      if (!item?.inputThumbnailDataUrl) {
+        throw new FreeBooksError(
+          'Anteprima foto del Prompt Lab non disponibile.',
+          404,
+          'source_not_found'
+        );
+      }
+      const decoded = decodeRasterDataUrl(item.inputThumbnailDataUrl);
+      if (!decoded) {
+        throw new FreeBooksError(
+          'Anteprima foto del Prompt Lab non valida.',
+          400,
+          'invalid_source_image'
+        );
+      }
+      return { rawBytes: decoded, declaredMime: 'image/jpeg' };
+    }
+
+    throw new FreeBooksError(
+      'Carica una foto o seleziona una sorgente valida.',
+      400,
+      'missing_photo'
+    );
+  }
+
+  private async resolveDrawingInputBuffer(input: {
+    fileBuffer?: Buffer;
+    fileMimeType?: string;
+    dataUrl?: string;
+    sourceId?: string;
+    explicitMode?: ColoringStyleMode;
+    explicitThemeId?: ThemeId;
+    explicitAgeGroup?: ColoringAgeGroup;
+  }): Promise<{
+    rawBytes: Buffer;
+    mode: ColoringStyleMode;
+    themeId?: ThemeId;
+    ageGroup?: ColoringAgeGroup;
+  }> {
+    let inferredMode: ColoringStyleMode =
+      input.explicitMode && isColoringStyleMode(input.explicitMode)
+        ? input.explicitMode
+        : 'fedele';
+    let inferredTheme: ThemeId | undefined =
+      inferredMode === 'creativa' &&
+      input.explicitThemeId &&
+      isAllowedThemeId(input.explicitThemeId)
+        ? input.explicitThemeId
+        : undefined;
+    let inferredAge: ColoringAgeGroup | undefined =
+      inferredMode === 'creativa' &&
+      input.explicitAgeGroup &&
+      isColoringAgeGroup(input.explicitAgeGroup)
+        ? input.explicitAgeGroup
+        : undefined;
+
+    if (input.fileBuffer && input.fileBuffer.length > 0) {
+      this.mediaValidator.validate(input.fileBuffer, input.fileMimeType);
+      return {
+        rawBytes: input.fileBuffer,
+        mode: inferredMode,
+        themeId: inferredTheme,
+        ageGroup: inferredAge,
+      };
+    }
+
+    if (input.dataUrl) {
+      const decoded = decodeRasterDataUrl(input.dataUrl);
+      if (!decoded) {
+        throw new FreeBooksError(
+          'Disegno da salvare non valido.',
+          400,
+          'invalid_drawing_data_url'
+        );
+      }
+      return {
+        rawBytes: decoded,
+        mode: inferredMode,
+        themeId: inferredTheme,
+        ageGroup: inferredAge,
+      };
+    }
+
+    if (input.sourceId?.startsWith('example_drawing::')) {
+      const filename = path.basename(
+        input.sourceId.slice('example_drawing::'.length)
+      );
+      const matchExample = BUNDLED_EXAMPLES.find(
+        (ex) =>
+          ex.faithfulFilename === filename || ex.creativeFilename === filename
+      );
+      if (!matchExample) {
+        throw new FreeBooksError(
+          'Disegno di esempio non trovato.',
+          404,
+          'source_not_found'
+        );
+      }
+      const fullPath = this.resolveExampleFilePath(filename);
+      const rawBytes = fs.readFileSync(fullPath);
+      if (matchExample.creativeFilename === filename) {
+        inferredMode = 'creativa';
+        inferredTheme = inferredTheme ?? matchExample.themeId;
+        inferredAge = inferredAge ?? '3-4';
+      } else {
+        inferredMode = 'fedele';
+        inferredTheme = undefined;
+        inferredAge = undefined;
+      }
+      return {
+        rawBytes,
+        mode: inferredMode,
+        themeId: inferredTheme,
+        ageGroup: inferredAge,
+      };
+    }
+
+    if (input.sourceId?.startsWith('eval_output::')) {
+      const [, runId, itemId] = input.sourceId.split('::');
+      if (!runId || !itemId || !this.promptEvalService) {
+        throw new FreeBooksError(
+          'Risultato Prompt Lab non trovato.',
+          404,
+          'source_not_found'
+        );
+      }
+      const runDetail = await this.promptEvalService
+        .getRun(runId)
+        .catch(() => null);
+      const item = runDetail?.items.find((entry) => entry.id === itemId);
+      if (!item?.outputImageDataUrl) {
+        throw new FreeBooksError(
+          'Disegno generato nel Prompt Lab non disponibile.',
+          404,
+          'source_not_found'
+        );
+      }
+      const decoded = decodeRasterDataUrl(item.outputImageDataUrl);
+      if (!decoded) {
+        throw new FreeBooksError(
+          'Disegno generato nel Prompt Lab non valido.',
+          400,
+          'invalid_source_image'
+        );
+      }
+      const evalMeta = parseEvalMetadata(runDetail?.promptParams);
+      if (!input.explicitMode) {
+        inferredMode = evalMeta.mode;
+        inferredTheme = evalMeta.themeId;
+        inferredAge = evalMeta.ageGroup;
+      }
+      return {
+        rawBytes: decoded,
+        mode: inferredMode,
+        themeId: inferredTheme,
+        ageGroup: inferredAge,
+      };
+    }
+
+    throw new FreeBooksError(
+      'Seleziona o genera un disegno prima di salvare.',
+      400,
+      'missing_drawing'
+    );
+  }
+
   async transformPhotoForAdmin(
     input: AdminTransformPhotoInput
   ): Promise<AdminTransformPhotoPreviewResponse> {
@@ -926,62 +1514,16 @@ export class DefaultFreeBooksService implements FreeBooksService {
           : DEFAULT_AGE_GROUP;
     }
 
-    let rawBytes: Buffer;
-    let declaredMime = input.photoMimeType ?? 'image/jpeg';
+    const { rawBytes, declaredMime } = await this.resolvePhotoInputBuffer({
+      fileBuffer: input.photoBuffer,
+      fileMimeType: input.photoMimeType,
+      sourceId: input.sourceId,
+      requireMediaValidator: true,
+    });
 
-    if (input.photoBuffer && input.photoBuffer.length > 0) {
-      rawBytes = input.photoBuffer;
-    } else if (input.sourceId?.startsWith('example_photo::')) {
-      const filename = input.sourceId.slice('example_photo::'.length);
-      const validExample = BUNDLED_EXAMPLES.find(
-        (ex) => ex.photoFilename === path.basename(filename)
-      );
-      if (!validExample) {
-        throw new FreeBooksError(
-          'Foto di esempio non trovata.',
-          404,
-          'source_not_found'
-        );
-      }
-      const fullPath = this.resolveExampleFilePath(validExample.photoFilename);
-      rawBytes = fs.readFileSync(fullPath);
-      declaredMime = 'image/jpeg';
-    } else if (input.sourceId?.startsWith('dataset_photo::')) {
-      const parts = input.sourceId.split('::');
-      const datasetId = parts[1];
-      const itemId = parts[2];
-      if (!datasetId || !itemId || !this.promptEvalService) {
-        throw new FreeBooksError(
-          'Elemento dataset non trovato.',
-          404,
-          'source_not_found'
-        );
-      }
-      const loaded = await this.promptEvalService.loadDatasetItemBytes(
-        datasetId,
-        itemId
-      );
-      if (!loaded) {
-        throw new FreeBooksError(
-          'Immagine dataset non trovata.',
-          404,
-          'source_not_found'
-        );
-      }
-      rawBytes = Buffer.from(loaded.bytes);
-      declaredMime = loaded.mimeType;
-    } else {
-      throw new FreeBooksError(
-        'Carica una foto o seleziona una sorgente da trasformare.',
-        400,
-        'missing_photo'
-      );
-    }
-
-    const verified = this.mediaValidator.validate(rawBytes, declaredMime);
     const prepared = await this.mediaValidator.prepareForAi(
       rawBytes,
-      verified.mimeType
+      declaredMime
     );
 
     const provider = this.providers.getProvider(input.providerId);
@@ -1023,11 +1565,16 @@ export class DefaultFreeBooksService implements FreeBooksService {
       );
     }
 
-    const normalized = await this.prepareStoredDrawing(rawOutBuf);
+    const [normalized, preparedPhoto] = await Promise.all([
+      this.prepareStoredDrawing(rawOutBuf),
+      this.prepareStoredColorPhoto(prepared.buffer),
+    ]);
 
     return {
       drawingDataUrl: normalized.drawingDataUrl,
       previewDataUrl: normalized.previewDataUrl,
+      preparedPhotoDataUrl: preparedPhoto.photoDataUrl,
+      photoPreviewDataUrl: preparedPhoto.previewDataUrl,
       mode: input.mode,
       ...(themeId ? { themeId } : {}),
       ...(ageGroup ? { ageGroup } : {}),
@@ -1065,110 +1612,19 @@ export class DefaultFreeBooksService implements FreeBooksService {
       );
     }
 
-    let rawDrawingBuf: Buffer;
-    let inferredMode: ColoringStyleMode =
-      input.mode && isColoringStyleMode(input.mode) ? input.mode : 'fedele';
-    let inferredTheme: ThemeId | undefined =
-      inferredMode === 'creativa' &&
-      input.themeId &&
-      isAllowedThemeId(input.themeId)
-        ? input.themeId
-        : undefined;
-    let inferredAge: ColoringAgeGroup | undefined =
-      inferredMode === 'creativa' &&
-      input.ageGroup &&
-      isColoringAgeGroup(input.ageGroup)
-        ? input.ageGroup
-        : undefined;
+    const resolved = await this.resolveDrawingInputBuffer({
+      fileBuffer: input.uploadedDrawingBuffer,
+      fileMimeType: input.uploadedDrawingMimeType,
+      dataUrl: input.drawingDataUrl,
+      sourceId: input.sourceId,
+      explicitMode: input.mode,
+      explicitThemeId: input.themeId,
+      explicitAgeGroup: input.ageGroup,
+    });
 
-    if (input.uploadedDrawingBuffer && input.uploadedDrawingBuffer.length > 0) {
-      const verified = this.mediaValidator.validate(
-        input.uploadedDrawingBuffer,
-        input.uploadedDrawingMimeType
-      );
-      void verified;
-      rawDrawingBuf = input.uploadedDrawingBuffer;
-    } else if (input.drawingDataUrl) {
-      const decoded = decodeRasterDataUrl(input.drawingDataUrl);
-      if (!decoded) {
-        throw new FreeBooksError(
-          'Disegno da salvare non valido.',
-          400,
-          'invalid_drawing_data_url'
-        );
-      }
-      rawDrawingBuf = decoded;
-    } else if (input.sourceId?.startsWith('example_drawing::')) {
-      const filename = path.basename(
-        input.sourceId.slice('example_drawing::'.length)
-      );
-      const matchExample = BUNDLED_EXAMPLES.find(
-        (ex) =>
-          ex.faithfulFilename === filename || ex.creativeFilename === filename
-      );
-      if (!matchExample) {
-        throw new FreeBooksError(
-          'Disegno di esempio non trovato.',
-          404,
-          'source_not_found'
-        );
-      }
-      const fullPath = this.resolveExampleFilePath(filename);
-      rawDrawingBuf = fs.readFileSync(fullPath);
-      if (matchExample.creativeFilename === filename) {
-        inferredMode = 'creativa';
-        inferredTheme = inferredTheme ?? matchExample.themeId;
-        inferredAge = inferredAge ?? '3-4';
-      } else {
-        inferredMode = 'fedele';
-        inferredTheme = undefined;
-        inferredAge = undefined;
-      }
-    } else if (input.sourceId?.startsWith('eval_output::')) {
-      const [, runId, itemId] = input.sourceId.split('::');
-      if (!runId || !itemId || !this.promptEvalService) {
-        throw new FreeBooksError(
-          'Risultato Prompt Lab non trovato.',
-          404,
-          'source_not_found'
-        );
-      }
-      const runDetail = await this.promptEvalService
-        .getRun(runId)
-        .catch(() => null);
-      const item = runDetail?.items.find((entry) => entry.id === itemId);
-      if (!item?.outputImageDataUrl) {
-        throw new FreeBooksError(
-          'Disegno generato nel Prompt Lab non disponibile.',
-          404,
-          'source_not_found'
-        );
-      }
-      const decoded = decodeRasterDataUrl(item.outputImageDataUrl);
-      if (!decoded) {
-        throw new FreeBooksError(
-          'Disegno generato nel Prompt Lab non valido.',
-          400,
-          'invalid_source_image'
-        );
-      }
-      rawDrawingBuf = decoded;
-      const evalMeta = parseEvalMetadata(runDetail?.promptParams);
-      if (!input.mode) {
-        inferredMode = evalMeta.mode;
-        inferredTheme = evalMeta.themeId;
-        inferredAge = evalMeta.ageGroup;
-      }
-    } else {
-      throw new FreeBooksError(
-        'Seleziona o genera un disegno prima di salvare la pagina.',
-        400,
-        'missing_drawing'
-      );
-    }
-
-    const { drawingDataUrl, previewDataUrl } =
-      await this.prepareStoredDrawing(rawDrawingBuf);
+    const { drawingDataUrl, previewDataUrl } = await this.prepareStoredDrawing(
+      resolved.rawBytes
+    );
 
     const nowMs = this.now();
     const pageId = `page_${nowMs.toString(36)}_${crypto.randomBytes(3).toString('hex')}`;
@@ -1183,12 +1639,12 @@ export class DefaultFreeBooksService implements FreeBooksService {
       id: pageId,
       title,
       sortOrder: book.pages.length,
-      mode: inferredMode,
-      ...(inferredMode === 'creativa' && inferredTheme
-        ? { themeId: inferredTheme }
+      mode: resolved.mode,
+      ...(resolved.mode === 'creativa' && resolved.themeId
+        ? { themeId: resolved.themeId }
         : {}),
-      ...(inferredMode === 'creativa' && inferredAge
-        ? { ageGroup: inferredAge }
+      ...(resolved.mode === 'creativa' && resolved.ageGroup
+        ? { ageGroup: resolved.ageGroup }
         : {}),
       previewDataUrl,
     };
@@ -1270,5 +1726,422 @@ export class DefaultFreeBooksService implements FreeBooksService {
     await this.store.saveBook(nextBook);
     this.invalidateCaches(bookId);
     return toAdminDto(nextBook);
+  }
+
+  async listPublicLandingExamples(): Promise<LandingExamplePublicDto[]> {
+    await this.ensureExamplesSeeded();
+    const nowMs = this.now();
+    if (this.publicExamplesCache && this.publicExamplesCache.expiresAt > nowMs) {
+      return this.publicExamplesCache.examples;
+    }
+
+    const all = await this.store.listLandingExamples();
+    const published = all
+      .filter((item) => item.published && (item.hasFaithful || item.hasCreative))
+      .map(toPublicExampleDto);
+
+    this.publicExamplesCache = {
+      expiresAt: nowMs + PUBLIC_CACHE_TTL_MS,
+      examples: published,
+    };
+    return published;
+  }
+
+  async getPublicLandingExampleAsset(
+    exampleId: string,
+    slot: LandingExampleSlot
+  ): Promise<ExportedExampleAssetResult> {
+    await this.ensureExamplesSeeded();
+    const example = await this.store.getLandingExample(exampleId);
+    if (!example || !example.published) {
+      throw new FreeBooksError(
+        'Esempio o immagine non disponibile.',
+        404,
+        'example_not_found'
+      );
+    }
+
+    const cacheKey = `${example.id}:${slot}:${example.updatedAtMs}`;
+    const cached = this.exampleAssetCache.get(cacheKey);
+    if (cached) {
+      return { webpBuffer: cached, mimeType: 'image/webp' };
+    }
+
+    const dataUrl = await this.store.getLandingExampleAssetDataUrl(
+      exampleId,
+      slot
+    );
+    if (!dataUrl) {
+      throw new FreeBooksError(
+        'Immagine esempio non trovata.',
+        404,
+        'example_asset_missing'
+      );
+    }
+
+    const rawBuf = decodeRasterDataUrl(dataUrl);
+    if (!rawBuf) {
+      throw new FreeBooksError(
+        'Formato immagine esempio non valido.',
+        500,
+        'invalid_stored_asset'
+      );
+    }
+
+    const isWebp =
+      rawBuf.length >= 12 &&
+      rawBuf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      rawBuf.subarray(8, 12).toString('ascii') === 'WEBP';
+    const webpBuffer = isWebp
+      ? rawBuf
+      : await sharp(rawBuf).webp({ quality: 84 }).toBuffer();
+
+    if (this.exampleAssetCache.size >= MAX_EXAMPLE_ASSET_CACHE_ENTRIES) {
+      const oldestKey = this.exampleAssetCache.keys().next().value;
+      if (oldestKey) this.exampleAssetCache.delete(oldestKey);
+    }
+    this.exampleAssetCache.set(cacheKey, webpBuffer);
+
+    return { webpBuffer, mimeType: 'image/webp' };
+  }
+
+  async listAdminLandingExamples(): Promise<LandingExampleAdminDto[]> {
+    await this.ensureExamplesSeeded();
+    const all = await this.store.listLandingExamples();
+    return all.map(toAdminExampleDto);
+  }
+
+  async createLandingExample(
+    input: AdminCreateLandingExampleInput,
+    actorEmail: string
+  ): Promise<LandingExampleAdminDto> {
+    await this.ensureExamplesSeeded();
+    const existing = await this.store.listLandingExamples();
+    if (existing.length >= MAX_LANDING_EXAMPLES) {
+      throw new FreeBooksError(
+        `Limite massimo di ${MAX_LANDING_EXAMPLES} esempi sulla landing raggiunto.`,
+        400,
+        'max_examples_reached'
+      );
+    }
+
+    const title = String(input.title ?? '').trim();
+    if (!title || title.length > 80) {
+      throw new FreeBooksError(
+        'Inserisci un titolo valido per l’esempio (max 80 caratteri).',
+        400,
+        'invalid_title'
+      );
+    }
+
+    const categoryRaw = String(input.categoryLabel ?? '').trim();
+    if (!isLandingExampleCategory(categoryRaw)) {
+      throw new FreeBooksError(
+        'Seleziona una categoria valida (Animali, Giocattoli, Paesaggi o Persone).',
+        400,
+        'invalid_category'
+      );
+    }
+
+    const hasFaithfulInput = Boolean(
+      (input.faithfulFileBuffer && input.faithfulFileBuffer.length > 0) ||
+        input.faithfulDataUrl ||
+        input.faithfulSourceId
+    );
+    const hasCreativeInput = Boolean(
+      (input.creativeFileBuffer && input.creativeFileBuffer.length > 0) ||
+        input.creativeDataUrl ||
+        input.creativeSourceId
+    );
+    if (!hasFaithfulInput && !hasCreativeInput) {
+      throw new FreeBooksError(
+        'Seleziona almeno un disegno da colorare (Fedele o Creativa) per l’esempio.',
+        400,
+        'missing_drawing'
+      );
+    }
+
+    const hasPhotoInput = Boolean(
+      (input.photoFileBuffer && input.photoFileBuffer.length > 0) ||
+        input.photoDataUrl ||
+        input.photoSourceId
+    );
+    if (!hasPhotoInput) {
+      throw new FreeBooksError(
+        'Un esempio sulla landing richiede sempre anche la foto originale.',
+        400,
+        'missing_photo'
+      );
+    }
+
+    const photoResolved = await this.resolvePhotoInputBuffer({
+      fileBuffer: input.photoFileBuffer,
+      fileMimeType: input.photoFileMimeType,
+      dataUrl: input.photoDataUrl,
+      sourceId: input.photoSourceId,
+    });
+    const preparedPhoto = await this.prepareStoredColorPhoto(
+      photoResolved.rawBytes
+    );
+
+    const nowMs = this.now();
+    const id = `example_${nowMs.toString(36)}_${crypto.randomBytes(3).toString('hex')}`;
+
+    await this.store.saveLandingExampleAssetDataUrl(
+      id,
+      'photo',
+      preparedPhoto.photoDataUrl,
+      nowMs
+    );
+
+    let faithfulPreviewDataUrl: string | null = null;
+    if (hasFaithfulInput) {
+      const resolvedFaithful = await this.resolveDrawingInputBuffer({
+        fileBuffer: input.faithfulFileBuffer,
+        fileMimeType: input.faithfulFileMimeType,
+        dataUrl: input.faithfulDataUrl,
+        sourceId: input.faithfulSourceId,
+        explicitMode: 'fedele',
+      });
+      const prep = await this.prepareStoredDrawing(resolvedFaithful.rawBytes);
+      await this.store.saveLandingExampleAssetDataUrl(
+        id,
+        'faithful',
+        prep.drawingDataUrl,
+        nowMs
+      );
+      faithfulPreviewDataUrl = prep.previewDataUrl;
+    }
+
+    let creativePreviewDataUrl: string | null = null;
+    let resolvedCreativeTheme: ThemeId | undefined =
+      input.creativeThemeId && isAllowedThemeId(input.creativeThemeId)
+        ? input.creativeThemeId
+        : undefined;
+    if (hasCreativeInput) {
+      const resolvedCreative = await this.resolveDrawingInputBuffer({
+        fileBuffer: input.creativeFileBuffer,
+        fileMimeType: input.creativeFileMimeType,
+        dataUrl: input.creativeDataUrl,
+        sourceId: input.creativeSourceId,
+        explicitMode: 'creativa',
+        explicitThemeId: resolvedCreativeTheme,
+      });
+      const prep = await this.prepareStoredDrawing(resolvedCreative.rawBytes);
+      await this.store.saveLandingExampleAssetDataUrl(
+        id,
+        'creative',
+        prep.drawingDataUrl,
+        nowMs
+      );
+      creativePreviewDataUrl = prep.previewDataUrl;
+      resolvedCreativeTheme =
+        resolvedCreativeTheme ?? resolvedCreative.themeId;
+    }
+
+    const maxSort = existing.reduce(
+      (max, item) => Math.max(max, item.sortOrder),
+      -1
+    );
+
+    const record: StoredLandingExampleRecord = {
+      id,
+      slug: slugifyTitle(title),
+      title,
+      categoryLabel: categoryRaw,
+      ...(resolvedCreativeTheme ? { creativeThemeId: resolvedCreativeTheme } : {}),
+      hasFaithful: hasFaithfulInput,
+      hasCreative: hasCreativeInput,
+      bundledPhotoSlug: null,
+      bundledFaithfulSlug: null,
+      bundledCreativeSlug: null,
+      published: input.published !== false,
+      sortOrder: maxSort + 1,
+      photoPreviewDataUrl: preparedPhoto.previewDataUrl,
+      faithfulPreviewDataUrl,
+      creativePreviewDataUrl,
+      createdAtMs: nowMs,
+      updatedAtMs: nowMs,
+      createdByEmail: actorEmail,
+    };
+
+    await this.store.saveLandingExample(record);
+    this.invalidateExamplesCaches(id);
+    return toAdminExampleDto(record);
+  }
+
+  async updateLandingExample(
+    exampleId: string,
+    patch: AdminUpdateLandingExampleInput
+  ): Promise<LandingExampleAdminDto> {
+    await this.ensureExamplesSeeded();
+    const existing = await this.store.getLandingExample(exampleId);
+    if (!existing) {
+      throw new FreeBooksError('Esempio non trovato.', 404, 'example_not_found');
+    }
+
+    if (patch.clearFaithful && patch.clearCreative) {
+      throw new FreeBooksError(
+        'Un esempio deve avere almeno un disegno da colorare (Fedele o Creativa).',
+        400,
+        'missing_drawing'
+      );
+    }
+
+    const nowMs = this.now();
+    const next: StoredLandingExampleRecord = {
+      ...existing,
+      updatedAtMs: nowMs,
+    };
+
+    if (patch.title !== undefined) {
+      const title = patch.title.trim();
+      if (!title || title.length > 80) {
+        throw new FreeBooksError(
+          'Il titolo deve avere tra 1 e 80 caratteri.',
+          400,
+          'invalid_title'
+        );
+      }
+      next.title = title;
+      next.slug = slugifyTitle(title);
+    }
+
+    if (patch.categoryLabel !== undefined) {
+      if (!isLandingExampleCategory(patch.categoryLabel)) {
+        throw new FreeBooksError(
+          'Categoria non valida.',
+          400,
+          'invalid_category'
+        );
+      }
+      next.categoryLabel = patch.categoryLabel;
+    }
+
+    if (patch.creativeThemeId !== undefined) {
+      if (patch.creativeThemeId === null) {
+        delete next.creativeThemeId;
+      } else if (isAllowedThemeId(patch.creativeThemeId)) {
+        next.creativeThemeId = patch.creativeThemeId;
+      }
+    }
+
+    if (patch.sortOrder !== undefined && Number.isFinite(patch.sortOrder)) {
+      next.sortOrder = Math.trunc(patch.sortOrder);
+    }
+
+    const hasPhotoUpdate = Boolean(
+      (patch.photoFileBuffer && patch.photoFileBuffer.length > 0) ||
+        patch.photoDataUrl ||
+        patch.photoSourceId
+    );
+    if (hasPhotoUpdate) {
+      const resolvedPhoto = await this.resolvePhotoInputBuffer({
+        fileBuffer: patch.photoFileBuffer,
+        fileMimeType: patch.photoFileMimeType,
+        dataUrl: patch.photoDataUrl,
+        sourceId: patch.photoSourceId,
+      });
+      const prepPhoto = await this.prepareStoredColorPhoto(
+        resolvedPhoto.rawBytes
+      );
+      await this.store.saveLandingExampleAssetDataUrl(
+        exampleId,
+        'photo',
+        prepPhoto.photoDataUrl,
+        nowMs
+      );
+      next.photoPreviewDataUrl = prepPhoto.previewDataUrl;
+      next.bundledPhotoSlug = null;
+    }
+
+    const hasFaithfulUpdate = Boolean(
+      (patch.faithfulFileBuffer && patch.faithfulFileBuffer.length > 0) ||
+        patch.faithfulDataUrl ||
+        patch.faithfulSourceId
+    );
+    if (patch.clearFaithful && !hasFaithfulUpdate) {
+      await this.store.deleteLandingExampleAsset(exampleId, 'faithful');
+      next.hasFaithful = false;
+      next.faithfulPreviewDataUrl = null;
+      next.bundledFaithfulSlug = null;
+    } else if (hasFaithfulUpdate) {
+      const resolved = await this.resolveDrawingInputBuffer({
+        fileBuffer: patch.faithfulFileBuffer,
+        fileMimeType: patch.faithfulFileMimeType,
+        dataUrl: patch.faithfulDataUrl,
+        sourceId: patch.faithfulSourceId,
+        explicitMode: 'fedele',
+      });
+      const prep = await this.prepareStoredDrawing(resolved.rawBytes);
+      await this.store.saveLandingExampleAssetDataUrl(
+        exampleId,
+        'faithful',
+        prep.drawingDataUrl,
+        nowMs
+      );
+      next.hasFaithful = true;
+      next.faithfulPreviewDataUrl = prep.previewDataUrl;
+      next.bundledFaithfulSlug = null;
+    }
+
+    const hasCreativeUpdate = Boolean(
+      (patch.creativeFileBuffer && patch.creativeFileBuffer.length > 0) ||
+        patch.creativeDataUrl ||
+        patch.creativeSourceId
+    );
+    if (patch.clearCreative && !hasCreativeUpdate) {
+      await this.store.deleteLandingExampleAsset(exampleId, 'creative');
+      next.hasCreative = false;
+      next.creativePreviewDataUrl = null;
+      next.bundledCreativeSlug = null;
+    } else if (hasCreativeUpdate) {
+      const resolved = await this.resolveDrawingInputBuffer({
+        fileBuffer: patch.creativeFileBuffer,
+        fileMimeType: patch.creativeFileMimeType,
+        dataUrl: patch.creativeDataUrl,
+        sourceId: patch.creativeSourceId,
+        explicitMode: 'creativa',
+        explicitThemeId: next.creativeThemeId,
+      });
+      const prep = await this.prepareStoredDrawing(resolved.rawBytes);
+      await this.store.saveLandingExampleAssetDataUrl(
+        exampleId,
+        'creative',
+        prep.drawingDataUrl,
+        nowMs
+      );
+      next.hasCreative = true;
+      next.creativePreviewDataUrl = prep.previewDataUrl;
+      next.bundledCreativeSlug = null;
+      if (!next.creativeThemeId && resolved.themeId) {
+        next.creativeThemeId = resolved.themeId;
+      }
+    }
+
+    if (!next.hasFaithful && !next.hasCreative) {
+      throw new FreeBooksError(
+        'Un esempio deve mantenere almeno un disegno da colorare (Fedele o Creativa).',
+        400,
+        'missing_drawing'
+      );
+    }
+
+    if (patch.published !== undefined) {
+      next.published = Boolean(patch.published);
+    }
+
+    await this.store.saveLandingExample(next);
+    this.invalidateExamplesCaches(exampleId);
+    return toAdminExampleDto(next);
+  }
+
+  async deleteLandingExample(exampleId: string): Promise<void> {
+    await this.ensureExamplesSeeded();
+    const deleted = await this.store.deleteLandingExample(exampleId);
+    if (!deleted) {
+      throw new FreeBooksError('Esempio non trovato.', 404, 'example_not_found');
+    }
+    this.invalidateExamplesCaches(exampleId);
   }
 }

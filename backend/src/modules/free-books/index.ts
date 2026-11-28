@@ -29,11 +29,15 @@ const DEFAULT_FIREBASE_CONFIG_PATH = path.resolve(
 export {
   FreeBooksError,
   type AdminAddFreeBookPageInput,
+  type AdminCreateLandingExampleInput,
   type AdminTransformPhotoInput,
+  type AdminUpdateLandingExampleInput,
+  type ExportedExampleAssetResult,
   type ExportedFreePagePngResult,
   type FreeBookStore,
   type FreeBooksService,
   type StoredFreeBookRecord,
+  type StoredLandingExampleRecord,
 } from './freeBooks.interface.ts';
 export { DefaultFreeBooksService } from './implementations/defaultFreeBooksService.ts';
 export { FirestoreFreeBookStore } from './implementations/firestoreFreeBookStore.ts';

@@ -2,11 +2,12 @@ import type {
   ColoringAgeGroup,
   ColoringStyleMode,
   FreeBookAccentTone,
+  LandingExampleCategory,
   ProviderId,
   ThemeId,
 } from '../config/limits.ts';
 
-export type { FreeBookAccentTone };
+export type { FreeBookAccentTone, LandingExampleCategory };
 
 export interface FreeBookPageSummary {
   id: string;
@@ -71,7 +72,8 @@ export type AdminFreeBookSourceKind =
   | 'example_drawing'
   | 'eval_output'
   | 'example_photo'
-  | 'dataset_photo';
+  | 'dataset_photo'
+  | 'eval_input';
 
 export interface AdminFreeBookSourceItem {
   sourceKind: AdminFreeBookSourceKind;
@@ -82,6 +84,9 @@ export interface AdminFreeBookSourceItem {
   suggestedMode?: ColoringStyleMode;
   suggestedThemeId?: ThemeId;
   suggestedAgeGroup?: ColoringAgeGroup;
+  suggestedCategory?: LandingExampleCategory;
+  pairedPhotoSourceId?: string;
+  pairedPhotoPreviewDataUrl?: string;
 }
 
 export interface AdminFreeBookSourcesResponse {
@@ -92,6 +97,8 @@ export interface AdminFreeBookSourcesResponse {
 export interface AdminTransformPhotoPreviewResponse {
   drawingDataUrl: string;
   previewDataUrl: string;
+  preparedPhotoDataUrl: string;
+  photoPreviewDataUrl: string;
   mode: ColoringStyleMode;
   themeId?: ThemeId;
   ageGroup?: ColoringAgeGroup;
@@ -109,4 +116,67 @@ export interface AddFreeBookPageRequest {
   themeId?: ThemeId;
   ageGroup?: ColoringAgeGroup;
   setAsCover?: boolean;
+}
+
+export type LandingExampleSlot = 'photo' | 'faithful' | 'creative';
+
+export interface LandingExamplePublicDto {
+  id: string;
+  slug: string;
+  title: string;
+  categoryLabel: LandingExampleCategory;
+  creativeThemeId?: ThemeId;
+  hasFaithful: boolean;
+  hasCreative: boolean;
+  bundledPhotoSlug: string | null;
+  bundledFaithfulSlug: string | null;
+  bundledCreativeSlug: string | null;
+  sortOrder: number;
+  updatedAtMs: number;
+}
+
+export interface LandingExampleAdminDto extends LandingExamplePublicDto {
+  published: boolean;
+  photoPreviewDataUrl: string | null;
+  faithfulPreviewDataUrl: string | null;
+  creativePreviewDataUrl: string | null;
+  createdAtMs: number;
+  createdByEmail: string;
+}
+
+export interface PublicLandingExamplesListResponse {
+  examples: LandingExamplePublicDto[];
+}
+
+export interface AdminLandingExamplesListResponse {
+  examples: LandingExampleAdminDto[];
+}
+
+export interface CreateLandingExampleRequest {
+  title: string;
+  categoryLabel: LandingExampleCategory;
+  published?: boolean;
+  creativeThemeId?: ThemeId;
+  photoSourceId?: string;
+  photoDataUrl?: string;
+  faithfulSourceId?: string;
+  faithfulDataUrl?: string;
+  creativeSourceId?: string;
+  creativeDataUrl?: string;
+}
+
+export interface UpdateLandingExampleRequest {
+  title?: string;
+  categoryLabel?: LandingExampleCategory;
+  published?: boolean;
+  sortOrder?: number;
+  creativeThemeId?: ThemeId | null;
+  photoSourceId?: string;
+  photoDataUrl?: string;
+  faithfulSourceId?: string;
+  faithfulDataUrl?: string;
+  clearFaithful?: boolean;
+  creativeSourceId?: string;
+  creativeDataUrl?: string;
+  clearCreative?: boolean;
 }

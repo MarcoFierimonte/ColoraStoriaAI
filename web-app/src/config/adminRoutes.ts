@@ -17,10 +17,10 @@ export const ADMIN_TABS: Array<{
   },
   {
     id: 'free-books',
-    label: 'Libri Gratuiti (Landing)',
-    shortLabel: 'Libri Gratuiti',
+    label: 'Libri Gratuiti & Esempi Landing',
+    shortLabel: 'Libri Free & Esempi',
     description:
-      'Crea e pubblica i libri tematici gratuiti (4 pagine ciascuno) visibili e scaricabili da tutti sulla landing page.',
+      'Scegli i disegni dal catalogo o dalle foto, assegnali ai libri tematici gratuiti o agli esempi della landing page.',
   },
   {
     id: 'invites',

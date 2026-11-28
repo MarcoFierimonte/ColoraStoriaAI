@@ -3,16 +3,23 @@ import {
   type AddFreeBookPageClientInput,
   type AdminFreeBookSourcesResponse,
   type AdminFreeBooksListResponse,
+  type AdminLandingExamplesListResponse,
   type AdminTransformPhotoPreviewResponse,
   type CreateFreeBookRequest,
+  type CreateLandingExampleClientInput,
   type FreeBookAdminDto,
   type FreeBookPublicDto,
   type FreeBooksApiClient,
+  type LandingExampleAdminDto,
+  type LandingExamplePublicDto,
+  type LandingExampleSlot,
   type PrintPdfLayout,
   type PublicFreeBooksListResponse,
+  type PublicLandingExamplesListResponse,
   type TransformFreeBookPhotoClientInput,
   type UpdateFreeBookPageRequest,
   type UpdateFreeBookRequest,
+  type UpdateLandingExampleClientInput,
 } from '../freeBooks.interface';
 
 async function readJsonOrThrow<T>(response: Response): Promise<T> {
@@ -315,5 +322,205 @@ export class FetchFreeBooksClient implements FreeBooksApiClient {
     );
     const data = await readJsonOrThrow<{ book: FreeBookAdminDto }>(response);
     return data.book;
+  }
+
+  async listPublicLandingExamples(): Promise<LandingExamplePublicDto[]> {
+    const response = await fetch(`${this.baseUrl}/free-books/examples`, {
+      method: 'GET',
+      credentials: 'same-origin',
+    });
+    const data =
+      await readJsonOrThrow<PublicLandingExamplesListResponse>(response);
+    return data.examples;
+  }
+
+  getLandingExampleAssetUrl(
+    exampleId: string,
+    slot: LandingExampleSlot,
+    version?: number
+  ): string {
+    const base = `${this.baseUrl}/free-books/examples/${encodeURIComponent(exampleId)}/assets/${encodeURIComponent(slot)}`;
+    return version ? `${base}?v=${encodeURIComponent(String(version))}` : base;
+  }
+
+  async listAdminLandingExamples(
+    idToken: string | null
+  ): Promise<LandingExampleAdminDto[]> {
+    const response = await fetch(`${this.baseUrl}/admin/free-books/examples`, {
+      method: 'GET',
+      headers: buildAuthHeaders(idToken),
+      credentials: 'same-origin',
+    });
+    const data =
+      await readJsonOrThrow<AdminLandingExamplesListResponse>(response);
+    return data.examples;
+  }
+
+  async createLandingExample(
+    input: CreateLandingExampleClientInput,
+    idToken: string | null
+  ): Promise<LandingExampleAdminDto> {
+    const headers: Record<string, string> = buildAuthHeaders(idToken);
+    let body: BodyInit;
+
+    if (input.photoFile || input.faithfulFile || input.creativeFile) {
+      const formData = new FormData();
+      formData.append('title', input.title);
+      formData.append('categoryLabel', input.categoryLabel);
+      if (input.published !== undefined) {
+        formData.append('published', String(input.published));
+      }
+      if (input.creativeThemeId) {
+        formData.append('creativeThemeId', input.creativeThemeId);
+      }
+      if (input.photoFile) formData.append('photo', input.photoFile);
+      else if (input.photoSourceId) {
+        formData.append('photoSourceId', input.photoSourceId);
+      } else if (input.photoDataUrl) {
+        formData.append('photoDataUrl', input.photoDataUrl);
+      }
+
+      if (input.faithfulFile) formData.append('faithful', input.faithfulFile);
+      else if (input.faithfulSourceId) {
+        formData.append('faithfulSourceId', input.faithfulSourceId);
+      } else if (input.faithfulDataUrl) {
+        formData.append('faithfulDataUrl', input.faithfulDataUrl);
+      }
+
+      if (input.creativeFile) formData.append('creative', input.creativeFile);
+      else if (input.creativeSourceId) {
+        formData.append('creativeSourceId', input.creativeSourceId);
+      } else if (input.creativeDataUrl) {
+        formData.append('creativeDataUrl', input.creativeDataUrl);
+      }
+
+      body = formData;
+    } else {
+      headers['Content-Type'] = 'application/json';
+      body = JSON.stringify({
+        title: input.title,
+        categoryLabel: input.categoryLabel,
+        published: input.published,
+        creativeThemeId: input.creativeThemeId,
+        photoSourceId: input.photoSourceId,
+        photoDataUrl: input.photoDataUrl,
+        faithfulSourceId: input.faithfulSourceId,
+        faithfulDataUrl: input.faithfulDataUrl,
+        creativeSourceId: input.creativeSourceId,
+        creativeDataUrl: input.creativeDataUrl,
+      });
+    }
+
+    const response = await fetch(`${this.baseUrl}/admin/free-books/examples`, {
+      method: 'POST',
+      headers,
+      credentials: 'same-origin',
+      body,
+    });
+    const data = await readJsonOrThrow<{ example: LandingExampleAdminDto }>(
+      response
+    );
+    return data.example;
+  }
+
+  async updateLandingExample(
+    exampleId: string,
+    patch: UpdateLandingExampleClientInput,
+    idToken: string | null
+  ): Promise<LandingExampleAdminDto> {
+    const headers: Record<string, string> = buildAuthHeaders(idToken);
+    let body: BodyInit;
+
+    if (patch.photoFile || patch.faithfulFile || patch.creativeFile) {
+      const formData = new FormData();
+      if (patch.title !== undefined) formData.append('title', patch.title);
+      if (patch.categoryLabel !== undefined) {
+        formData.append('categoryLabel', patch.categoryLabel);
+      }
+      if (patch.published !== undefined) {
+        formData.append('published', String(patch.published));
+      }
+      if (patch.sortOrder !== undefined) {
+        formData.append('sortOrder', String(patch.sortOrder));
+      }
+      if (patch.creativeThemeId !== undefined) {
+        formData.append(
+          'creativeThemeId',
+          patch.creativeThemeId === null ? 'null' : patch.creativeThemeId
+        );
+      }
+      if (patch.photoFile) formData.append('photo', patch.photoFile);
+      else if (patch.photoSourceId) {
+        formData.append('photoSourceId', patch.photoSourceId);
+      } else if (patch.photoDataUrl) {
+        formData.append('photoDataUrl', patch.photoDataUrl);
+      }
+
+      if (patch.faithfulFile) formData.append('faithful', patch.faithfulFile);
+      else if (patch.faithfulSourceId) {
+        formData.append('faithfulSourceId', patch.faithfulSourceId);
+      } else if (patch.faithfulDataUrl) {
+        formData.append('faithfulDataUrl', patch.faithfulDataUrl);
+      } else if (patch.clearFaithful !== undefined) {
+        formData.append('clearFaithful', String(patch.clearFaithful));
+      }
+
+      if (patch.creativeFile) formData.append('creative', patch.creativeFile);
+      else if (patch.creativeSourceId) {
+        formData.append('creativeSourceId', patch.creativeSourceId);
+      } else if (patch.creativeDataUrl) {
+        formData.append('creativeDataUrl', patch.creativeDataUrl);
+      } else if (patch.clearCreative !== undefined) {
+        formData.append('clearCreative', String(patch.clearCreative));
+      }
+
+      body = formData;
+    } else {
+      headers['Content-Type'] = 'application/json';
+      body = JSON.stringify({
+        title: patch.title,
+        categoryLabel: patch.categoryLabel,
+        published: patch.published,
+        sortOrder: patch.sortOrder,
+        creativeThemeId: patch.creativeThemeId,
+        photoSourceId: patch.photoSourceId,
+        photoDataUrl: patch.photoDataUrl,
+        faithfulSourceId: patch.faithfulSourceId,
+        faithfulDataUrl: patch.faithfulDataUrl,
+        clearFaithful: patch.clearFaithful,
+        creativeSourceId: patch.creativeSourceId,
+        creativeDataUrl: patch.creativeDataUrl,
+        clearCreative: patch.clearCreative,
+      });
+    }
+
+    const response = await fetch(
+      `${this.baseUrl}/admin/free-books/examples/${encodeURIComponent(exampleId)}`,
+      {
+        method: 'PATCH',
+        headers,
+        credentials: 'same-origin',
+        body,
+      }
+    );
+    const data = await readJsonOrThrow<{ example: LandingExampleAdminDto }>(
+      response
+    );
+    return data.example;
+  }
+
+  async deleteLandingExample(
+    exampleId: string,
+    idToken: string | null
+  ): Promise<void> {
+    const response = await fetch(
+      `${this.baseUrl}/admin/free-books/examples/${encodeURIComponent(exampleId)}`,
+      {
+        method: 'DELETE',
+        headers: buildAuthHeaders(idToken),
+        credentials: 'same-origin',
+      }
+    );
+    await readJsonOrThrow<{ ok: boolean }>(response);
   }
 }

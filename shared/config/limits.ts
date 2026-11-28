@@ -91,3 +91,21 @@ export function isFreeBookAccentTone(
 ): value is FreeBookAccentTone {
   return (FREE_BOOK_ACCENT_TONES as readonly string[]).includes(value);
 }
+
+export const LANDING_EXAMPLE_CATEGORIES = [
+  'Animali',
+  'Giocattoli',
+  'Paesaggi',
+  'Persone',
+] as const;
+
+export type LandingExampleCategory =
+  (typeof LANDING_EXAMPLE_CATEGORIES)[number];
+
+export const MAX_LANDING_EXAMPLES = 24;
+
+export function isLandingExampleCategory(
+  value: string
+): value is LandingExampleCategory {
+  return (LANDING_EXAMPLE_CATEGORIES as readonly string[]).includes(value);
+}

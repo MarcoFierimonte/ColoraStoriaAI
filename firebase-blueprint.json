@@ -379,6 +379,57 @@
         "updatedAtMs": { "type": "integer" }
       },
       "required": ["pageId", "drawingDataUrl", "updatedAtMs"]
+    },
+    "LandingExample": {
+      "title": "LandingExample",
+      "description": "Server-managed dynamic landing page example trio (original photo + faithful/creative B&W drawings)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "categoryLabel": {
+          "type": "string",
+          "enum": ["Animali", "Giocattoli", "Paesaggi", "Persone"]
+        },
+        "creativeThemeId": { "type": "string" },
+        "hasFaithful": { "type": "boolean" },
+        "hasCreative": { "type": "boolean" },
+        "bundledPhotoSlug": { "type": ["string", "null"] },
+        "bundledFaithfulSlug": { "type": ["string", "null"] },
+        "bundledCreativeSlug": { "type": ["string", "null"] },
+        "published": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "photoPreviewDataUrl": { "type": ["string", "null"] },
+        "faithfulPreviewDataUrl": { "type": ["string", "null"] },
+        "creativePreviewDataUrl": { "type": ["string", "null"] },
+        "createdAtMs": { "type": "integer" },
+        "updatedAtMs": { "type": "integer" },
+        "createdByEmail": { "type": "string" }
+      },
+      "required": [
+        "id",
+        "slug",
+        "title",
+        "categoryLabel",
+        "hasFaithful",
+        "hasCreative",
+        "published",
+        "sortOrder",
+        "createdAtMs",
+        "updatedAtMs"
+      ]
+    },
+    "LandingExampleAsset": {
+      "title": "LandingExampleAsset",
+      "description": "WebP image asset (photo, faithful drawing, or creative drawing) for a landing page example",
+      "type": "object",
+      "properties": {
+        "slot": { "type": "string", "enum": ["photo", "faithful", "creative"] },
+        "assetDataUrl": { "type": "string" },
+        "updatedAtMs": { "type": "integer" }
+      },
+      "required": ["slot", "assetDataUrl", "updatedAtMs"]
     }
   },
   "firestore": {
@@ -444,6 +495,18 @@
         }
       },
       "description": "Server-only one-time seed guard metadata for free coloring books"
+    },
+    "/landing_examples/{exampleId}": {
+      "schema": {
+        "$ref": "#/entities/LandingExample"
+      },
+      "description": "Server-only dynamic landing page examples catalog"
+    },
+    "/landing_examples/{exampleId}/assets/{slotId}": {
+      "schema": {
+        "$ref": "#/entities/LandingExampleAsset"
+      },
+      "description": "Server-only WebP photo and drawing assets for landing page examples"
     }
   }
 }

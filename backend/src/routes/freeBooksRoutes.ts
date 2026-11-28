@@ -11,16 +11,22 @@ import {
   ACCEPTED_IMAGE_MIME_TYPES,
   MAX_UPLOAD_FILE_BYTES,
   MAX_UPLOAD_FILE_SIZE_MB,
+  isAllowedThemeId,
+  isLandingExampleCategory,
 } from '../../../shared/config/index.ts';
 import {
   isColoringAgeGroup,
   isColoringStyleMode,
   isPrintPdfLayout,
   type AdminFreeBooksListResponse,
+  type AdminLandingExamplesListResponse,
   type CreateFreeBookRequest,
+  type LandingExampleCategory,
+  type LandingExampleSlot,
   type PrintPdfLayout,
   type ProviderId,
   type PublicFreeBooksListResponse,
+  type PublicLandingExamplesListResponse,
   type ThemeId,
   type UpdateFreeBookPageRequest,
   type UpdateFreeBookRequest,
@@ -63,6 +69,25 @@ const upload = multer({
   },
 });
 
+const exampleUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: MAX_UPLOAD_FILE_BYTES,
+    files: 3,
+  },
+  fileFilter: (_req, file, cb) => {
+    if (!ALLOWED_MIME_TYPES.has(file.mimetype)) {
+      cb(
+        new Error(
+          `Formato non supportato. Carica un file ${ACCEPTED_IMAGE_EXTENSIONS_LABEL}.`
+        )
+      );
+      return;
+    }
+    cb(null, true);
+  },
+});
+
 const publicBookPdfRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 45,
@@ -83,13 +108,45 @@ const publicPageExportRateLimiter = rateLimit({
   },
 });
 
+const publicExampleAssetRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 240,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    error: 'Troppe richieste di immagini. Riprova tra poco.',
+  },
+});
+
 interface RequestWithAdmin extends Request {
   adminCtx?: AdminAuthContext;
 }
 
+const VALID_EXAMPLE_SLOTS = new Set<LandingExampleSlot>([
+  'photo',
+  'faithful',
+  'creative',
+]);
+
 function readParam(raw: string | string[] | undefined): string {
   if (Array.isArray(raw)) return (raw[0] ?? '').trim();
   return (raw ?? '').trim();
+}
+
+function handleMulterUploadResult(res: Response, next: NextFunction, err: unknown) {
+  if (!err) {
+    next();
+    return;
+  }
+  if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+    res.status(400).json({
+      error: `Il file supera il limite massimo di ${MAX_UPLOAD_FILE_SIZE_MB} MB.`,
+    });
+    return;
+  }
+  const message =
+    err instanceof Error ? err.message : 'Impossibile leggere il file caricato.';
+  res.status(400).json({ error: message });
 }
 
 function optionalSingleUpload(fieldName: string) {
@@ -99,22 +156,50 @@ function optionalSingleUpload(fieldName: string) {
       next();
       return;
     }
-    upload.single(fieldName)(req, res, (err: unknown) => {
-      if (!err) {
-        next();
-        return;
-      }
-      if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
-        res.status(400).json({
-          error: `Il file supera il limite massimo di ${MAX_UPLOAD_FILE_SIZE_MB} MB.`,
-        });
-        return;
-      }
-      const message =
-        err instanceof Error ? err.message : 'Impossibile leggere il file caricato.';
-      res.status(400).json({ error: message });
-    });
+    upload.single(fieldName)(req, res, (err: unknown) =>
+      handleMulterUploadResult(res, next, err)
+    );
   };
+}
+
+function optionalExampleMultiUpload() {
+  const middleware = exampleUpload.fields([
+    { name: 'photo', maxCount: 1 },
+    { name: 'faithful', maxCount: 1 },
+    { name: 'creative', maxCount: 1 },
+  ]);
+  return (req: Request, res: Response, next: NextFunction) => {
+    const contentType = req.headers['content-type'] ?? '';
+    if (!contentType.toLowerCase().includes('multipart/form-data')) {
+      next();
+      return;
+    }
+    middleware(req, res, (err: unknown) =>
+      handleMulterUploadResult(res, next, err)
+    );
+  };
+}
+
+function readUploadedField(
+  req: Request,
+  field: 'photo' | 'faithful' | 'creative'
+): Express.Multer.File | undefined {
+  const files = req.files as
+    | Record<string, Express.Multer.File[]>
+    | undefined;
+  return files?.[field]?.[0];
+}
+
+function readOptionalBool(value: unknown): boolean | undefined {
+  if (value === true || value === 'true') return true;
+  if (value === false || value === 'false') return false;
+  return undefined;
+}
+
+function readOptionalTrimmed(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  return trimmed || undefined;
 }
 
 function handleRouteError(res: Response, error: unknown, fallbackMsg: string) {
@@ -157,6 +242,55 @@ export function createPublicFreeBooksRouter(deps?: {
       );
     }
   });
+
+  router.get('/examples', async (_req: Request, res: Response) => {
+    try {
+      const examples = await service.listPublicLandingExamples();
+      const payload: PublicLandingExamplesListResponse = { examples };
+      res.setHeader('Cache-Control', 'public, max-age=30');
+      res.json(payload);
+    } catch (error) {
+      handleRouteError(
+        res,
+        error,
+        'Impossibile caricare gli esempi della landing page.'
+      );
+    }
+  });
+
+  router.get(
+    '/examples/:exampleId/assets/:slot',
+    publicExampleAssetRateLimiter,
+    async (req: Request, res: Response) => {
+      try {
+        const exampleId = readParam(req.params.exampleId);
+        const slotRaw = readParam(req.params.slot) as LandingExampleSlot;
+        if (!VALID_EXAMPLE_SLOTS.has(slotRaw)) {
+          res.status(400).json({ error: 'Slot immagine esempio non valido.' });
+          return;
+        }
+        const asset = await service.getPublicLandingExampleAsset(
+          exampleId,
+          slotRaw
+        );
+        res.setHeader('Content-Type', asset.mimeType);
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader(
+          'Cache-Control',
+          typeof req.query.v === 'string' && req.query.v.trim()
+            ? 'public, max-age=31536000, immutable'
+            : 'public, max-age=60'
+        );
+        res.send(asset.webpBuffer);
+      } catch (error) {
+        handleRouteError(
+          res,
+          error,
+          'Impossibile caricare l’immagine dell’esempio.'
+        );
+      }
+    }
+  );
 
   router.get(
     '/:bookId/pdf',
@@ -301,6 +435,141 @@ export function createAdminFreeBooksRouter(deps?: {
         error,
         'Impossibile caricare esempi e dataset disponibili.'
       );
+    }
+  });
+
+  router.get('/examples', async (_req: Request, res: Response) => {
+    try {
+      const examples = await service.listAdminLandingExamples();
+      const payload: AdminLandingExamplesListResponse = { examples };
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(payload);
+    } catch (error) {
+      handleRouteError(
+        res,
+        error,
+        'Impossibile caricare gli esempi della landing page.'
+      );
+    }
+  });
+
+  router.post(
+    '/examples',
+    optionalExampleMultiUpload(),
+    async (req: RequestWithAdmin, res: Response) => {
+      try {
+        const body = (req.body ?? {}) as Record<string, unknown>;
+        const rawCategory = String(body.categoryLabel ?? '').trim();
+        if (!isLandingExampleCategory(rawCategory)) {
+          res.status(400).json({
+            error:
+              'Categoria non valida (scegli Animali, Giocattoli, Paesaggi o Persone).',
+          });
+          return;
+        }
+        const rawTheme = readOptionalTrimmed(body.creativeThemeId);
+        const photoFile = readUploadedField(req, 'photo');
+        const faithfulFile = readUploadedField(req, 'faithful');
+        const creativeFile = readUploadedField(req, 'creative');
+
+        const example = await service.createLandingExample(
+          {
+            title: String(body.title ?? ''),
+            categoryLabel: rawCategory as LandingExampleCategory,
+            published: readOptionalBool(body.published) ?? true,
+            creativeThemeId:
+              rawTheme && isAllowedThemeId(rawTheme) ? rawTheme : undefined,
+            photoSourceId: readOptionalTrimmed(body.photoSourceId),
+            photoDataUrl: readOptionalTrimmed(body.photoDataUrl),
+            faithfulSourceId: readOptionalTrimmed(body.faithfulSourceId),
+            faithfulDataUrl: readOptionalTrimmed(body.faithfulDataUrl),
+            creativeSourceId: readOptionalTrimmed(body.creativeSourceId),
+            creativeDataUrl: readOptionalTrimmed(body.creativeDataUrl),
+            photoFileBuffer: photoFile?.buffer,
+            photoFileMimeType: photoFile?.mimetype,
+            faithfulFileBuffer: faithfulFile?.buffer,
+            faithfulFileMimeType: faithfulFile?.mimetype,
+            creativeFileBuffer: creativeFile?.buffer,
+            creativeFileMimeType: creativeFile?.mimetype,
+          },
+          req.adminCtx?.email ?? 'admin'
+        );
+        res.status(201).json({ example });
+      } catch (error) {
+        handleRouteError(
+          res,
+          error,
+          'Impossibile creare il nuovo esempio della landing page.'
+        );
+      }
+    }
+  );
+
+  router.patch(
+    '/examples/:exampleId',
+    optionalExampleMultiUpload(),
+    async (req: Request, res: Response) => {
+      try {
+        const exampleId = readParam(req.params.exampleId);
+        const body = (req.body ?? {}) as Record<string, unknown>;
+        const rawTheme = body.creativeThemeId;
+        const creativeThemeId =
+          rawTheme === null || rawTheme === 'null'
+            ? null
+            : typeof rawTheme === 'string' && isAllowedThemeId(rawTheme.trim())
+              ? (rawTheme.trim() as ThemeId)
+              : undefined;
+        const rawCategory = readOptionalTrimmed(body.categoryLabel);
+        const rawSort =
+          body.sortOrder !== undefined && body.sortOrder !== ''
+            ? Number(body.sortOrder)
+            : undefined;
+
+        const photoFile = readUploadedField(req, 'photo');
+        const faithfulFile = readUploadedField(req, 'faithful');
+        const creativeFile = readUploadedField(req, 'creative');
+
+        const example = await service.updateLandingExample(exampleId, {
+          ...(body.title !== undefined ? { title: String(body.title) } : {}),
+          ...(rawCategory
+            ? { categoryLabel: rawCategory as LandingExampleCategory }
+            : {}),
+          ...(readOptionalBool(body.published) !== undefined
+            ? { published: readOptionalBool(body.published) }
+            : {}),
+          ...(rawSort !== undefined && Number.isFinite(rawSort)
+            ? { sortOrder: rawSort }
+            : {}),
+          ...(creativeThemeId !== undefined ? { creativeThemeId } : {}),
+          photoSourceId: readOptionalTrimmed(body.photoSourceId),
+          photoDataUrl: readOptionalTrimmed(body.photoDataUrl),
+          faithfulSourceId: readOptionalTrimmed(body.faithfulSourceId),
+          faithfulDataUrl: readOptionalTrimmed(body.faithfulDataUrl),
+          clearFaithful: readOptionalBool(body.clearFaithful),
+          creativeSourceId: readOptionalTrimmed(body.creativeSourceId),
+          creativeDataUrl: readOptionalTrimmed(body.creativeDataUrl),
+          clearCreative: readOptionalBool(body.clearCreative),
+          photoFileBuffer: photoFile?.buffer,
+          photoFileMimeType: photoFile?.mimetype,
+          faithfulFileBuffer: faithfulFile?.buffer,
+          faithfulFileMimeType: faithfulFile?.mimetype,
+          creativeFileBuffer: creativeFile?.buffer,
+          creativeFileMimeType: creativeFile?.mimetype,
+        });
+        res.json({ example });
+      } catch (error) {
+        handleRouteError(res, error, 'Impossibile aggiornare l’esempio.');
+      }
+    }
+  );
+
+  router.delete('/examples/:exampleId', async (req: Request, res: Response) => {
+    try {
+      const exampleId = readParam(req.params.exampleId);
+      await service.deleteLandingExample(exampleId);
+      res.json({ ok: true });
+    } catch (error) {
+      handleRouteError(res, error, 'Impossibile eliminare l’esempio.');
     }
   });
 

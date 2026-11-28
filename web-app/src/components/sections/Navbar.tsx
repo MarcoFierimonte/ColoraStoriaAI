@@ -251,7 +251,7 @@ export function Navbar({
                           className="h-4 w-4 shrink-0"
                           aria-hidden="true"
                         />
-                        <span>Libri Gratuiti (Landing)</span>
+                        <span>Libri Free &amp; Esempi</span>
                       </button>
                       <button
                         type="button"

@@ -351,6 +351,26 @@ test('firestore.rules explicitly keeps beta_invites, prompt_eval_runs, and promp
     ['allow read, write: if false;'],
     'free_books_meta must deny all client read/write access'
   );
+
+  const landingExamplesBody = extractMatchBlockBody(
+    rules,
+    /match\s+\/landing_examples\/\{[^}]+\}\s*\{/
+  );
+  assert.deepEqual(
+    extractDirectAllowStatements(landingExamplesBody),
+    ['allow read, write: if false;'],
+    'landing_examples must deny all client read/write access'
+  );
+
+  const landingExampleAssetsBody = extractMatchBlockBody(
+    landingExamplesBody,
+    /match\s+\/assets\/\{[^}]+\}\s*\{/
+  );
+  assert.deepEqual(
+    extractDirectAllowStatements(landingExampleAssetsBody),
+    ['allow read, write: if false;'],
+    'landing_examples/{exampleId}/assets must deny all client read/write access'
+  );
 });
 
 test('modernized assets and ES2023 TypeScript baseline stay intact', () => {

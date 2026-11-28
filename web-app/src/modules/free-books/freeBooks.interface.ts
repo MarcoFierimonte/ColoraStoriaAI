@@ -4,20 +4,28 @@ import type {
   AdminFreeBookSourceKind,
   AdminFreeBookSourcesResponse,
   AdminFreeBooksListResponse,
+  AdminLandingExamplesListResponse,
   AdminTransformPhotoPreviewResponse,
   ColoringAgeGroup,
   ColoringStyleMode,
   CreateFreeBookRequest,
+  CreateLandingExampleRequest,
   FreeBookAccentTone,
   FreeBookAdminDto,
   FreeBookPageSummary,
   FreeBookPublicDto,
+  LandingExampleAdminDto,
+  LandingExampleCategory,
+  LandingExamplePublicDto,
+  LandingExampleSlot,
   PrintPdfLayout,
   ProviderId,
   PublicFreeBooksListResponse,
+  PublicLandingExamplesListResponse,
   ThemeId,
   UpdateFreeBookPageRequest,
   UpdateFreeBookRequest,
+  UpdateLandingExampleRequest,
 } from '../../../../shared/types/index.ts';
 
 export type {
@@ -26,20 +34,28 @@ export type {
   AdminFreeBookSourceKind,
   AdminFreeBookSourcesResponse,
   AdminFreeBooksListResponse,
+  AdminLandingExamplesListResponse,
   AdminTransformPhotoPreviewResponse,
   ColoringAgeGroup,
   ColoringStyleMode,
   CreateFreeBookRequest,
+  CreateLandingExampleRequest,
   FreeBookAccentTone,
   FreeBookAdminDto,
   FreeBookPageSummary,
   FreeBookPublicDto,
+  LandingExampleAdminDto,
+  LandingExampleCategory,
+  LandingExamplePublicDto,
+  LandingExampleSlot,
   PrintPdfLayout,
   ProviderId,
   PublicFreeBooksListResponse,
+  PublicLandingExamplesListResponse,
   ThemeId,
   UpdateFreeBookPageRequest,
   UpdateFreeBookRequest,
+  UpdateLandingExampleRequest,
 };
 
 export class FreeBooksApiError extends Error {
@@ -64,6 +80,20 @@ export interface TransformFreeBookPhotoClientInput {
 
 export interface AddFreeBookPageClientInput extends AddFreeBookPageRequest {
   drawingFile?: File;
+}
+
+export interface CreateLandingExampleClientInput
+  extends CreateLandingExampleRequest {
+  photoFile?: File;
+  faithfulFile?: File;
+  creativeFile?: File;
+}
+
+export interface UpdateLandingExampleClientInput
+  extends UpdateLandingExampleRequest {
+  photoFile?: File;
+  faithfulFile?: File;
+  creativeFile?: File;
 }
 
 export interface FreeBooksApiClient {
@@ -106,4 +136,24 @@ export interface FreeBooksApiClient {
     pageId: string,
     idToken: string | null
   ): Promise<FreeBookAdminDto>;
+
+  listPublicLandingExamples(): Promise<LandingExamplePublicDto[]>;
+  getLandingExampleAssetUrl(
+    exampleId: string,
+    slot: LandingExampleSlot,
+    version?: number
+  ): string;
+  listAdminLandingExamples(
+    idToken: string | null
+  ): Promise<LandingExampleAdminDto[]>;
+  createLandingExample(
+    input: CreateLandingExampleClientInput,
+    idToken: string | null
+  ): Promise<LandingExampleAdminDto>;
+  updateLandingExample(
+    exampleId: string,
+    patch: UpdateLandingExampleClientInput,
+    idToken: string | null
+  ): Promise<LandingExampleAdminDto>;
+  deleteLandingExample(exampleId: string, idToken: string | null): Promise<void>;
 }

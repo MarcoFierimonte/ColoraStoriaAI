@@ -14,7 +14,12 @@ import {
   parseLegalSlugFromPathname,
   type LegalRouteSlug,
 } from './config/legalRoutes';
-import { SITE_TEMPLATE } from './config/siteTemplate';
+import {
+  BUNDLED_EXAMPLE_SLOTS_BY_ID,
+  SITE_TEMPLATE,
+  type CategoryTagItem,
+  type ExampleTrioSlot,
+} from './config/siteTemplate';
 import {
   BottomCtaSection,
   CategoriesSection,
@@ -33,6 +38,11 @@ import {
   type BetaInviteQuota,
 } from './modules/beta-access';
 import type { AdminTelemetry } from './modules/coloring-api';
+import {
+  freeBooksClient,
+  type LandingExampleCategory,
+  type LandingExamplePublicDto,
+} from './modules/free-books';
 
 const AdminPage = lazy(() =>
   import('./components/AdminPage').then((m) => ({ default: m.AdminPage }))
@@ -42,6 +52,89 @@ const LegalPage = lazy(() =>
 );
 
 const HOME_TITLE = 'ColoraStoria — da foto a pagina da colorare';
+
+const CATEGORY_TONES: Record<LandingExampleCategory, CategoryTagItem['tone']> = {
+  Animali: 'yellow',
+  Giocattoli: 'pink',
+  Paesaggi: 'mint',
+  Persone: 'lavender',
+};
+
+const CREATIVE_THEME_LABELS: Record<string, string> = {
+  pirati: 'Pirati',
+  unicorni: 'Unicorni',
+  draghi: 'Draghi',
+  spazio: 'Spazio',
+  dinosauri: 'Dinosauri',
+  principessa: 'Principessa',
+};
+
+function mapLandingExampleDtoToSlot(
+  dto: LandingExamplePublicDto
+): ExampleTrioSlot {
+  const photoBundled = dto.bundledPhotoSlug
+    ? BUNDLED_EXAMPLE_SLOTS_BY_ID[dto.bundledPhotoSlug]
+    : undefined;
+  const faithfulBundled = dto.bundledFaithfulSlug
+    ? BUNDLED_EXAMPLE_SLOTS_BY_ID[dto.bundledFaithfulSlug]
+    : undefined;
+  const creativeBundled = dto.bundledCreativeSlug
+    ? BUNDLED_EXAMPLE_SLOTS_BY_ID[dto.bundledCreativeSlug]
+    : undefined;
+
+  const themeLabel = dto.creativeThemeId
+    ? CREATIVE_THEME_LABELS[dto.creativeThemeId] ?? dto.creativeThemeId
+    : undefined;
+  const creativeLabel = themeLabel ? `Creativa · ${themeLabel}` : 'Creativa';
+
+  return {
+    id: dto.id,
+    title: dto.title,
+    categoryLabel: dto.categoryLabel,
+    categoryTone: CATEGORY_TONES[dto.categoryLabel] ?? 'yellow',
+    ...(themeLabel ? { creativeThemeLabel: themeLabel } : {}),
+    ariaLabel: `Esempio ${dto.title}: foto originale con pagina da colorare`,
+    photoLabel: 'Foto',
+    faithfulLabel: 'Fedele',
+    creativeLabel,
+    photoSrc:
+      photoBundled?.photoSrc ??
+      freeBooksClient.getLandingExampleAssetUrl(dto.id, 'photo', dto.updatedAtMs),
+    photoAlt: photoBundled?.photoAlt ?? `Foto originale: ${dto.title}`,
+    ...(dto.hasFaithful
+      ? {
+          faithfulSrc:
+            faithfulBundled?.faithfulSrc ??
+            freeBooksClient.getLandingExampleAssetUrl(
+              dto.id,
+              'faithful',
+              dto.updatedAtMs
+            ),
+          faithfulAlt:
+            faithfulBundled?.faithfulAlt ??
+            `Disegno da colorare fedele: ${dto.title}`,
+        }
+      : {}),
+    ...(dto.hasCreative
+      ? {
+          creativeSrc:
+            creativeBundled?.creativeSrc ??
+            freeBooksClient.getLandingExampleAssetUrl(
+              dto.id,
+              'creative',
+              dto.updatedAtMs
+            ),
+          creativeAlt:
+            creativeBundled?.creativeAlt ??
+            `Disegno da colorare creativo: ${dto.title}`,
+        }
+      : {}),
+    photoWidth: 960,
+    photoHeight: 720,
+    drawingWidth: 720,
+    drawingHeight: 960,
+  };
+}
 
 interface InviteBanner {
   tone: 'mint' | 'danger';
@@ -111,6 +204,9 @@ export default function App() {
   const [inviteBanner, setInviteBanner] = useState<InviteBanner | null>(null);
 
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
+  const [landingExamples, setLandingExamples] = useState<
+    readonly ExampleTrioSlot[]
+  >(SITE_TEMPLATE.examplesGallery.items);
   const [scrollRequest, setScrollRequest] = useState<{
     index: number;
     seq: number;
@@ -182,6 +278,21 @@ export default function App() {
     if (bottomTarget) observer.observe(bottomTarget);
 
     return () => observer.disconnect();
+  }, [route.kind]);
+
+  useEffect(() => {
+    if (route.kind !== 'home') return;
+    let cancelled = false;
+    void freeBooksClient
+      .listPublicLandingExamples()
+      .then((list) => {
+        if (cancelled || list.length === 0) return;
+        setLandingExamples(list.map(mapLandingExampleDtoToSlot));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
   }, [route.kind]);
 
   useEffect(() => {
@@ -263,7 +374,7 @@ export default function App() {
 
   const handleSelectCategory = useCallback(
     (categoryLabel: string) => {
-      const items = SITE_TEMPLATE.examplesGallery.items;
+      const items = landingExamples;
       const matchingIndices = items.reduce<number[]>((acc, item, index) => {
         if (item.categoryLabel === categoryLabel) {
           acc.push(index);
@@ -290,7 +401,7 @@ export default function App() {
         block: 'nearest',
       });
     },
-    [activeSlideIndex]
+    [activeSlideIndex, landingExamples]
   );
 
   const openCreator = () => {
@@ -313,8 +424,11 @@ export default function App() {
     }));
   };
 
-  const activeCategoryLabel =
-    SITE_TEMPLATE.examplesGallery.items[activeSlideIndex]?.categoryLabel;
+  const safeSlideIndex = Math.max(
+    0,
+    Math.min(landingExamples.length - 1, activeSlideIndex)
+  );
+  const activeCategoryLabel = landingExamples[safeSlideIndex]?.categoryLabel;
   const showMobileDock =
     route.kind === 'home' && !creatorOpen && !heroCtaVisible && !bottomCtaVisible;
 
@@ -411,7 +525,8 @@ export default function App() {
             <HeroSection
               isAdmin={isAdmin}
               accessSession={accessSession}
-              activeSlideIndex={activeSlideIndex}
+              examplesItems={landingExamples}
+              activeSlideIndex={safeSlideIndex}
               carouselScrollRequest={scrollRequest}
               carouselSectionRef={carouselSectionRef}
               ctaSentinelRef={heroCtaSentinelRef}

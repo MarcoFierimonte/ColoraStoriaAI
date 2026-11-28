@@ -111,10 +111,13 @@ export function ExampleTrio({
     priority === 'hidden-slide' ? 'low' : undefined;
 
   const photoAlt = item.photoAlt ?? item.photoLabel;
+  const hasFaithful = Boolean(item.faithfulSrc);
+  const hasCreative = Boolean(item.creativeSrc);
+  const hasBothDrawings = hasFaithful && hasCreative;
 
   return (
     <figure className="m-0 grid gap-2.5 sm:gap-3" aria-label={item.ariaLabel}>
-      {/* Compact horizontal source strip so photo + both A4 drawings fit above the mobile fold */}
+      {/* Compact horizontal source strip so photo + drawing(s) fit above the mobile fold */}
       <div className="flex items-center gap-2.5 sm:gap-3 rounded-[12px] border-[3px] border-[var(--cs-border)] bg-[var(--cs-surface)] p-2 shadow-[4px_4px_0_var(--cs-border)]">
         {item.photoSrc ? (
           <button
@@ -165,30 +168,42 @@ export function ExampleTrio({
         </span>
       </div>
 
-      {/* Prominent side-by-side A4 coloring outputs */}
-      <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5">
-        <DrawingTile
-          badgeLabel={item.faithfulLabel}
-          badgeTone="mint"
-          loading={resolvedLoading}
-          fetchPriority={primaryFetchPriority}
-          src={item.faithfulSrc}
-          alt={item.faithfulAlt}
-          width={item.drawingWidth ?? item.width}
-          height={item.drawingHeight ?? item.height}
-          onClick={onTileClick}
-        />
-        <DrawingTile
-          badgeLabel={item.creativeLabel}
-          badgeTone="pink"
-          loading={resolvedLoading}
-          fetchPriority={secondaryFetchPriority}
-          src={item.creativeSrc}
-          alt={item.creativeAlt}
-          width={item.drawingWidth ?? item.width}
-          height={item.drawingHeight ?? item.height}
-          onClick={onTileClick}
-        />
+      {/* Prominent A4 coloring output(s): side-by-side when both exist, centered single card otherwise */}
+      <div
+        className={
+          hasBothDrawings
+            ? 'grid grid-cols-2 gap-2.5 sm:gap-3.5'
+            : 'mx-auto w-full max-w-[280px] sm:max-w-[310px]'
+        }
+      >
+        {hasFaithful ? (
+          <DrawingTile
+            badgeLabel={item.faithfulLabel}
+            badgeTone="mint"
+            loading={resolvedLoading}
+            fetchPriority={primaryFetchPriority}
+            src={item.faithfulSrc}
+            alt={item.faithfulAlt}
+            width={item.drawingWidth ?? item.width}
+            height={item.drawingHeight ?? item.height}
+            onClick={onTileClick}
+          />
+        ) : null}
+        {hasCreative ? (
+          <DrawingTile
+            badgeLabel={item.creativeLabel}
+            badgeTone="pink"
+            loading={resolvedLoading}
+            fetchPriority={
+              hasBothDrawings ? secondaryFetchPriority : primaryFetchPriority
+            }
+            src={item.creativeSrc}
+            alt={item.creativeAlt}
+            width={item.drawingWidth ?? item.width}
+            height={item.drawingHeight ?? item.height}
+            onClick={onTileClick}
+          />
+        ) : null}
       </div>
     </figure>
   );
