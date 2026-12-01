@@ -6,17 +6,17 @@ Currently operating in **Phase 1 (Private Beta)** for instant single-page genera
 
 ## Repository Layout
 - `AGENTS.md` — Engineering guidelines enforcing Interface vs. Implementation module separation and mandatory Wiki/Requirements maintenance.
-- `docs/REQUIREMENTS.md` — Versioned Product Requirements Wiki in Italian (`v1.6.0`: Phase 1 active specs, `prompts/v3`, Admin `/admin` console, Repo & App Datasets, unified Prompt/Batch Lab telemetry, non-functional security/cost rules, Phase 2 roadmap, and changelog).
+- `docs/REQUIREMENTS.md` — Versioned Product Requirements Wiki in Italian (`v1.14.1`: Phase 1 active specs, `prompts/v4`, Admin `/admin` console, free coloring books & landing example curation, Repo & App Datasets, unified Prompt/Batch Lab telemetry, non-functional security/cost rules, Phase 2 roadmap, and changelog).
 - `docs/WIKI.md` — Plain-language Italian technical wiki explaining all tools, libraries, security controls, and architectural choices.
 - `shared/` — Cross-stack TypeScript domain contracts (`shared/types/`) and single-source-of-truth limits/modes/themes/ages (`shared/config/`) shared by `backend/` and `web-app/`.
 - `packages/` — Generic, host-app agnostic reusable packages for multi-input Prompt & Batch API evaluation (`packages/prompt-eval-core/`, `packages/prompt-eval-backend/`, `packages/prompt-eval-frontend/`).
-- `web-app/` — React + TypeScript + Tailwind CSS frontend with a neo-brutalist themeable UI (`theme.css`, `siteTemplate.ts`, `Navbar` burger menu, inline `CreatorSection`), dedicated Admin-Only `/admin` console (`AdminPage` hosting `PromptEvalWorkbench`, `AdminInvitesPanel`, and `AdminTelemetryPanel`), domain modules under `web-app/src/modules/`, self-hosted `@fontsource` fonts, and real-URL legal routes (`web-app/README.md`).
-- `backend/` — Express + TypeScript API server with domain modules under `backend/src/modules/` (including `beta-access` invite quotas, `print-pdf` A4 mastering, and `prompt-eval` Standard/Batch testing) and Zod startup env validation (`backend/README.md`).
-- `tests/` — Native Node test runner suite (`node --test`) verifying upload validation, auth/providers, beta-access quotas/revocation, prompt mode/theme/age combinations, Prompt & Batch Lab flows, PDF export, and config/rules consistency.
+- `web-app/` — React + TypeScript + Tailwind CSS frontend with a neo-brutalist themeable UI (`theme.css`, `siteTemplate.ts`, `Navbar` burger menu, inline `CreatorSection`), public free coloring books shelf (`#libri-gratuiti`, `FreeBooksSection`), dedicated Admin-Only `/admin` console (`AdminPage` hosting `PromptEvalWorkbench`, `AdminFreeBooksPanel`, `AdminInvitesPanel`, and `AdminTelemetryPanel`), domain modules under `web-app/src/modules/`, self-hosted `@fontsource` fonts, and real-URL legal routes (`web-app/README.md`).
+- `backend/` — Express + TypeScript API server with domain modules under `backend/src/modules/` (including `beta-access` invite quotas, `free-books` book PDFs & landing example assets, `print-pdf` A4 mastering, and `prompt-eval` Standard/Batch testing) and Zod startup env validation (`backend/README.md`).
+- `tests/` — Native Node test runner suite (`node --test`) verifying upload validation, auth/providers, beta-access quotas/revocation, free books & landing examples, prompt mode/theme/age combinations, Prompt & Batch Lab flows, PDF export, and config/rules consistency.
 - `Dockerfile` & `.dockerignore` — Multi-stage non-root production container (`node:24-slim`).
 - `.github/workflows/ci.yml` — Automated CI running `lint`, `test`, `build`, and `npm audit --audit-level=high`.
 - `eslint.config.mjs` — Enforces module boundaries (`no-restricted-imports`) and Firestore security rules checks.
-- `prompts/` — Versioned prompt library (`v3` active multi-mode/age + `v2`/`v1` baselines) and `config.json` version selector (`prompts/README.md`).
+- `prompts/` — Versioned prompt library (`v4` active with 5 structured scene variants per theme and age-gated details, plus `v3`/`v2`/`v1` baselines) and `config.json` version selector (`prompts/README.md`).
 - `dataset/` — Repository-backed evaluation image datasets (`dataset/<slug>/input/`, e.g. `dataset/v1`) selectable directly in `/admin` alongside app-created Firestore datasets (`dataset/README.md`).
 - `pricing/` — AI model cost estimates for Standard and Batch APIs (`pricing/ai/image-generation-costs.md`).
 - `infra/` — Infrastructure as Code (Terraform) to automatically provision Cloud Run, Artifact Registry, Secret Manager, Firestore, and Firebase Auth (`infra/README.md`).
@@ -34,7 +34,7 @@ npm run dev
 ## Environment Variables
 Copy `.env.example` or set secrets in Secret Manager / hosting environment:
 - `AI_PROVIDER=gemini` (`gemini` or `openai`)
-- `PROMPT_VERSION` — Optional override (defaults to `prompts/config.json` `activeVersion: "latest"` -> `v3`)
+- `PROMPT_VERSION` — Optional override (defaults to `prompts/config.json` `activeVersion: "latest"` -> `v4`)
 - `GEMINI_API_KEY` — Required for the default Gemini provider
 - `GEMINI_MODEL=gemini-nano-banana-2.1` — Default high-quality raster image model (supports likeness across people, pets, toys, and landscapes)
 - `OPENAI_API_KEY` / `OPENAI_MODEL=gpt-image-1` — Optional OpenAI configuration
@@ -60,19 +60,20 @@ flowchart LR
   subgraph Client["Frontend (web-app/)"]
     Landing["Public Neo-Brutalist Landing<br/>theme.css + siteTemplate.ts + Legal Routes<br/>(Implemented)"]:::done
     Creator["CreatorSection & ExamplesCarousel<br/>6-Example Hero Slider, Inline Upload, Invite Gate, Fedele vs Creativa<br/>A4 PDF (1/2/4-up) & PNG Download<br/>(Implemented)"]:::done
-    AdminUI["Admin-Only Console (/admin via Burger Menu)<br/>Prompt & Batch Lab (-50%), Invites Manager<br/>& Cost Telemetry<br/>(Implemented)"]:::done
+    Books["Free Books Shelf (#libri-gratuiti)<br/>Thematic Books, Animated Book Modal<br/>& Full-Book A4 PDF<br/>(Implemented)"]:::done
+    AdminUI["Admin-Only Console (/admin via Burger Menu)<br/>Prompt & Batch Lab (-50%), Free Books & Examples Curator<br/>Invites Manager & Cost Telemetry<br/>(Implemented)"]:::done
     BookUI["Multi-Page Book UI (10–15 Photos)<br/>Cover Title & Order Flow<br/>(Phase 2 Roadmap)"]:::pending
   end
 
   subgraph Firebase["Firebase (Auth & Firestore)"]
     FirebaseAuth["Firebase Auth (Google Popup)<br/>Admin Sign-In<br/>(Implemented)"]:::done
-    Firestore["Cloud Firestore + Hardened Rules<br/>beta_invites & prompt_eval_runs (server-only)<br/>+ generation_logs<br/>(Implemented)"]:::done
+    Firestore["Cloud Firestore + Hardened Rules<br/>beta_invites, free_books & landing_examples, prompt_eval_runs (server-only)<br/>+ generation_logs<br/>(Implemented)"]:::done
   end
 
   subgraph Server["Backend (backend/ + packages/)"]
     BetaGate["beta-access Module<br/>HMAC Cookie + Atomic Quotas & Refunds<br/>(Implemented)"]:::done
-    API["Express API (/api/coloring/* & /api/admin/prompt-eval/*)<br/>In-Memory Multer, Sharp Mastering & Batch Lab<br/>(Implemented)"]:::done
-    Prompts["Versioned Prompts (prompts/v3)<br/>Fedele Isolation + Creativa Themes & Ages<br/>(Implemented)"]:::done
+    API["Express API (/api/coloring/*, /api/free-books/* & /api/admin/*)<br/>In-Memory Multer, Sharp Mastering, Book PDFs & Batch Lab<br/>(Implemented)"]:::done
+    Prompts["Versioned Prompts (prompts/v4)<br/>5 Scene Variants/Theme + Fedele Isolation & Age Gates<br/>(Implemented)"]:::done
     JobQueue["Async Book Job Queue &<br/>Post-Beta Monetization / Email<br/>(Phase 2 Roadmap)"]:::pending
   end
 
@@ -83,6 +84,8 @@ flowchart LR
   end
 
   Landing --> Creator
+  Landing --> Books
+  Books -->|"GET /api/free-books/*"| API
   Creator -->|"POST photo + mode (+ theme/age)"| API
   AdminUI -->|"signInWithPopup"| FirebaseAuth
   AdminUI -->|"Bearer ID Token + Invite CRUD"| API
@@ -101,7 +104,7 @@ flowchart LR
 ```
 
 ### Status Summary
-- **Implemented (Phase 1 — Private Beta):** Neo-brutalist themeable landing UI (`theme.css`, `siteTemplate.ts`, `Navbar` burger menu, fixed-position 6-example `ExamplesCarousel` hero slider, inline `CreatorSection` right on the landing page), real-URL legal routes, **Fedele alla foto** (faithful outlines with zero theme leakage) vs **Creativa** (6 themes + 4 age groups exclusive to creative mode), single-photo validation (`JPG/PNG/WebP/AVIF`) & EXIF/resize (`<=1280px`), print-ready A4 PDF (`1-up`/`2-up`/`4-up` grayscale at 300 DPI) & PNG download, personal Firestore invite access & atomic quotas (`beta-access`), dedicated Admin-Only `/admin` console accessible via the navbar burger menu (hosting reusable `packages/prompt-eval-*` **Prompt & Batch Lab** with Standard vs Batch `-50%` APIs, full prompt inspection/copy, ZIP/single downloads, free-tier Resend/Brevo email notifications, and Firestore-persisted run/item ratings & notes, plus `AdminInvitesPanel` and `AdminTelemetryPanel`), `prompts/v3`, active `gemini-nano-banana-2.1` provider (`OpenAIColoringProvider` ready via env), and full Terraform IaC (`infra/`).
+- **Implemented (Phase 1 — Private Beta):** Neo-brutalist themeable landing UI (`theme.css`, `siteTemplate.ts`, `Navbar` burger menu, fixed-position 6-example `ExamplesCarousel` hero slider, inline `CreatorSection` right on the landing page), real-URL legal routes, **Fedele alla foto** (faithful outlines with zero theme leakage) vs **Creativa** (6 themes + 4 age groups exclusive to creative mode), single-photo validation (`JPG/PNG/WebP/AVIF`) & EXIF/resize (`<=1280px`), print-ready A4 PDF (`1-up`/`2-up`/`4-up` grayscale at 300 DPI) & PNG download, public free coloring books shelf (`#libri-gratuiti`: thematic covers, animated book-opening modal, per-page `PDF`/`PNG` and full-book A4 PDF), Admin curation of free books & landing examples (`free-books`, `free_books`/`landing_examples` on Firestore), personal Firestore invite access & atomic quotas (`beta-access`), dedicated Admin-Only `/admin` console accessible via the navbar burger menu (hosting reusable `packages/prompt-eval-*` **Prompt & Batch Lab** with Standard vs Batch `-50%` APIs, full prompt inspection/copy, ZIP/single downloads, free-tier Resend/Brevo email notifications, and Firestore-persisted run/item ratings & notes, plus `AdminFreeBooksPanel`, `AdminInvitesPanel` and `AdminTelemetryPanel`), `prompts/v4` (5 structured scene variants per theme + age-gated details), active `gemini-nano-banana-2.1` provider (`OpenAIColoringProvider` ready via env), and full Terraform IaC (`infra/`).
 - **Planned for Phase 2 (Future Roadmap):** Multi-page coloring book composition (`10–15` photos + cover), post-beta monetization model to be validated after beta feedback (credit packs / pay-per-page / subscription), async job queue & automated email delivery, and final commercial/legal copy alignment.
 
 ## Scripts
