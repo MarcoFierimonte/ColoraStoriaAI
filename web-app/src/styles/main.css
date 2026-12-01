@@ -51,6 +51,10 @@
   .font-mono-num {
     font-variant-numeric: tabular-nums;
   }
+
+  :target {
+    scroll-margin-top: calc(5rem + env(safe-area-inset-top, 0px));
+  }
 }
 
 @layer components {

@@ -434,3 +434,48 @@ test('promoted V2 UX removes parallel /v2 files and preserves existing SITE_TEMP
     );
   }
 });
+
+test('inline landing CreatorSection replaces CreatorDialog and removes sample scenes', () => {
+  assert.equal(
+    fs.existsSync(path.join(ROOT_DIR, 'web-app', 'src', 'config', 'sampleScenes.ts')),
+    false,
+    'web-app/src/config/sampleScenes.ts must stay removed'
+  );
+  assert.equal(
+    fs.existsSync(path.join(ROOT_DIR, 'web-app', 'src', 'components', 'CreatorDialog.tsx')),
+    false,
+    'web-app/src/components/CreatorDialog.tsx must stay removed'
+  );
+  assert.equal(
+    fs.existsSync(
+      path.join(ROOT_DIR, 'web-app', 'src', 'components', 'sections', 'CreatorSection.tsx')
+    ),
+    true,
+    'web-app/src/components/sections/CreatorSection.tsx must exist'
+  );
+
+  const templateSrc = fs.readFileSync(
+    path.join(ROOT_DIR, 'web-app', 'src', 'config', 'siteTemplate.ts'),
+    'utf8'
+  );
+  assert.equal(
+    templateSrc.includes('Oppure prova un esempio'),
+    false,
+    'siteTemplate.ts must not contain "Oppure prova un esempio"'
+  );
+
+  const appSrc = fs.readFileSync(
+    path.join(ROOT_DIR, 'web-app', 'src', 'App.tsx'),
+    'utf8'
+  );
+  assert.equal(
+    appSrc.includes('<CreatorSection'),
+    true,
+    'web-app/src/App.tsx must render <CreatorSection>'
+  );
+  assert.equal(
+    appSrc.includes('CreatorDialog'),
+    false,
+    'web-app/src/App.tsx must not reference CreatorDialog'
+  );
+});

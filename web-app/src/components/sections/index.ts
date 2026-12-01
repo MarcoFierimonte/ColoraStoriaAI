@@ -3,6 +3,7 @@ export {
   CategoriesSection,
   type CategoriesSectionProps,
 } from './CategoriesSection';
+export { CreatorSection, type CreatorSectionProps } from './CreatorSection';
 export {
   ExamplesCarousel,
   type ExamplesCarouselProps,

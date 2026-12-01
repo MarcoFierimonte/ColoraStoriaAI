@@ -260,15 +260,15 @@ export const SITE_TEMPLATE = {
     note: 'Nessun account da creare. Usa solo foto di cui hai i diritti.',
   },
   creator: {
+    id: 'crea',
     titleCreate: 'Crea la tua pagina',
     titleReady: 'La tua pagina è pronta',
-    closeLabel: 'Chiudi',
     sheetAriaLabel: 'Anteprima della pagina A4 da colorare',
     emptyCanvasLabel: 'Qui comparirà la tua pagina da colorare',
     uploadHint: 'Animali, giocattoli, paesaggi o persone: meglio se nitida.',
     uploadCta: 'Carica la foto',
     changePhotoCta: 'Cambia la foto',
-    samplesLabel: 'Oppure prova un esempio',
+    removePhotoCta: 'Rimuovi foto',
     modeLabel: 'Come la vuoi?',
     modeOptions: [
       {
@@ -305,10 +305,6 @@ export const SITE_TEMPLATE = {
     downloadPngCta: 'Scarica immagine PNG',
     retrySamePhotoCta: 'Prova un altro stile con questa foto',
     resetCta: 'Crea un’altra pagina',
-    closeConfirmTitle: 'Chiudere?',
-    closeConfirmBody: 'Perdi la foto e le scelte fatte.',
-    closeConfirmStay: 'Resta',
-    closeConfirmLeave: 'Chiudi',
     inviteGateTitle: 'Accesso riservato agli invitati',
     inviteGateHint:
       'ColoraStoria è aperto in anteprima privata. Inserisci il tuo codice invito per caricare una foto e generare pagine.',

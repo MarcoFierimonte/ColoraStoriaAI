@@ -5,7 +5,7 @@ Versioned prompt library loaded by `backend/src/modules/prompts/` (`FilesystemPr
 ## Configuration (`config.json`)
 - `"activeVersion": "latest"` — Automatically selects the highest version in `"versions"` (currently `v3`).
 - `"activeVersion": "v3"` (or `"v2"` / `"v1"`) — Pins a specific version.
-- Can also be overridden via the `PROMPT_VERSION` environment variable, the Admin `CreatorDialog` selector, or the `/admin` Prompt & Batch Lab catalog selector without changing files.
+- Can also be overridden via the `PROMPT_VERSION` environment variable, the Admin `CreatorSection` selector, or the `/admin` Prompt & Batch Lab catalog selector without changing files.
 
 ## Files Inside `v3/` (Current Active Version)
 - `base.txt` — High-fidelity subject likeness rules across **people** (exact count, facial structure, real unforced expression, hair, glasses, real worn caps/headbands, toddler/child proportions, omitting blurry background strangers), **animals & pets** (breed silhouette and closed coat color-patch boundaries without black fills), **toys, plushies, dolls & vehicles** (simplified hand-drawn toy outline with strict removal of retail cardboard boxes, blister packs, hangtags, barcodes, brand logos, and printed letters/numbers, drawing standalone toys only once), and **landscapes**, paired with pure `#000000` on `#FFFFFF` printable line-art rules (zero grey strokes, zero stippling/hatching, open white regions with eye catchlights, smooth texture grouping, and grounded `3:4` A4 composition).

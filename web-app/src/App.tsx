@@ -8,7 +8,6 @@ import {
   parseAdminTabFromSearch,
   type AdminServiceTab,
 } from './config/adminRoutes';
-import { CreatorDialog } from './components/CreatorDialog';
 import {
   LEGAL_ROUTES,
   parseLegalSlugFromPathname,
@@ -23,6 +22,7 @@ import {
 import {
   BottomCtaSection,
   CategoriesSection,
+  CreatorSection,
   FreeBooksSection,
   HeroSection,
   HowItWorksSection,
@@ -195,7 +195,6 @@ export default function App() {
   } = useAuth();
 
   const [route, setRoute] = useState<RouteState>(() => readCurrentRoute());
-  const [creatorOpen, setCreatorOpen] = useState(false);
   const [latestTelemetry, setLatestTelemetry] = useState<AdminTelemetry | null>(
     null
   );
@@ -212,12 +211,16 @@ export default function App() {
     seq: number;
   } | null>(null);
   const [heroCtaVisible, setHeroCtaVisible] = useState(true);
+  const [creatorSectionVisible, setCreatorSectionVisible] = useState(false);
   const [bottomCtaVisible, setBottomCtaVisible] = useState(false);
+  const [creatorScrollSeq, setCreatorScrollSeq] = useState(0);
 
   const sessionMutationSeqRef = useRef(0);
   const initialInviteHandledRef = useRef(false);
   const carouselSectionRef = useRef<HTMLElement | null>(null);
   const heroCtaSentinelRef = useRef<HTMLDivElement | null>(null);
+  const creatorSectionRef = useRef<HTMLElement | null>(null);
+  const creatorHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const bottomCtaSentinelRef = useRef<HTMLDivElement | null>(null);
   const scrollSeqRef = useRef(0);
 
@@ -253,12 +256,14 @@ export default function App() {
   useEffect(() => {
     if (route.kind !== 'home') {
       setHeroCtaVisible(true);
+      setCreatorSectionVisible(false);
       setBottomCtaVisible(false);
       return;
     }
     if (typeof IntersectionObserver === 'undefined') return;
 
     const heroTarget = heroCtaSentinelRef.current;
+    const creatorTarget = creatorSectionRef.current;
     const bottomTarget = bottomCtaSentinelRef.current;
 
     const observer = new IntersectionObserver(
@@ -266,6 +271,8 @@ export default function App() {
         for (const entry of entries) {
           if (entry.target === heroTarget) {
             setHeroCtaVisible(entry.isIntersecting);
+          } else if (entry.target === creatorTarget) {
+            setCreatorSectionVisible(entry.isIntersecting);
           } else if (entry.target === bottomTarget) {
             setBottomCtaVisible(entry.isIntersecting);
           }
@@ -275,10 +282,24 @@ export default function App() {
     );
 
     if (heroTarget) observer.observe(heroTarget);
+    if (creatorTarget) observer.observe(creatorTarget);
     if (bottomTarget) observer.observe(bottomTarget);
 
     return () => observer.disconnect();
   }, [route.kind]);
+
+  useEffect(() => {
+    if (route.kind !== 'home' || creatorScrollSeq === 0) return;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    creatorSectionRef.current?.scrollIntoView({
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      block: 'start',
+    });
+    creatorHeadingRef.current?.focus({ preventScroll: true });
+  }, [route.kind, creatorScrollSeq]);
 
   useEffect(() => {
     if (route.kind !== 'home') return;
@@ -323,7 +344,7 @@ export default function App() {
       .then((session) => {
         sessionMutationSeqRef.current += 1;
         setAccessSession(session);
-        setCreatorOpen(true);
+        setCreatorScrollSeq((seq) => seq + 1);
         if (session.invite) {
           setInviteBanner({
             tone: 'mint',
@@ -332,7 +353,7 @@ export default function App() {
         }
       })
       .catch((err) => {
-        setCreatorOpen(true);
+        setCreatorScrollSeq((seq) => seq + 1);
         setInviteBanner({
           tone: 'danger',
           text:
@@ -406,9 +427,12 @@ export default function App() {
     [activeSlideIndex, landingExamples]
   );
 
-  const openCreator = () => {
-    setCreatorOpen(true);
-  };
+  const scrollToCreator = useCallback(() => {
+    if (route.kind !== 'home') {
+      navigateToPath('/');
+    }
+    setCreatorScrollSeq((seq) => seq + 1);
+  }, [navigateToPath, route.kind]);
 
   const handleAccessSessionChange = (nextSession: AccessSessionResponse) => {
     sessionMutationSeqRef.current += 1;
@@ -432,7 +456,10 @@ export default function App() {
   );
   const activeCategoryLabel = landingExamples[safeSlideIndex]?.categoryLabel;
   const showMobileDock =
-    route.kind === 'home' && !creatorOpen && !heroCtaVisible && !bottomCtaVisible;
+    route.kind === 'home' &&
+    !heroCtaVisible &&
+    !creatorSectionVisible &&
+    !bottomCtaVisible;
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--cs-bg)] text-[var(--cs-ink)]">
@@ -442,7 +469,7 @@ export default function App() {
         isOnAdminPage={route.kind === 'admin'}
         isOnHomePage={route.kind === 'home'}
         onLogoClick={() => navigateToPath('/')}
-        onStartClick={openCreator}
+        onStartClick={scrollToCreator}
         onNavigateAdmin={(tab) => navigateToAdmin(tab ?? 'prompt-lab')}
         onNavigateLegal={(slug) => navigateToPath(LEGAL_ROUTES[slug].path)}
         onSignOut={() => void signOutUser()}
@@ -533,7 +560,15 @@ export default function App() {
               carouselSectionRef={carouselSectionRef}
               ctaSentinelRef={heroCtaSentinelRef}
               onActiveSlideChange={setActiveSlideIndex}
-              onStartClick={openCreator}
+              onStartClick={scrollToCreator}
+            />
+            <CreatorSection
+              sectionRef={creatorSectionRef}
+              headingRef={creatorHeadingRef}
+              accessSession={accessSession}
+              onAccessSessionChange={handleAccessSessionChange}
+              onInviteQuotaUpdate={handleInviteQuotaUpdate}
+              onTelemetryGenerated={setLatestTelemetry}
             />
             <CategoriesSection
               activeCategoryLabel={activeCategoryLabel}
@@ -542,12 +577,12 @@ export default function App() {
             <FreeBooksSection />
             <HowItWorksSection />
             <div ref={bottomCtaSentinelRef}>
-              <BottomCtaSection onStartClick={openCreator} />
+              <BottomCtaSection onStartClick={scrollToCreator} />
             </div>
 
             {showMobileDock ? (
               <div className="cs-mobile-dock md:hidden">
-                <UiButton onClick={openCreator}>
+                <UiButton onClick={scrollToCreator}>
                   {SITE_TEMPLATE.hero.primaryCtaLabel}
                 </UiButton>
               </div>
@@ -563,15 +598,6 @@ export default function App() {
         onNavigateLegal={(slug) => navigateToPath(LEGAL_ROUTES[slug].path)}
         onNavigateAdmin={() => navigateToAdmin('prompt-lab')}
         onSignOut={() => void signOutUser()}
-      />
-
-      <CreatorDialog
-        open={creatorOpen}
-        onClose={() => setCreatorOpen(false)}
-        accessSession={accessSession}
-        onAccessSessionChange={handleAccessSessionChange}
-        onInviteQuotaUpdate={handleInviteQuotaUpdate}
-        onTelemetryGenerated={setLatestTelemetry}
       />
     </div>
   );

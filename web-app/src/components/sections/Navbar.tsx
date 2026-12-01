@@ -124,6 +124,12 @@ export function Navbar({
                   {SITE_TEMPLATE.examplesGallery.title}
                 </a>
                 <a
+                  href={`#${SITE_TEMPLATE.creator.id}`}
+                  className="rounded-[8px] px-2.5 py-1.5 text-sm font-bold text-[var(--cs-ink-muted)] hover:bg-[var(--cs-surface)] hover:text-[var(--cs-ink)] transition-colors"
+                >
+                  Crea pagina
+                </a>
+                <a
                   href="#libri-gratuiti"
                   className="rounded-[8px] px-2.5 py-1.5 text-sm font-bold text-[var(--cs-ink-muted)] hover:bg-[var(--cs-surface)] hover:text-[var(--cs-ink)] transition-colors"
                 >
