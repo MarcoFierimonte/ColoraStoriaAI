@@ -94,7 +94,6 @@ export const SITE_TEMPLATE = {
       { label: 'Paesaggi', tone: 'mint' },
       { label: 'Persone', tone: 'lavender' },
     ] satisfies CategoryTagItem[],
-    note: 'Tocca una categoria per vedere gli esempi · Per le persone, chiedi sempre il permesso.',
   },
   examplesGallery: {
     id: 'esempi',

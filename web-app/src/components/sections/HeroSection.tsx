@@ -1,4 +1,3 @@
-import type { RefObject } from 'react';
 import {
   Mountain,
   PawPrint,
@@ -41,11 +40,7 @@ export interface HeroSectionProps {
   accessSession: AccessSessionResponse | null;
   examplesItems?: readonly ExampleTrioSlot[];
   activeSlideIndex: number;
-  activeCategoryLabel?: string;
-  carouselScrollRequest: { index: number; seq: number } | null;
-  carouselSectionRef: RefObject<HTMLElement | null>;
   onActiveSlideChange: (index: number) => void;
-  onSelectCategory: (label: string) => void;
 }
 
 export function HeroSection({
@@ -53,11 +48,7 @@ export function HeroSection({
   accessSession,
   examplesItems,
   activeSlideIndex,
-  activeCategoryLabel,
-  carouselScrollRequest,
-  carouselSectionRef,
   onActiveSlideChange,
-  onSelectCategory,
 }: HeroSectionProps) {
   const { hero, categories, creator } = SITE_TEMPLATE;
   const activeInvite =
@@ -112,37 +103,25 @@ export function HeroSection({
             {hero.subtitle}
           </p>
 
-          <div
-            role="group"
+          <ul
             aria-label={categories.title}
-            className="mt-3.5 flex flex-wrap gap-2"
+            className="mt-3.5 flex flex-wrap gap-2 list-none p-0 m-0"
           >
-            {categories.tags.map((tag) => {
-              const isSelected = activeCategoryLabel === tag.label;
-              return (
-                <button
-                  key={tag.label}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => onSelectCategory(tag.label)}
-                  className={`cs-cat-btn ${TAG_BG_CLASSES[tag.tone]}`}
-                >
-                  {renderCategoryIcon(tag.tone)}
-                  <span>{tag.label}</span>
-                </button>
-              );
-            })}
-          </div>
-          <p className="mt-2.5 text-xs sm:text-[0.85rem] text-[var(--cs-ink-muted)]">
-            {categories.note}
-          </p>
+            {categories.tags.map((tag) => (
+              <li
+                key={tag.label}
+                className={`cs-cat-pill ${TAG_BG_CLASSES[tag.tone]}`}
+              >
+                {renderCategoryIcon(tag.tone)}
+                <span>{tag.label}</span>
+              </li>
+            ))}
+          </ul>
         </div>
 
         <ExamplesCarousel
           items={examplesItems}
           activeIndex={activeSlideIndex}
-          scrollRequest={carouselScrollRequest}
-          sectionRef={carouselSectionRef}
           onActiveIndexChange={onActiveSlideChange}
         />
       </section>

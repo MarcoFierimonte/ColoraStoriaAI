@@ -456,6 +456,31 @@ test('landing layout simplifies header, integrates categories in Hero, compacts 
     false,
     'siteTemplate.ts must not contain "Inizia ora"'
   );
+  assert.equal(
+    templateSrc.includes('Tocca una categoria'),
+    false,
+    'siteTemplate.ts must not contain "Tocca una categoria"'
+  );
+  assert.equal(
+    templateSrc.includes('chiedi sempre il permesso'),
+    false,
+    'siteTemplate.ts must not contain "chiedi sempre il permesso"'
+  );
+
+  const heroSrc = fs.readFileSync(
+    path.join(ROOT_DIR, 'web-app', 'src', 'components', 'sections', 'HeroSection.tsx'),
+    'utf8'
+  );
+  assert.equal(
+    heroSrc.includes('onSelectCategory'),
+    false,
+    'HeroSection.tsx must not attach onSelectCategory handlers'
+  );
+  assert.equal(
+    heroSrc.includes('aria-pressed'),
+    false,
+    'HeroSection.tsx must render static category pills instead of interactive toggle buttons'
+  );
 
   const navbarSrc = fs.readFileSync(
     path.join(ROOT_DIR, 'web-app', 'src', 'components', 'sections', 'Navbar.tsx'),
@@ -548,6 +573,8 @@ test('inline landing sections follow ordered flow without BottomCta, CategoriesS
     'BottomCtaSection',
     'CategoriesSection',
     'cs-mobile-dock',
+    'handleSelectCategory',
+    'scrollRequest',
   ]) {
     assert.equal(
       appSrc.includes(forbidden),

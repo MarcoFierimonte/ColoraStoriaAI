@@ -4,7 +4,6 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
-  type RefObject,
 } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { SITE_TEMPLATE, type ExampleTrioSlot } from '../../config/siteTemplate';
@@ -23,16 +22,12 @@ interface PendingScrollTarget {
 export interface ExamplesCarouselProps {
   items?: readonly ExampleTrioSlot[];
   activeIndex: number;
-  scrollRequest?: { index: number; seq: number } | null;
-  sectionRef?: RefObject<HTMLElement | null>;
   onActiveIndexChange: (index: number) => void;
 }
 
 export function ExamplesCarousel({
   items: providedItems,
   activeIndex,
-  scrollRequest = null,
-  sectionRef,
   onActiveIndexChange,
 }: ExamplesCarouselProps) {
   const { examplesGallery } = SITE_TEMPLATE;
@@ -47,7 +42,6 @@ export function ExamplesCarousel({
   const rafIdRef = useRef<number | null>(null);
   const pendingScrollRef = useRef<PendingScrollTarget | null>(null);
   const lastSettledIndexRef = useRef(0);
-  const lastHandledRequestSeqRef = useRef(0);
 
   const commitSettledSlide = useCallback(
     (settledIdx: number) => {
@@ -92,17 +86,6 @@ export function ExamplesCarousel({
     },
     [commitSettledSlide, items.length, onActiveIndexChange]
   );
-
-  useEffect(() => {
-    if (
-      !scrollRequest ||
-      scrollRequest.seq === lastHandledRequestSeqRef.current
-    ) {
-      return;
-    }
-    lastHandledRequestSeqRef.current = scrollRequest.seq;
-    scrollToIndex(scrollRequest.index);
-  }, [scrollRequest, scrollToIndex]);
 
   useEffect(() => {
     const track = trackRef.current;
@@ -199,7 +182,6 @@ export function ExamplesCarousel({
 
   return (
     <section
-      ref={sectionRef}
       id={examplesGallery.id}
       className="min-w-0 w-full max-w-[540px] justify-self-center space-y-2.5 scroll-mt-20"
       aria-roledescription="carousel"

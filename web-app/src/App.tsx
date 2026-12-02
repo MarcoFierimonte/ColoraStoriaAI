@@ -204,18 +204,12 @@ export default function App() {
   const [landingExamples, setLandingExamples] = useState<
     readonly ExampleTrioSlot[]
   >(SITE_TEMPLATE.examplesGallery.items);
-  const [scrollRequest, setScrollRequest] = useState<{
-    index: number;
-    seq: number;
-  } | null>(null);
   const [creatorScrollSeq, setCreatorScrollSeq] = useState(0);
 
   const sessionMutationSeqRef = useRef(0);
   const initialInviteHandledRef = useRef(false);
-  const carouselSectionRef = useRef<HTMLElement | null>(null);
   const creatorSectionRef = useRef<HTMLElement | null>(null);
   const creatorHeadingRef = useRef<HTMLHeadingElement | null>(null);
-  const scrollSeqRef = useRef(0);
 
   useEffect(() => {
     const onPopState = () => {
@@ -351,40 +345,6 @@ export default function App() {
     [navigateToPath]
   );
 
-  const handleSelectCategory = useCallback(
-    (categoryLabel: string) => {
-      const items = landingExamples;
-      const matchingIndices = items.reduce<number[]>((acc, item, index) => {
-        if (item.categoryLabel === categoryLabel) {
-          acc.push(index);
-        }
-        return acc;
-      }, []);
-
-      if (items.length === 0) return;
-
-      const currentMatchPos = matchingIndices.indexOf(activeSlideIndex);
-      const nextIndex =
-        matchingIndices.length === 0
-          ? (activeSlideIndex + 1) % items.length
-          : currentMatchPos >= 0
-            ? matchingIndices[(currentMatchPos + 1) % matchingIndices.length]
-            : matchingIndices[0];
-
-      scrollSeqRef.current += 1;
-      setScrollRequest({ index: nextIndex, seq: scrollSeqRef.current });
-
-      const prefersReducedMotion =
-        typeof window !== 'undefined' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      carouselSectionRef.current?.scrollIntoView({
-        behavior: prefersReducedMotion ? 'auto' : 'smooth',
-        block: 'nearest',
-      });
-    },
-    [activeSlideIndex, landingExamples]
-  );
-
   const handleAccessSessionChange = (nextSession: AccessSessionResponse) => {
     sessionMutationSeqRef.current += 1;
     setAccessSession(nextSession);
@@ -405,7 +365,6 @@ export default function App() {
     0,
     Math.min(landingExamples.length - 1, activeSlideIndex)
   );
-  const activeCategoryLabel = landingExamples[safeSlideIndex]?.categoryLabel;
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--cs-bg)] text-[var(--cs-ink)]">
@@ -495,11 +454,7 @@ export default function App() {
               accessSession={accessSession}
               examplesItems={landingExamples}
               activeSlideIndex={safeSlideIndex}
-              activeCategoryLabel={activeCategoryLabel}
-              carouselScrollRequest={scrollRequest}
-              carouselSectionRef={carouselSectionRef}
               onActiveSlideChange={setActiveSlideIndex}
-              onSelectCategory={handleSelectCategory}
             />
             <HowItWorksSection />
             <CreatorSection

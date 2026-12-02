@@ -666,34 +666,19 @@
     }
   }
 
-  /* Category filter pills, unified A4 dropzone, and native progress bar */
-  .cs-cat-btn {
+  /* Static category pills, unified A4 dropzone, and native progress bar */
+  .cs-cat-pill {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    min-height: 44px;
     border: var(--cs-border-width) solid var(--cs-border);
     border-radius: 999px;
-    padding: 5px 14px;
+    padding: 5px 13px;
     font: inherit;
-    font-size: 0.94rem;
+    font-size: 0.92rem;
     font-weight: 700;
     color: var(--cs-ink);
-    cursor: pointer;
     box-shadow: var(--cs-shadow-sm);
-    translate: 0 0;
-    touch-action: manipulation;
-    transition: translate 0.08s ease, box-shadow 0.08s ease, background-color 0.08s ease;
-  }
-
-  .cs-cat-btn[aria-pressed='true'] {
-    translate: 3px 3px;
-    box-shadow: none;
-  }
-
-  .cs-cat-btn:focus-visible {
-    outline: 3px solid var(--cs-pink-strong);
-    outline-offset: 3px;
   }
 
   .cs-dropzone {
