@@ -14,6 +14,10 @@ import {
   type LegalRouteSlug,
 } from './config/legalRoutes';
 import {
+  PREVIEW_DESIGN_PATH,
+  isPreviewDesignPath,
+} from './config/previewRoute';
+import {
   BUNDLED_EXAMPLE_SLOTS_BY_ID,
   SITE_TEMPLATE,
   type CategoryTagItem,
@@ -49,6 +53,9 @@ const AdminPage = lazy(() =>
 );
 const LegalPage = lazy(() =>
   import('./components/LegalPage').then((m) => ({ default: m.LegalPage }))
+);
+const PreviewPage = lazy(() =>
+  import('./components/preview').then((m) => ({ default: m.PreviewPage }))
 );
 
 const HOME_TITLE = 'ColoraStoria — da foto a pagina da colorare';
@@ -142,7 +149,7 @@ interface InviteBanner {
 }
 
 interface RouteState {
-  kind: 'home' | 'legal' | 'admin';
+  kind: 'home' | 'preview' | 'legal' | 'admin';
   legalSlug: LegalRouteSlug | null;
   adminTab: AdminServiceTab;
   adminRunId: string | null;
@@ -164,6 +171,14 @@ function readCurrentRoute(): RouteState {
       legalSlug: null,
       adminTab: parseAdminTabFromSearch(search),
       adminRunId: parseAdminRunIdFromSearch(search),
+    };
+  }
+  if (isPreviewDesignPath(pathname)) {
+    return {
+      kind: 'preview',
+      legalSlug: null,
+      adminTab: 'prompt-lab',
+      adminRunId: null,
     };
   }
   const legalSlug = parseLegalSlugFromPathname(pathname);
@@ -235,6 +250,8 @@ export default function App() {
   useEffect(() => {
     if (route.kind === 'admin') {
       document.title = 'Console Admin — ColoraStoria';
+    } else if (route.kind === 'preview') {
+      document.title = 'Anteprima nuovo design — ColoraStoria';
     } else if (route.kind === 'legal' && route.legalSlug) {
       document.title = `${LEGAL_ROUTES[route.legalSlug].title} — ColoraStoria`;
     } else {
@@ -246,9 +263,11 @@ export default function App() {
       const targetPath =
         route.kind === 'admin'
           ? ADMIN_BASE_PATH
-          : route.kind === 'legal' && route.legalSlug
-            ? LEGAL_ROUTES[route.legalSlug].path
-            : '/';
+          : route.kind === 'preview'
+            ? PREVIEW_DESIGN_PATH
+            : route.kind === 'legal' && route.legalSlug
+              ? LEGAL_ROUTES[route.legalSlug].path
+              : '/';
       canonical.setAttribute('href', `${window.location.origin}${targetPath}`);
     }
   }, [route]);
@@ -302,7 +321,7 @@ export default function App() {
   }, [route.kind, creatorScrollSeq]);
 
   useEffect(() => {
-    if (route.kind !== 'home') return;
+    if (route.kind !== 'home' && route.kind !== 'preview') return;
     let cancelled = false;
     void freeBooksClient
       .listPublicLandingExamples()
@@ -461,6 +480,38 @@ export default function App() {
     !creatorSectionVisible &&
     !bottomCtaVisible;
 
+  if (route.kind === 'preview') {
+    return (
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-[#fffbf2] text-[#1c1f3b] cs-wrap py-12">
+            <UiCard className="p-6 text-center text-sm font-bold">
+              Caricamento…
+            </UiCard>
+          </div>
+        }
+      >
+        <PreviewPage
+          isAdmin={isAdmin}
+          userEmail={user?.email ?? null}
+          authNotice={authNotice}
+          inviteBanner={inviteBanner}
+          accessSession={accessSession}
+          examplesItems={landingExamples}
+          onDismissInviteBanner={() => setInviteBanner(null)}
+          onDismissAuthNotice={clearAuthNotice}
+          onAccessSessionChange={handleAccessSessionChange}
+          onInviteQuotaUpdate={handleInviteQuotaUpdate}
+          onTelemetryGenerated={setLatestTelemetry}
+          onSwitchToCurrent={() => navigateToPath('/')}
+          onNavigateAdmin={(tab) => navigateToAdmin(tab ?? 'prompt-lab')}
+          onNavigateLegal={(slug) => navigateToPath(LEGAL_ROUTES[slug].path)}
+          onSignOut={() => void signOutUser()}
+        />
+      </Suspense>
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-[var(--cs-bg)] text-[var(--cs-ink)]">
       <Navbar
@@ -470,6 +521,7 @@ export default function App() {
         isOnHomePage={route.kind === 'home'}
         onLogoClick={() => navigateToPath('/')}
         onStartClick={scrollToCreator}
+        onOpenPreview={() => navigateToPath(PREVIEW_DESIGN_PATH)}
         onNavigateAdmin={(tab) => navigateToAdmin(tab ?? 'prompt-lab')}
         onNavigateLegal={(slug) => navigateToPath(LEGAL_ROUTES[slug].path)}
         onSignOut={() => void signOutUser()}

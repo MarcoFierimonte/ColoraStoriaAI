@@ -78,7 +78,11 @@ function isPointerOutsideElement(
   );
 }
 
-export function FreeBooksSection() {
+export interface FreeBooksSectionProps {
+  compact?: boolean;
+}
+
+export function FreeBooksSection({ compact = false }: FreeBooksSectionProps) {
   const [books, setBooks] = useState<FreeBookPublicDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -287,7 +291,7 @@ export function FreeBooksSection() {
   return (
     <section
       id="libri-gratuiti"
-      className="cs-sec scroll-mt-20"
+      className={`${compact ? 'cs-p-books-band' : 'cs-sec'} scroll-mt-20`}
       aria-labelledby="libri-gratuiti-heading"
     >
       <div className="cs-wrap space-y-5">
@@ -303,7 +307,9 @@ export function FreeBooksSection() {
               Libri da colorare gratuiti
             </h2>
             <p className="text-sm sm:text-base text-[var(--cs-ink-muted)] max-w-2xl">
-              Scorri gli album tematici, clicca su una copertina per aprirlo e scarica gratis tutti i disegni in un unico PDF A4 pronto da stampare.
+              {compact
+                ? 'Apri un album e scarica tutte le pagine in un unico PDF A4.'
+                : 'Scorri gli album tematici, clicca su una copertina per aprirlo e scarica gratis tutti i disegni in un unico PDF A4 pronto da stampare.'}
             </p>
           </div>
 
@@ -353,7 +359,12 @@ export function FreeBooksSection() {
             aria-roledescription="carousel"
             aria-label="Sfoglia le copertine dei libri tematici gratuiti"
           >
-            <div ref={trackRef} className="cs-books-track">
+            <div
+              ref={trackRef}
+              className={
+                compact ? 'cs-books-track cs-p-books-track' : 'cs-books-track'
+              }
+            >
               {books.map((book, idx) => {
                 const coverBg =
                   BOOK_COVER_BG[book.accentTone] ?? BOOK_COVER_BG.yellow;

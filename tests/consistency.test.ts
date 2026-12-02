@@ -8,6 +8,10 @@ import {
   ALLOWED_THEME_IDS,
   SUPPORTED_PROVIDER_IDS,
 } from '../shared/config/index.ts';
+import {
+  PREVIEW_DESIGN_PATH,
+  isPreviewDesignPath,
+} from '../web-app/src/config/previewRoute.ts';
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '..');
 
@@ -477,5 +481,35 @@ test('inline landing CreatorSection replaces CreatorDialog and removes sample sc
     appSrc.includes('CreatorDialog'),
     false,
     'web-app/src/App.tsx must not reference CreatorDialog'
+  );
+});
+
+test('parallel /preview UX route matches accurately while legacy /v2 stays absent', () => {
+  assert.equal(PREVIEW_DESIGN_PATH, '/preview');
+  assert.equal(isPreviewDesignPath('/preview'), true);
+  assert.equal(isPreviewDesignPath('/preview/'), true);
+  assert.equal(isPreviewDesignPath('/PREVIEW'), true);
+  assert.equal(isPreviewDesignPath('/'), false);
+  assert.equal(isPreviewDesignPath('/admin'), false);
+  assert.equal(isPreviewDesignPath('/v2'), false);
+
+  assert.equal(
+    fs.existsSync(
+      path.join(
+        ROOT_DIR,
+        'web-app',
+        'src',
+        'components',
+        'preview',
+        'PreviewPage.tsx'
+      )
+    ),
+    true,
+    'web-app/src/components/preview/PreviewPage.tsx must exist'
+  );
+  assert.equal(
+    fs.existsSync(path.join(ROOT_DIR, 'web-app', 'src', 'components', 'v2')),
+    false,
+    'Legacy web-app/src/components/v2 must stay removed'
   );
 });
