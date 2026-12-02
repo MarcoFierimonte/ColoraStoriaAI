@@ -592,7 +592,7 @@ export function CreatorSection({
     setStatusBanner(null);
     try {
       await downloadColoringResultAsPng(result);
-      showStatusNotice('Immagine PNG scaricata!');
+      showStatusNotice('Immagine salvata!');
     } catch (err) {
       const message =
         err instanceof Error
@@ -693,32 +693,14 @@ export function CreatorSection({
     >
       <div className="cs-wrap space-y-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-1.5">
-            {isInviteGated ? (
-              <div>
-                <UiBadge
-                  tone="yellow"
-                  className="inline-flex items-center gap-1.5"
-                >
-                  <Ticket className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Beta privata</span>
-                </UiBadge>
-              </div>
-            ) : null}
-
-            <h2
-              id={headingId}
-              ref={headingRef}
-              tabIndex={-1}
-              className="text-[1.8rem] font-bold leading-[1.08] tracking-[-0.02em] focus:outline-none focus-visible:outline-[3px] focus-visible:outline-[var(--cs-pink-strong)] focus-visible:outline-offset-2 rounded-[6px]"
-            >
-              {isInviteGated
-                ? creator.inviteGateTitle
-                : result
-                  ? creator.titleReady
-                  : creator.titleCreate}
-            </h2>
-          </div>
+          <h2
+            id={headingId}
+            ref={headingRef}
+            tabIndex={-1}
+            className="text-[1.8rem] font-bold leading-[1.08] tracking-[-0.02em] focus:outline-none focus-visible:outline-[3px] focus-visible:outline-[var(--cs-pink-strong)] focus-visible:outline-offset-2 rounded-[6px]"
+          >
+            {result ? creator.titleReady : creator.titleCreate}
+          </h2>
 
           {!isInviteGated && activeInvite ? (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border-2 border-[var(--cs-border)] bg-[var(--cs-surface)] px-3 py-2 text-xs">
@@ -762,6 +744,18 @@ export function CreatorSection({
 
           {isInviteGated ? (
             <UiCard className="max-w-[560px] space-y-3">
+              <div className="space-y-1.5">
+                <UiBadge
+                  tone="yellow"
+                  className="inline-flex items-center gap-1.5"
+                >
+                  <Ticket className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Beta privata</span>
+                </UiBadge>
+                <p className="text-base font-bold text-[var(--cs-ink)]">
+                  {creator.inviteGateTitle}
+                </p>
+              </div>
               {accessSession?.invite &&
               accessSession.invite.remainingGenerations === 0 ? (
                 <UiCard tone="yellow" className="!p-3 text-sm font-bold">
@@ -872,7 +866,7 @@ export function CreatorSection({
                   }}
                   className="sr-only"
                 />
-                <span className="cs-dropzone-inner sm:py-9 sm:px-6">
+                <span className="cs-dropzone-inner sm:py-7 sm:px-5">
                   <span className="inline-grid h-12 w-12 place-items-center rounded-[12px] border-[3px] border-[var(--cs-border)] bg-[var(--cs-yellow)] shadow-[3px_3px_0_var(--cs-border)]">
                     <Camera
                       className="h-6 w-6 text-[var(--cs-ink)]"
@@ -889,16 +883,6 @@ export function CreatorSection({
                     {isValidatingPhoto
                       ? 'Controllo la foto…'
                       : creator.uploadCta}
-                  </span>
-                  <span className="text-[11px] text-[var(--cs-ink-muted)]">
-                    {ORDER_CONFIG.acceptedExtensionsLabel} · Min{' '}
-                    <span className="font-mono-num">
-                      {ORDER_CONFIG.minWidthPx}×{ORDER_CONFIG.minHeightPx} px
-                    </span>{' '}
-                    · Max{' '}
-                    <span className="font-mono-num">
-                      {ORDER_CONFIG.maxFileSizeMb} MB
-                    </span>
                   </span>
                 </span>
               </label>
@@ -939,7 +923,7 @@ export function CreatorSection({
                         alt={
                           mode === 'creativa'
                             ? `Pagina da colorare (${selectedTheme?.name ?? themeId})`
-                            : 'Pagina da colorare (Fedele alla foto)'
+                            : 'Pagina da colorare (Fedele)'
                         }
                         referrerPolicy="no-referrer"
                         className="cs-sheet-media block h-full w-full bg-white object-contain"

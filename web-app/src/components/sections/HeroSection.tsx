@@ -1,20 +1,51 @@
 import type { RefObject } from 'react';
-import { ShieldCheck, Ticket } from 'lucide-react';
-import { SITE_TEMPLATE, type ExampleTrioSlot } from '../../config/siteTemplate';
+import {
+  Mountain,
+  PawPrint,
+  Puzzle,
+  ShieldCheck,
+  Ticket,
+  User,
+} from 'lucide-react';
+import {
+  SITE_TEMPLATE,
+  type CategoryTagItem,
+  type ExampleTrioSlot,
+} from '../../config/siteTemplate';
 import type { AccessSessionResponse } from '../../modules/beta-access';
-import { UiBadge, UiButton } from '../ui';
+import { UiBadge } from '../ui';
 import { ExamplesCarousel } from './ExamplesCarousel';
+
+const TAG_BG_CLASSES: Record<CategoryTagItem['tone'], string> = {
+  yellow: 'bg-[var(--cs-yellow)]',
+  pink: 'bg-[var(--cs-pink)]',
+  mint: 'bg-[var(--cs-mint)]',
+  lavender: 'bg-[var(--cs-lavender)]',
+};
+
+function renderCategoryIcon(tone: CategoryTagItem['tone']) {
+  switch (tone) {
+    case 'yellow':
+      return <PawPrint className="h-4 w-4 shrink-0" aria-hidden="true" />;
+    case 'pink':
+      return <Puzzle className="h-4 w-4 shrink-0" aria-hidden="true" />;
+    case 'mint':
+      return <Mountain className="h-4 w-4 shrink-0" aria-hidden="true" />;
+    case 'lavender':
+      return <User className="h-4 w-4 shrink-0" aria-hidden="true" />;
+  }
+}
 
 export interface HeroSectionProps {
   isAdmin: boolean;
   accessSession: AccessSessionResponse | null;
   examplesItems?: readonly ExampleTrioSlot[];
   activeSlideIndex: number;
+  activeCategoryLabel?: string;
   carouselScrollRequest: { index: number; seq: number } | null;
   carouselSectionRef: RefObject<HTMLElement | null>;
-  ctaSentinelRef: RefObject<HTMLDivElement | null>;
   onActiveSlideChange: (index: number) => void;
-  onStartClick: () => void;
+  onSelectCategory: (label: string) => void;
 }
 
 export function HeroSection({
@@ -22,13 +53,13 @@ export function HeroSection({
   accessSession,
   examplesItems,
   activeSlideIndex,
+  activeCategoryLabel,
   carouselScrollRequest,
   carouselSectionRef,
-  ctaSentinelRef,
   onActiveSlideChange,
-  onStartClick,
+  onSelectCategory,
 }: HeroSectionProps) {
-  const { hero, creator } = SITE_TEMPLATE;
+  const { hero, categories, creator } = SITE_TEMPLATE;
   const activeInvite =
     accessSession?.accessSource === 'invite' ? accessSession.invite : null;
 
@@ -76,15 +107,35 @@ export function HeroSection({
             {hero.titleStart}
             <span className="cs-mk">{hero.titleHighlight}</span>
           </h1>
-          <p className="mt-2.5 sm:mt-[14px] max-w-[36ch] text-[1rem] sm:text-[1.1rem]">
+          <p className="mt-3 sm:mt-4 max-w-[40ch] text-[1rem] sm:text-[1.08rem] leading-snug">
+            <strong className="font-bold">{categories.title}</strong>{' '}
             {hero.subtitle}
           </p>
 
-          <div ref={ctaSentinelRef} className="mt-3.5 sm:mt-5">
-            <UiButton className="max-w-[320px]" onClick={onStartClick}>
-              {hero.primaryCtaLabel}
-            </UiButton>
+          <div
+            role="group"
+            aria-label={categories.title}
+            className="mt-3.5 flex flex-wrap gap-2"
+          >
+            {categories.tags.map((tag) => {
+              const isSelected = activeCategoryLabel === tag.label;
+              return (
+                <button
+                  key={tag.label}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => onSelectCategory(tag.label)}
+                  className={`cs-cat-btn ${TAG_BG_CLASSES[tag.tone]}`}
+                >
+                  {renderCategoryIcon(tag.tone)}
+                  <span>{tag.label}</span>
+                </button>
+              );
+            })}
           </div>
+          <p className="mt-2.5 text-xs sm:text-[0.85rem] text-[var(--cs-ink-muted)]">
+            {categories.note}
+          </p>
         </div>
 
         <ExamplesCarousel

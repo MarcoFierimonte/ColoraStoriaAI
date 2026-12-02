@@ -402,7 +402,7 @@ test('modernized assets and ES2023 TypeScript baseline stay intact', () => {
   );
 });
 
-test('promoted V2 UX removes parallel /v2 files and preserves existing SITE_TEMPLATE copy', () => {
+test('landing layout simplifies header, integrates categories in Hero, compacts HowItWorks, and moves Admin menu to footer', () => {
   assert.equal(
     fs.existsSync(path.join(ROOT_DIR, 'web-app', 'src', 'components', 'v2')),
     false,
@@ -415,6 +415,20 @@ test('promoted V2 UX removes parallel /v2 files and preserves existing SITE_TEMP
     false,
     'Parallel web-app/src/config/designRoutes.ts must stay removed after promotion'
   );
+  assert.equal(
+    fs.existsSync(
+      path.join(ROOT_DIR, 'web-app', 'src', 'components', 'sections', 'BottomCtaSection.tsx')
+    ),
+    false,
+    'BottomCtaSection.tsx must be removed'
+  );
+  assert.equal(
+    fs.existsSync(
+      path.join(ROOT_DIR, 'web-app', 'src', 'components', 'sections', 'CategoriesSection.tsx')
+    ),
+    false,
+    'CategoriesSection.tsx must be removed'
+  );
 
   const templateSrc = fs.readFileSync(
     path.join(ROOT_DIR, 'web-app', 'src', 'config', 'siteTemplate.ts'),
@@ -423,19 +437,69 @@ test('promoted V2 UX removes parallel /v2 files and preserves existing SITE_TEMP
   for (const preservedCopy of [
     "'Una foto, una pagina '",
     "'da colorare'",
-    "'Inizia ora'",
     "'Se lo vedi, lo puoi colorare.'",
     "'Come funziona'",
-    "'Pronto a provare?'",
+    "'Crea la tua pagina'",
   ]) {
     assert.ok(
       templateSrc.includes(preservedCopy),
-      `siteTemplate.ts must preserve existing copy ${preservedCopy}`
+      `siteTemplate.ts must preserve copy ${preservedCopy}`
     );
   }
+  assert.equal(
+    templateSrc.includes('Pronto a provare?'),
+    false,
+    'siteTemplate.ts must not contain "Pronto a provare?"'
+  );
+  assert.equal(
+    templateSrc.includes('Inizia ora'),
+    false,
+    'siteTemplate.ts must not contain "Inizia ora"'
+  );
+
+  const navbarSrc = fs.readFileSync(
+    path.join(ROOT_DIR, 'web-app', 'src', 'components', 'sections', 'Navbar.tsx'),
+    'utf8'
+  );
+  assert.equal(
+    navbarSrc.includes('justify-center'),
+    true,
+    'Navbar.tsx must center the site logo'
+  );
+  assert.equal(
+    navbarSrc.includes('popoverTarget'),
+    false,
+    'Navbar.tsx must not render a burger popover menu'
+  );
+
+  const footerSrc = fs.readFileSync(
+    path.join(ROOT_DIR, 'web-app', 'src', 'components', 'sections', 'SiteFooter.tsx'),
+    'utf8'
+  );
+  const adminBranchIdx = footerSrc.indexOf('{isAdmin ?');
+  const popoverIdx = footerSrc.indexOf('popoverTarget');
+  assert.ok(
+    adminBranchIdx !== -1 && popoverIdx > adminBranchIdx,
+    'SiteFooter.tsx must gate its popoverTarget admin menu behind isAdmin'
+  );
+
+  const creatorSrc = fs.readFileSync(
+    path.join(ROOT_DIR, 'web-app', 'src', 'components', 'sections', 'CreatorSection.tsx'),
+    'utf8'
+  );
+  assert.equal(
+    creatorSrc.includes('acceptedExtensionsLabel'),
+    false,
+    'CreatorSection.tsx must not display technical acceptedExtensionsLabel text'
+  );
+  assert.equal(
+    creatorSrc.includes('maxFileSizeMb'),
+    false,
+    'CreatorSection.tsx must not display technical maxFileSizeMb text'
+  );
 });
 
-test('inline landing CreatorSection replaces CreatorDialog and removes sample scenes', () => {
+test('inline landing sections follow ordered flow without BottomCta, CategoriesSection, or mobile dock', () => {
   assert.equal(
     fs.existsSync(path.join(ROOT_DIR, 'web-app', 'src', 'config', 'sampleScenes.ts')),
     false,
@@ -468,14 +532,27 @@ test('inline landing CreatorSection replaces CreatorDialog and removes sample sc
     path.join(ROOT_DIR, 'web-app', 'src', 'App.tsx'),
     'utf8'
   );
-  assert.equal(
-    appSrc.includes('<CreatorSection'),
-    true,
-    'web-app/src/App.tsx must render <CreatorSection>'
+  const heroPos = appSrc.indexOf('<HeroSection');
+  const howPos = appSrc.indexOf('<HowItWorksSection');
+  const creatorPos = appSrc.indexOf('<CreatorSection');
+  const booksPos = appSrc.indexOf('<FreeBooksSection');
+  assert.ok(
+    heroPos !== -1 &&
+      howPos > heroPos &&
+      creatorPos > howPos &&
+      booksPos > creatorPos,
+    'web-app/src/App.tsx must render HeroSection -> HowItWorksSection -> CreatorSection -> FreeBooksSection in order'
   );
-  assert.equal(
-    appSrc.includes('CreatorDialog'),
-    false,
-    'web-app/src/App.tsx must not reference CreatorDialog'
-  );
+  for (const forbidden of [
+    'CreatorDialog',
+    'BottomCtaSection',
+    'CategoriesSection',
+    'cs-mobile-dock',
+  ]) {
+    assert.equal(
+      appSrc.includes(forbidden),
+      false,
+      `web-app/src/App.tsx must not reference ${forbidden}`
+    );
+  }
 });

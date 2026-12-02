@@ -20,8 +20,6 @@ import {
   type ExampleTrioSlot,
 } from './config/siteTemplate';
 import {
-  BottomCtaSection,
-  CategoriesSection,
   CreatorSection,
   FreeBooksSection,
   HeroSection,
@@ -29,7 +27,7 @@ import {
   Navbar,
   SiteFooter,
 } from './components/sections';
-import { UiButton, UiCard } from './components/ui';
+import { UiCard } from './components/ui';
 import { useAuth } from './modules/auth';
 import {
   fetchAccessSessionApi,
@@ -210,18 +208,13 @@ export default function App() {
     index: number;
     seq: number;
   } | null>(null);
-  const [heroCtaVisible, setHeroCtaVisible] = useState(true);
-  const [creatorSectionVisible, setCreatorSectionVisible] = useState(false);
-  const [bottomCtaVisible, setBottomCtaVisible] = useState(false);
   const [creatorScrollSeq, setCreatorScrollSeq] = useState(0);
 
   const sessionMutationSeqRef = useRef(0);
   const initialInviteHandledRef = useRef(false);
   const carouselSectionRef = useRef<HTMLElement | null>(null);
-  const heroCtaSentinelRef = useRef<HTMLDivElement | null>(null);
   const creatorSectionRef = useRef<HTMLElement | null>(null);
   const creatorHeadingRef = useRef<HTMLHeadingElement | null>(null);
-  const bottomCtaSentinelRef = useRef<HTMLDivElement | null>(null);
   const scrollSeqRef = useRef(0);
 
   useEffect(() => {
@@ -252,41 +245,6 @@ export default function App() {
       canonical.setAttribute('href', `${window.location.origin}${targetPath}`);
     }
   }, [route]);
-
-  useEffect(() => {
-    if (route.kind !== 'home') {
-      setHeroCtaVisible(true);
-      setCreatorSectionVisible(false);
-      setBottomCtaVisible(false);
-      return;
-    }
-    if (typeof IntersectionObserver === 'undefined') return;
-
-    const heroTarget = heroCtaSentinelRef.current;
-    const creatorTarget = creatorSectionRef.current;
-    const bottomTarget = bottomCtaSentinelRef.current;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.target === heroTarget) {
-            setHeroCtaVisible(entry.isIntersecting);
-          } else if (entry.target === creatorTarget) {
-            setCreatorSectionVisible(entry.isIntersecting);
-          } else if (entry.target === bottomTarget) {
-            setBottomCtaVisible(entry.isIntersecting);
-          }
-        }
-      },
-      { threshold: 0.1 }
-    );
-
-    if (heroTarget) observer.observe(heroTarget);
-    if (creatorTarget) observer.observe(creatorTarget);
-    if (bottomTarget) observer.observe(bottomTarget);
-
-    return () => observer.disconnect();
-  }, [route.kind]);
 
   useEffect(() => {
     if (route.kind !== 'home' || creatorScrollSeq === 0) return;
@@ -427,13 +385,6 @@ export default function App() {
     [activeSlideIndex, landingExamples]
   );
 
-  const scrollToCreator = useCallback(() => {
-    if (route.kind !== 'home') {
-      navigateToPath('/');
-    }
-    setCreatorScrollSeq((seq) => seq + 1);
-  }, [navigateToPath, route.kind]);
-
   const handleAccessSessionChange = (nextSession: AccessSessionResponse) => {
     sessionMutationSeqRef.current += 1;
     setAccessSession(nextSession);
@@ -455,24 +406,12 @@ export default function App() {
     Math.min(landingExamples.length - 1, activeSlideIndex)
   );
   const activeCategoryLabel = landingExamples[safeSlideIndex]?.categoryLabel;
-  const showMobileDock =
-    route.kind === 'home' &&
-    !heroCtaVisible &&
-    !creatorSectionVisible &&
-    !bottomCtaVisible;
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--cs-bg)] text-[var(--cs-ink)]">
       <Navbar
-        isAdmin={isAdmin}
-        userEmail={user?.email ?? null}
         isOnAdminPage={route.kind === 'admin'}
-        isOnHomePage={route.kind === 'home'}
         onLogoClick={() => navigateToPath('/')}
-        onStartClick={scrollToCreator}
-        onNavigateAdmin={(tab) => navigateToAdmin(tab ?? 'prompt-lab')}
-        onNavigateLegal={(slug) => navigateToPath(LEGAL_ROUTES[slug].path)}
-        onSignOut={() => void signOutUser()}
       />
 
       {inviteBanner ? (
@@ -550,18 +489,19 @@ export default function App() {
             />
           </Suspense>
         ) : (
-          <div className={showMobileDock ? 'pb-[84px] md:pb-0' : ''}>
+          <div>
             <HeroSection
               isAdmin={isAdmin}
               accessSession={accessSession}
               examplesItems={landingExamples}
               activeSlideIndex={safeSlideIndex}
+              activeCategoryLabel={activeCategoryLabel}
               carouselScrollRequest={scrollRequest}
               carouselSectionRef={carouselSectionRef}
-              ctaSentinelRef={heroCtaSentinelRef}
               onActiveSlideChange={setActiveSlideIndex}
-              onStartClick={scrollToCreator}
+              onSelectCategory={handleSelectCategory}
             />
+            <HowItWorksSection />
             <CreatorSection
               sectionRef={creatorSectionRef}
               headingRef={creatorHeadingRef}
@@ -570,33 +510,18 @@ export default function App() {
               onInviteQuotaUpdate={handleInviteQuotaUpdate}
               onTelemetryGenerated={setLatestTelemetry}
             />
-            <CategoriesSection
-              activeCategoryLabel={activeCategoryLabel}
-              onSelectCategory={handleSelectCategory}
-            />
             <FreeBooksSection />
-            <HowItWorksSection />
-            <div ref={bottomCtaSentinelRef}>
-              <BottomCtaSection onStartClick={scrollToCreator} />
-            </div>
-
-            {showMobileDock ? (
-              <div className="cs-mobile-dock md:hidden">
-                <UiButton onClick={scrollToCreator}>
-                  {SITE_TEMPLATE.hero.primaryCtaLabel}
-                </UiButton>
-              </div>
-            ) : null}
           </div>
         )}
       </main>
 
       <SiteFooter
         isAdmin={isAdmin}
+        isOnAdminPage={route.kind === 'admin'}
         userEmail={user?.email ?? null}
         onNavigateHome={() => navigateToPath('/')}
         onNavigateLegal={(slug) => navigateToPath(LEGAL_ROUTES[slug].path)}
-        onNavigateAdmin={() => navigateToAdmin('prompt-lab')}
+        onNavigateAdmin={(tab) => navigateToAdmin(tab ?? 'prompt-lab')}
         onSignOut={() => void signOutUser()}
       />
     </div>
