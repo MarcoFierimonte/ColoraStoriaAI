@@ -14,8 +14,8 @@ output "container_image_tag" {
 }
 
 output "docker_build_command" {
-  description = "Run this command from the repository root to build and push the container using Cloud Build"
-  value       = "gcloud builds submit --project=${var.project_id} --tag=${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.repo.repository_id}/${var.app_name}:latest ."
+  description = "Run this command from the repository root to build and push the container using Cloud Build (if Turnstile is enabled, build with --build-arg VITE_TURNSTILE_SITE_KEY=...)"
+  value       = "gcloud builds submit --project=${var.project_id} --region=${var.region} --tag=${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.repo.repository_id}/${var.app_name}:latest ."
 }
 
 output "verification_health_url" {

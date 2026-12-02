@@ -62,7 +62,7 @@ resource "google_cloud_run_v2_service" "app" {
       resources {
         limits = {
           cpu    = "1"
-          memory = "512Mi"
+          memory = "1Gi"
         }
         cpu_idle = true
       }
@@ -88,11 +88,10 @@ resource "google_cloud_run_v2_service" "app" {
         value = var.admin_emails
       }
 
-      env {
-        name  = "VITE_TURNSTILE_SITE_KEY"
-        value = var.turnstile_site_key
-      }
-
+      # Note: VITE_TURNSTILE_SITE_KEY is injected into the Vite frontend bundle at
+      # container build time (Dockerfile ARG VITE_TURNSTILE_SITE_KEY), not as a
+      # runtime Cloud Run environment variable. Backend anti-bot enforcement uses
+      # BOT_PROTECTION_REQUIRED and TURNSTILE_SECRET_KEY below.
       env {
         name  = "BOT_PROTECTION_REQUIRED"
         value = var.turnstile_secret_key != "" ? "true" : "false"

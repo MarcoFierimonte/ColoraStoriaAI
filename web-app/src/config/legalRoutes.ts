@@ -1,4 +1,4 @@
-import { ORDER_CONFIG } from './orderConfig';
+import { ORDER_CONFIG } from './orderConfig.ts';
 
 export type LegalRouteSlug = 'contatti' | 'privacy' | 'condizioni' | 'recesso';
 
@@ -11,8 +11,9 @@ export const LEGAL_ROUTES: Record<
     label: 'Contatti',
     title: 'Contatti',
     paragraphs: [
-      `Per qualsiasi domanda relativa a un ordine o alla consegna del PDF puoi scriverci all’indirizzo ${ORDER_CONFIG.supportEmail}.`,
-      'Rispondiamo dal lunedì al venerdì, dalle 9:00 alle 18:00, indicando sempre il codice ordine se disponibile.',
+      `Per richiedere un codice invito alla beta privata, segnalare problemi tecnici o inviare feedback puoi scriverci all’indirizzo ${ORDER_CONFIG.supportEmail}.`,
+      'Rispondiamo dal lunedì al venerdì, dalle 9:00 alle 18:00.',
+      `Titolare del trattamento (Beta privata): [INSERIRE NOME/RAGIONE SOCIALE, INDIRIZZO E P.IVA/CF PRIMA DEL LANCIO ESTERNO] — email di contatto: ${ORDER_CONFIG.supportEmail}. I dettagli completi sono disponibili nell’Informativa sulla Privacy.`,
     ],
   },
   privacy: {
@@ -20,10 +21,11 @@ export const LEGAL_ROUTES: Record<
     label: 'Privacy',
     title: 'Informativa sulla Privacy',
     paragraphs: [
-      'Le fotografie caricate vengono elaborate esclusivamente in memoria per creare il libro o la pagina da colorare richiesta dal cliente.',
-      'Tutte le immagini caricate vengono scartate automaticamente al termine della richiesta e non vengono salvate né archiviate sui nostri server.',
-      'I font tipografici sono ospitati direttamente sul nostro server: nessuna richiesta verso Google Fonts o reti pubblicitarie di terze parti viene effettuata durante la navigazione.',
-      'L’eventuale indirizzo email inserito al momento dell’ordine viene utilizzato unicamente per recapitare il file PDF e fornire assistenza.',
+      `Titolare del trattamento: [INSERIRE NOME/RAGIONE SOCIALE, INDIRIZZO E P.IVA/CF PRIMA DEL LANCIO ESTERNO] — per qualsiasi richiesta relativa ai dati personali puoi scrivere a ${ORDER_CONFIG.supportEmail}.`,
+      'Le fotografie caricate durante la beta privata vengono elaborate esclusivamente nella memoria RAM del server: i metadati EXIF e GPS vengono rimossi e l’immagine viene ridimensionata in memoria, poi trasmessa in memoria alla Google Gemini API al solo scopo di generare la pagina da colorare richiesta e infine scartata immediatamente senza alcun salvataggio o archiviazione su disco o database.',
+      'Per mantenere attiva la sessione di accesso su invito utilizziamo esclusivamente il cookie tecnico HttpOnly cs_invite (con attributo SameSite=Lax e Secure in produzione), strettamente necessario alla verifica del codice invito. Non utilizziamo cookie di profilazione, tracciamento o pubblicità.',
+      'I font tipografici sono ospitati direttamente sul nostro server: nessuna richiesta verso Google Fonts o reti pubblicitarie di terze parti viene effettuata durante la navigazione. Quando attivo, il controllo anti-bot Cloudflare Turnstile protegge il servizio da richieste automatizzate.',
+      'Su Cloud Firestore vengono conservati esclusivamente i metadati tecnici degli inviti beta (codice, etichetta e conteggio delle generazioni) e la telemetria tecnica amministrativa, senza alcuna immagine degli utenti.',
     ],
   },
   condizioni: {
@@ -31,9 +33,10 @@ export const LEGAL_ROUTES: Record<
     label: 'Condizioni',
     title: 'Condizioni di Servizio',
     paragraphs: [
-      'Il servizio fornisce un file digitale personalizzato pronto per la stampa, creato sulla base del tema scelto e delle fotografie fornite dal cliente.',
-      'Il cliente dichiara di possedere i diritti d’uso delle immagini caricate e il consenso delle persone ritratte, in particolare dei minori eventualmente presenti.',
-      `Per il libro completo ogni ordine prevede da ${ORDER_CONFIG.minPhotos} a ${ORDER_CONFIG.maxPhotos} fotografie nei formati ${ORDER_CONFIG.acceptedExtensionsLabel}, con peso massimo ${ORDER_CONFIG.maxFileSizeMb} MB e risoluzione minima ${ORDER_CONFIG.minWidthPx}×${ORDER_CONFIG.minHeightPx} px.`,
+      'Durante la fase di beta privata chiusa, il servizio è offerto gratuitamente (previo codice invito valido nei limiti delle generazioni assegnate, oltre ai libri da colorare gratuiti già disponibili nella sezione dedicata) per trasformare singole fotografie in pagine A4 pronte per la stampa.',
+      'L’utente dichiara di avere almeno 18 anni e di possedere i diritti d’uso delle immagini caricate nonché il consenso delle persone ritratte, in particolare dei minori eventualmente presenti.',
+      `Ogni generazione accetta una singola fotografia nei formati ${ORDER_CONFIG.acceptedExtensionsLabel}, con peso massimo ${ORDER_CONFIG.maxFileSizeMb} MB e risoluzione minima ${ORDER_CONFIG.minWidthPx}×${ORDER_CONFIG.minHeightPx} px.`,
+      'Trattandosi di una beta privata sperimentale gratuita, il servizio è fornito così com’è e può essere aggiornato, limitato o sospeso in qualsiasi momento.',
     ],
   },
   recesso: {
@@ -41,8 +44,8 @@ export const LEGAL_ROUTES: Record<
     label: 'Informazioni sul recesso',
     title: 'Informazioni sul diritto di recesso',
     paragraphs: [
-      'Il libro da colorare viene realizzato su misura in formato digitale e consegnato via email subito dopo la conferma dell’ordine.',
-      'Ai sensi della normativa vigente sui contenuti digitali personalizzati e a esecuzione immediata, con l’accettazione espressa al momento dell’ordine il cliente richiede l’avvio immediato della generazione e accetta la perdita del diritto di recesso.',
+      'Durante l’attuale fase di beta privata chiusa l’accesso e l’utilizzo del servizio sono interamente gratuiti e non prevedono acquisti, pagamenti o contratti a titolo oneroso.',
+      'In assenza di pagamenti o corrispettivi economici non si applica la disciplina sul diritto di recesso per gli acquisti a distanza. Eventuali futuri piani a pagamento saranno accompagnati da condizioni contrattuali e informative aggiornate prima dell’attivazione.',
     ],
   },
 };

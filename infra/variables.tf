@@ -46,7 +46,7 @@ variable "admin_emails" {
 }
 
 variable "turnstile_site_key" {
-  description = "Cloudflare Turnstile public site key (optional, leave empty if not used)."
+  description = "Cloudflare Turnstile public site key (optional; Vite embeds VITE_TURNSTILE_SITE_KEY at Docker build time via --build-arg, not via Cloud Run runtime env)."
   type        = string
   default     = ""
 }

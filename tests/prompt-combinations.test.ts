@@ -25,7 +25,10 @@ import {
   buildGenerateColoringRequest,
   getGenerationLogThemeId,
 } from '../web-app/src/config/generationPayload.ts';
-import { FetchColoringApiClient } from '../web-app/src/modules/coloring-api/index.ts';
+import {
+  ColoringApiError,
+  FetchColoringApiClient,
+} from '../web-app/src/modules/coloring-api/index.ts';
 
 const THEME_FORBIDDEN_TERMS_IN_FAITHFUL: Record<ThemeId, RegExp> = {
   pirati: /Original pirate adventure/,
@@ -349,5 +352,193 @@ test('POST /api/coloring/generate strips stray theme in fedele mode and forwards
     assert.equal(receivedInputs[1]?.ageGroup, '1-2');
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test('FetchColoringApiClient enforces AbortController timeout and uses clean Italian session copy', async () => {
+  const sampleFile = new File([new Uint8Array([1, 2, 3])], 'foto.jpg', {
+    type: 'image/jpeg',
+  });
+
+  const originalFetch = globalThis.fetch;
+  let capturedGenerateSignal: AbortSignal | null | undefined;
+  globalThis.fetch = (async (input, init) => {
+    const url = String(input);
+    if (url.endsWith('/health')) {
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    capturedGenerateSignal = init?.signal;
+    return await new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener(
+        'abort',
+        () => {
+          const abortErr = new Error('The operation was aborted');
+          abortErr.name = 'AbortError';
+          reject(abortErr);
+        },
+        { once: true }
+      );
+    });
+  }) as typeof fetch;
+
+  try {
+    const client = new FetchColoringApiClient('/api', {
+      healthTimeoutMs: 500,
+      generateTimeoutMs: 25,
+    });
+    await assert.rejects(
+      () =>
+        client.generateColoringPage({
+          file: sampleFile,
+          mode: 'fedele',
+        }),
+      (err: unknown) =>
+        err instanceof ColoringApiError &&
+        /timeout/i.test(err.message) &&
+        !err.message.includes('Sessione di anteprima')
+    );
+    assert.ok(capturedGenerateSignal instanceof AbortSignal);
+    assert.equal(capturedGenerateSignal.aborted, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  // Verify proxy/HTML redirect interception uses clean Italian copy (no legacy AI Studio preview copy)
+  globalThis.fetch = (async () =>
+    new Response('<html><body>Redirecting</body></html>', {
+      status: 200,
+      headers: { 'Content-Type': 'text/html' },
+    })) as typeof fetch;
+
+  try {
+    const client = new FetchColoringApiClient('/api');
+    await assert.rejects(
+      () =>
+        client.generateColoringPage({
+          file: sampleFile,
+          mode: 'fedele',
+        }),
+      (err: unknown) =>
+        err instanceof ColoringApiError &&
+        /sessione è scaduta/i.test(err.message) &&
+        !err.message.includes('Sessione di anteprima') &&
+        !err.message.includes('cookie/proxy')
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  // Verify AbortController timeout remains armed when headers arrive immediately and the body stalls mid-stream
+  const createStalledStreamResponse = (contentType: string, status = 200) => {
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"ok":true,'));
+      },
+    });
+    return new Response(stream, {
+      status,
+      headers: { 'Content-Type': contentType },
+    });
+  };
+
+  globalThis.fetch = (async (input) => {
+    const url = String(input);
+    if (url.endsWith('/health')) {
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    return createStalledStreamResponse('application/json');
+  }) as typeof fetch;
+
+  try {
+    const client = new FetchColoringApiClient('/api', {
+      healthTimeoutMs: 500,
+      generateTimeoutMs: 30,
+      pdfTimeoutMs: 30,
+    });
+    await assert.rejects(
+      () =>
+        client.generateColoringPage({
+          file: sampleFile,
+          mode: 'fedele',
+        }),
+      (err: unknown) =>
+        err instanceof ColoringApiError &&
+        /La generazione sta richiedendo troppo tempo \(timeout\)/i.test(err.message) &&
+        !err.message.includes('Sessione di anteprima')
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  // Verify /health and /coloring/export-pdf also abort when body streams stall mid-response
+  globalThis.fetch = (async () =>
+    createStalledStreamResponse('application/json')) as typeof fetch;
+
+  try {
+    const client = new FetchColoringApiClient('/api', {
+      healthTimeoutMs: 30,
+      generateTimeoutMs: 500,
+      pdfTimeoutMs: 30,
+    });
+    await assert.rejects(
+      () =>
+        client.generateColoringPage({
+          file: sampleFile,
+          mode: 'fedele',
+        }),
+      (err: unknown) =>
+        err instanceof ColoringApiError &&
+        /Il server sta impiegando troppo tempo a rispondere/i.test(err.message)
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  globalThis.fetch = (async () =>
+    createStalledStreamResponse('application/pdf')) as typeof fetch;
+
+  try {
+    const client = new FetchColoringApiClient('/api', {
+      pdfTimeoutMs: 30,
+    });
+    await assert.rejects(
+      () =>
+        client.exportPrintPdf({
+          imageDataUrl: 'data:image/png;base64,iVBORw0KGgo=',
+          layout: '1-up',
+        }),
+      (err: unknown) =>
+        err instanceof ColoringApiError &&
+        /La preparazione del PDF ha impiegato troppo tempo \(timeout\)/i.test(err.message)
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  globalThis.fetch = (async () =>
+    createStalledStreamResponse('application/json', 500)) as typeof fetch;
+
+  try {
+    const client = new FetchColoringApiClient('/api', {
+      pdfTimeoutMs: 30,
+    });
+    await assert.rejects(
+      () =>
+        client.exportPrintPdf({
+          imageDataUrl: 'data:image/png;base64,iVBORw0KGgo=',
+          layout: '1-up',
+        }),
+      (err: unknown) =>
+        err instanceof ColoringApiError &&
+        /La preparazione del PDF ha impiegato troppo tempo \(timeout\)/i.test(err.message)
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
   }
 });

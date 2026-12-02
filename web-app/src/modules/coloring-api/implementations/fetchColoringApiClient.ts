@@ -11,11 +11,87 @@ import {
   type GenerateColoringPageRequest,
 } from '../coloringApi.interface.ts';
 
+export interface FetchColoringApiClientOptions {
+  generateTimeoutMs?: number;
+  healthTimeoutMs?: number;
+  pdfTimeoutMs?: number;
+}
+
+const DEFAULT_GENERATE_TIMEOUT_MS = 120_000;
+const DEFAULT_HEALTH_TIMEOUT_MS = 10_000;
+const DEFAULT_PDF_TIMEOUT_MS = 60_000;
+
+function isAbortError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'name' in error &&
+    (error as { name?: unknown }).name === 'AbortError'
+  );
+}
+
 export class FetchColoringApiClient implements ColoringApiClient {
   private readonly baseUrl: string;
+  private readonly generateTimeoutMs: number;
+  private readonly healthTimeoutMs: number;
+  private readonly pdfTimeoutMs: number;
 
-  constructor(baseUrl = '/api') {
+  constructor(baseUrl = '/api', options: FetchColoringApiClientOptions = {}) {
     this.baseUrl = baseUrl.replace(/\/$/, '');
+    this.generateTimeoutMs =
+      options.generateTimeoutMs ?? DEFAULT_GENERATE_TIMEOUT_MS;
+    this.healthTimeoutMs =
+      options.healthTimeoutMs ?? DEFAULT_HEALTH_TIMEOUT_MS;
+    this.pdfTimeoutMs = options.pdfTimeoutMs ?? DEFAULT_PDF_TIMEOUT_MS;
+  }
+
+  private async fetchWithTimeout<T>(
+    url: string,
+    init: RequestInit,
+    timeoutMs: number,
+    readResponse: (response: Response, signal: AbortSignal) => Promise<T>
+  ): Promise<T> {
+    const controller = new AbortController();
+    let timerId: ReturnType<typeof setTimeout> | undefined;
+    let activeResponse: Response | null = null;
+
+    const abortPromise = new Promise<never>((_resolve, reject) => {
+      timerId = setTimeout(() => {
+        controller.abort();
+        if (activeResponse && !activeResponse.bodyUsed) {
+          void activeResponse.body?.cancel().catch(() => {});
+        }
+        const abortErr = new Error('The operation was aborted');
+        abortErr.name = 'AbortError';
+        reject(abortErr);
+      }, timeoutMs);
+    });
+    abortPromise.catch(() => {});
+
+    const workPromise = (async () => {
+      const response = await fetch(url, {
+        ...init,
+        signal: controller.signal,
+      });
+      activeResponse = response;
+      try {
+        return await readResponse(response, controller.signal);
+      } catch (err) {
+        if (controller.signal.aborted && !isAbortError(err)) {
+          const abortErr = new Error('The operation was aborted');
+          abortErr.name = 'AbortError';
+          throw abortErr;
+        }
+        throw err;
+      }
+    })();
+    workPromise.catch(() => {});
+
+    try {
+      return await Promise.race([workPromise, abortPromise]);
+    } finally {
+      clearTimeout(timerId);
+    }
   }
 
   async fetchAdminSession(
@@ -146,26 +222,46 @@ export class FetchColoringApiClient implements ColoringApiClient {
       headers['X-Firebase-AppCheck'] = params.appCheckToken;
     }
 
-    // Warm the preview proxy session cache with a bodyless GET before sending multipart POST,
-    // and catch any 302 auth redirect cleanly before it turns into a cross-origin CORS failure.
+    // Warm the session before sending multipart POST and detect unexpected redirect/HTML responses cleanly.
     try {
-      const healthResponse = await fetch(`${this.baseUrl}/health`, {
-        method: 'GET',
-        credentials: 'include',
-        redirect: 'manual',
-      });
-      const healthCt = healthResponse.headers.get('content-type') ?? '';
+      const { response: healthResponse, contentType: healthCt } =
+        await this.fetchWithTimeout(
+          `${this.baseUrl}/health`,
+          {
+            method: 'GET',
+            credentials: 'include',
+            redirect: 'manual',
+          },
+          this.healthTimeoutMs,
+          async (res, signal) => {
+            const ct = res.headers.get('content-type') ?? '';
+            if (
+              res.type === 'opaqueredirect' ||
+              ct.toLowerCase().includes('text/html')
+            ) {
+              void res.body?.cancel().catch(() => {});
+              return { response: res, contentType: ct };
+            }
+            await res.text().catch((err) => {
+              if (isAbortError(err) || signal.aborted) {
+                throw err;
+              }
+              return '';
+            });
+            return { response: res, contentType: ct };
+          }
+        );
       if (
         healthResponse.type === 'opaqueredirect' ||
         healthCt.toLowerCase().includes('text/html')
       ) {
-        console.error('[ColoringApiClient] Health pre-check intercepted by proxy:', {
+        console.error('[ColoringApiClient] Health pre-check intercepted:', {
           status: healthResponse.status,
           type: healthResponse.type,
           contentType: healthCt,
         });
         throw new ColoringApiError(
-          'Sessione di anteprima scaduta o bloccata dal controllo cookie/proxy. Ricarica la pagina e riprova.',
+          'La sessione è scaduta o non è più valida. Ricarica la pagina e riprova.',
           {
             statusCode: healthResponse.status,
             statusText:
@@ -175,13 +271,21 @@ export class FetchColoringApiClient implements ColoringApiClient {
             contentType: healthCt || null,
             isProxyCookieCheck: true,
             rawBodySnippet:
-              'Pre-check GET /api/health intercepted by preview proxy redirect/HTML.',
+              'Pre-check GET /api/health intercepted by redirect/HTML.',
           }
         );
       }
     } catch (preErr) {
       if (preErr instanceof ColoringApiError) {
         throw preErr;
+      }
+      if (isAbortError(preErr)) {
+        throw new ColoringApiError(
+          'Il server sta impiegando troppo tempo a rispondere. Controlla la connessione e riprova.',
+          {
+            rawBodySnippet: `Health pre-check timed out after ${this.healthTimeoutMs}ms.`,
+          }
+        );
       }
       const rawPreMsg =
         preErr instanceof Error ? preErr.message : String(preErr);
@@ -195,15 +299,42 @@ export class FetchColoringApiClient implements ColoringApiClient {
     }
 
     let response: Response;
+    let rawText = '';
     try {
-      response = await fetch(`${this.baseUrl}/coloring/generate`, {
-        method: 'POST',
-        headers,
-        credentials: 'include',
-        redirect: 'manual',
-        body: formData,
-      });
+      const result = await this.fetchWithTimeout(
+        `${this.baseUrl}/coloring/generate`,
+        {
+          method: 'POST',
+          headers,
+          credentials: 'include',
+          redirect: 'manual',
+          body: formData,
+        },
+        this.generateTimeoutMs,
+        async (res, signal) => {
+          const text =
+            res.type === 'opaqueredirect'
+              ? ''
+              : await res.text().catch((err) => {
+                  if (isAbortError(err) || signal.aborted) {
+                    throw err;
+                  }
+                  return '';
+                });
+          return { response: res, rawText: text };
+        }
+      );
+      response = result.response;
+      rawText = result.rawText;
     } catch (networkErr) {
+      if (isAbortError(networkErr)) {
+        throw new ColoringApiError(
+          'La generazione sta richiedendo troppo tempo (timeout). Controlla la connessione e riprova.',
+          {
+            rawBodySnippet: `Generate request timed out after ${this.generateTimeoutMs}ms.`,
+          }
+        );
+      }
       const rawMsg =
         networkErr instanceof Error ? networkErr.message : String(networkErr);
       console.error('[ColoringApiClient] Network error:', rawMsg);
@@ -218,9 +349,6 @@ export class FetchColoringApiClient implements ColoringApiClient {
     const isOpaqueRedirect = response.type === 'opaqueredirect';
     const contentType = response.headers.get('content-type') ?? '';
     const isHtmlResponse = contentType.toLowerCase().includes('text/html');
-    const rawText = isOpaqueRedirect
-      ? ''
-      : await response.text().catch(() => '');
     const isProxyCookieCheck =
       isOpaqueRedirect ||
       isHtmlResponse ||
@@ -278,7 +406,7 @@ export class FetchColoringApiClient implements ColoringApiClient {
         snippet: rawText.slice(0, 200),
       });
       throw new ColoringApiError(
-        'Sessione di anteprima scaduta o bloccata dal controllo cookie/proxy. Ricarica la pagina e riprova.',
+        'La sessione è scaduta o non è più valida. Ricarica la pagina e riprova.',
         debugInfo
       );
     }
@@ -326,15 +454,52 @@ export class FetchColoringApiClient implements ColoringApiClient {
     }
 
     let response: Response;
+    let pdfBlob: Blob | null = null;
+    let errorText = '';
     try {
-      response = await fetch(`${this.baseUrl}/coloring/export-pdf`, {
-        method: 'POST',
-        headers,
-        credentials: 'same-origin',
-        redirect: 'manual',
-        body: JSON.stringify(params),
-      });
-    } catch {
+      const result = await this.fetchWithTimeout(
+        `${this.baseUrl}/coloring/export-pdf`,
+        {
+          method: 'POST',
+          headers,
+          credentials: 'same-origin',
+          redirect: 'manual',
+          body: JSON.stringify(params),
+        },
+        this.pdfTimeoutMs,
+        async (res, signal) => {
+          const ct = res.headers.get('content-type') ?? '';
+          const lowerCt = ct.toLowerCase();
+          if (res.type === 'opaqueredirect' || lowerCt.includes('text/html')) {
+            void res.body?.cancel().catch(() => {});
+            return { response: res, pdfBlob: null, errorText: '' };
+          }
+          if (!res.ok) {
+            const text = await res.text().catch((err) => {
+              if (isAbortError(err) || signal.aborted) {
+                throw err;
+              }
+              return '';
+            });
+            return { response: res, pdfBlob: null, errorText: text };
+          }
+          if (!lowerCt.includes('application/pdf')) {
+            void res.body?.cancel().catch(() => {});
+            return { response: res, pdfBlob: null, errorText: '' };
+          }
+          const blob = await res.blob();
+          return { response: res, pdfBlob: blob, errorText: '' };
+        }
+      );
+      response = result.response;
+      pdfBlob = result.pdfBlob;
+      errorText = result.errorText;
+    } catch (err) {
+      if (isAbortError(err)) {
+        throw new ColoringApiError(
+          'La preparazione del PDF ha impiegato troppo tempo (timeout). Controlla la connessione e riprova.'
+        );
+      }
       throw new ColoringApiError(
         'Impossibile contattare il server per preparare il PDF da stampa. Riprova.'
       );
@@ -346,26 +511,31 @@ export class FetchColoringApiClient implements ColoringApiClient {
       contentType.toLowerCase().includes('text/html')
     ) {
       throw new ColoringApiError(
-        'Sessione di anteprima scaduta. Ricarica la pagina e riprova.'
+        'La sessione è scaduta. Ricarica la pagina e riprova.'
       );
     }
 
     if (!response.ok) {
-      const errJson = (await response.json().catch(() => null)) as {
-        error?: string;
-      } | null;
+      let errJson: { error?: string } | null = null;
+      if (errorText) {
+        try {
+          errJson = JSON.parse(errorText) as { error?: string } | null;
+        } catch {
+          errJson = null;
+        }
+      }
       throw new ColoringApiError(
         errJson?.error ??
           `Errore durante la generazione del PDF (HTTP ${response.status}). Riprova.`
       );
     }
 
-    if (!contentType.toLowerCase().includes('application/pdf')) {
+    if (!contentType.toLowerCase().includes('application/pdf') || !pdfBlob) {
       throw new ColoringApiError(
         'Il server non ha restituito un file PDF valido. Riprova.'
       );
     }
 
-    return response.blob();
+    return pdfBlob;
   }
 }

@@ -13,6 +13,7 @@ import {
 } from '../coloring-api';
 import {
   generationLogRepository,
+  testFirestoreConnection,
   type GenerationLogRepository,
 } from '../database';
 import type {
@@ -84,6 +85,7 @@ export function AuthProvider({
         setProviders(session.providers);
 
         if (session.isAdmin && authUser.email) {
+          void testFirestoreConnection();
           setAuthNotice(
             claimActive
               ? `Accesso Admin completato con successo (${authUser.email}). Controlli, telemetria e storico Firestore abilitati.`

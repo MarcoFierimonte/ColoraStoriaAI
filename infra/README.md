@@ -9,7 +9,7 @@ Questo modulo Terraform (`infra/`) permette di **ricreare da zero e in modo auto
 1. **Frontend & Backend unificati su Cloud Run v2**:
    - Container Docker full-stack (`Dockerfile` multi-stage non-root `node:24-slim`).
    - Servizio configurato per rimanere nel **Free Tier**: `min_instances = 0` (scale-to-zero, **0 € di costo fisso a riposo**).
-   - Tetto di sicurezza anti-costi imprevisti: `max_instances = 2`, `concurrency = 10`, `cpu = 1`, `memory = 512Mi`.
+   - Tetto di sicurezza anti-costi imprevisti: `max_instances = 2`, `concurrency = 10`, `cpu = 1`, `memory = 1Gi`.
    - In modalità **Beta Privata su Invito** (`allow_unauthenticated = true` + `beta_invite_required = true`), la landing page è visibile a livello HTTP mentre generazione AI e stampa PDF sono bloccate lato server senza codice invito valido o login Google Admin (`allow_unauthenticated = false` resta disponibile se vuoi chiudere anche l’accesso Cloud Run IAM).
 2. **Registro Immagini (Artifact Registry)**:
    - Repository Docker dedicato per ospitare le immagini container compilate.
@@ -59,7 +59,7 @@ beta_invite_required  = true
 beta_session_secret   = "<64-hex-chars>"
 ```
 
-*(Opzionale: aggiungi `turnstile_site_key` e `turnstile_secret_key` se vuoi attivare anche Cloudflare Turnstile).*
+*(Opzionale: aggiungi `turnstile_secret_key` se vuoi attivare anche Cloudflare Turnstile lato backend; la chiave pubblica `VITE_TURNSTILE_SITE_KEY` viene invece incorporata nel bundle Vite a build-time tramite `--build-arg VITE_TURNSTILE_SITE_KEY=...` nel `Dockerfile`, non come variabile runtime di Cloud Run).*
 
 ---
 

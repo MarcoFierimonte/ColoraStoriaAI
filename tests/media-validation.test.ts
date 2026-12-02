@@ -8,6 +8,11 @@ import {
   MAX_PHOTO_DIMENSION_PX,
   MIN_PHOTO_DIMENSION_PX,
 } from '../shared/config/index.ts';
+import {
+  BrowserPhotoValidator,
+  HEIC_UNSUPPORTED_MESSAGE,
+  resolvePhotoUploadMimeType,
+} from '../web-app/src/modules/media-validation/index.ts';
 
 function buildMinimalPng(width: number, height: number): Buffer {
   const buf = Buffer.alloc(24);
@@ -146,4 +151,86 @@ test('accepts valid AVIF ISOBMFF buffer and prepareForAi normalizes oversized in
   assert.equal(prepared.height, 960);
   const meta = await sharp(prepared.buffer).metadata();
   assert.equal(meta.exif, undefined);
+});
+
+test('BrowserPhotoValidator resolves empty-MIME mobile uploads by extension and populates File.type', async () => {
+  const cases: Array<{ fileName: string; expectedMime: string }> = [
+    { fileName: 'scatto.jpg', expectedMime: 'image/jpeg' },
+    { fileName: 'SCATTO.JPEG', expectedMime: 'image/jpeg' },
+    { fileName: 'disegno.png', expectedMime: 'image/png' },
+    { fileName: 'foto.webp', expectedMime: 'image/webp' },
+    { fileName: 'foto.avif', expectedMime: 'image/avif' },
+  ];
+
+  for (const { fileName, expectedMime } of cases) {
+    const resolved = resolvePhotoUploadMimeType(fileName, '');
+    assert.equal(resolved.mimeType, expectedMime);
+    assert.equal(resolved.rejectedReason, undefined);
+  }
+
+  const unknownExt = resolvePhotoUploadMimeType('documento.txt', '');
+  assert.equal(unknownExt.mimeType, undefined);
+  assert.match(unknownExt.rejectedReason ?? '', /Formato non supportato/);
+
+  const noExt = resolvePhotoUploadMimeType('foto_senza_estensione', '');
+  assert.equal(noExt.mimeType, undefined);
+  assert.match(noExt.rejectedReason ?? '', /Formato non supportato/);
+
+  const unsupportedMime = resolvePhotoUploadMimeType('anim.gif', 'image/gif');
+  assert.equal(unsupportedMime.mimeType, undefined);
+  assert.match(unsupportedMime.rejectedReason ?? '', /Formato non supportato/);
+
+  const origCreateObjectUrl = URL.createObjectURL;
+  const origRevokeObjectUrl = URL.revokeObjectURL;
+  URL.createObjectURL = () => 'blob:mock-photo-url';
+  URL.revokeObjectURL = () => {};
+
+  try {
+    const browserValidator = new BrowserPhotoValidator(async () => ({
+      width: 1000,
+      height: 800,
+    }));
+
+    for (const { fileName, expectedMime } of cases) {
+      const mobileFile = new File([new Uint8Array([1, 2, 3, 4])], fileName, {
+        type: '',
+      });
+      const result = await browserValidator.validateSinglePhoto(mobileFile);
+      assert.ok(result.accepted, `${fileName} should be accepted with empty MIME`);
+      assert.equal(result.accepted.file.type, expectedMime);
+      assert.equal(result.rejected, undefined);
+    }
+
+    const badExtFile = new File([new Uint8Array([1, 2, 3])], 'note.txt', {
+      type: '',
+    });
+    const badRes = await browserValidator.validateSinglePhoto(badExtFile);
+    assert.ok(badRes.rejected);
+    assert.match(badRes.rejected.reason, /Formato non supportato/);
+  } finally {
+    URL.createObjectURL = origCreateObjectUrl;
+    URL.revokeObjectURL = origRevokeObjectUrl;
+  }
+});
+
+test('BrowserPhotoValidator rejects HEIC/HEIF files with Italian JPG guidance', async () => {
+  const browserValidator = new BrowserPhotoValidator(async () => ({
+    width: 1000,
+    height: 800,
+  }));
+
+  const heicCases = [
+    new File([new Uint8Array([1, 2, 3])], 'IMG_001.HEIC', { type: '' }),
+    new File([new Uint8Array([1, 2, 3])], 'IMG_002.heif', { type: '' }),
+    new File([new Uint8Array([1, 2, 3])], 'iphone_photo', { type: 'image/heic' }),
+    new File([new Uint8Array([1, 2, 3])], 'iphone_photo', { type: 'image/heif' }),
+  ];
+
+  for (const file of heicCases) {
+    const result = await browserValidator.validateSinglePhoto(file);
+    assert.ok(result.rejected, `${file.name} (${file.type}) must be rejected`);
+    assert.equal(result.rejected.reason, HEIC_UNSUPPORTED_MESSAGE);
+    assert.match(result.rejected.reason, /HEIC\/HEIF/i);
+    assert.match(result.rejected.reason, /JPG/);
+  }
 });

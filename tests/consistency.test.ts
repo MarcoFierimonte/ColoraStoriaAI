@@ -8,6 +8,7 @@ import {
   ALLOWED_THEME_IDS,
   SUPPORTED_PROVIDER_IDS,
 } from '../shared/config/index.ts';
+import { LEGAL_ROUTES } from '../web-app/src/config/legalRoutes.ts';
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '..');
 
@@ -582,4 +583,166 @@ test('inline landing sections follow ordered flow without BottomCta, CategoriesS
       `web-app/src/App.tsx must not reference ${forbidden}`
     );
   }
+});
+
+test('R1–R5 beta-readiness consistency: legal routes, invite gate & admin QoL, OG/robots/Firestore, timeouts & Cloud Run infra', () => {
+  // R1: Legal routes reflect free closed beta, ciao@colorastoria.it, Data Controller placeholder, Gemini & cs_invite
+  const routeKeys = ['contatti', 'privacy', 'condizioni', 'recesso'] as const;
+  for (const key of routeKeys) {
+    const route = LEGAL_ROUTES[key];
+    assert.ok(route, `LEGAL_ROUTES.${key} must exist`);
+    assert.ok(
+      route.paragraphs.length > 0,
+      `LEGAL_ROUTES.${key} must have paragraphs`
+    );
+  }
+
+  const allLegalText = routeKeys
+    .flatMap((key) => [
+      LEGAL_ROUTES[key].title,
+      ...LEGAL_ROUTES[key].paragraphs,
+    ])
+    .join('\n');
+
+  for (const forbiddenPhase2Copy of [
+    'codice ordine',
+    'al momento dell’ordine',
+    'consegna del PDF',
+    'consegnato via email',
+    'da 10 a 15 fotografie',
+    'libro completo',
+    'fornite dal cliente',
+    'Il cliente',
+    'perdita del diritto di recesso',
+  ]) {
+    assert.equal(
+      allLegalText.includes(forbiddenPhase2Copy),
+      false,
+      `legalRoutes.ts must not contain Phase 2 paid-order copy "${forbiddenPhase2Copy}"`
+    );
+  }
+
+  assert.match(allLegalText, /ciao@colorastoria\.it/);
+  assert.match(LEGAL_ROUTES.contatti.paragraphs.join('\n'), /Titolare del trattamento/);
+  const privacyText = LEGAL_ROUTES.privacy.paragraphs.join('\n');
+  assert.match(privacyText, /Titolare del trattamento/);
+  assert.match(privacyText, /\[INSERIRE/i);
+  assert.match(privacyText, /Google Gemini API/);
+  assert.match(privacyText, /cs_invite/);
+
+  // R2: CreatorSection invite gate actions & AdminInvitesPanel lastUsedAtMs + WhatsApp copy
+  const creatorSrc = fs.readFileSync(
+    path.join(ROOT_DIR, 'web-app', 'src', 'components', 'sections', 'CreatorSection.tsx'),
+    'utf8'
+  );
+  const inviteGatedIdx = creatorSrc.indexOf('{isInviteGated ? (');
+  assert.ok(inviteGatedIdx !== -1, 'CreatorSection.tsx must have isInviteGated branch');
+  const inviteGatedSection = creatorSrc.slice(inviteGatedIdx, inviteGatedIdx + 4500);
+  assert.match(inviteGatedSection, /href="#libri-gratuiti"/);
+  assert.match(inviteGatedSection, /mailto:\$\{ORDER_CONFIG\.supportEmail\}/);
+
+  const adminInvitesSrc = fs.readFileSync(
+    path.join(ROOT_DIR, 'web-app', 'src', 'components', 'AdminInvitesPanel.tsx'),
+    'utf8'
+  );
+  assert.match(adminInvitesSrc, /lastUsedAtMs/);
+  assert.match(adminInvitesSrc, /Copia WhatsApp/);
+  assert.match(adminInvitesSrc, /buildWhatsappInviteMessage/);
+
+  // R3: og-image.jpg < 200 KB (204800 bytes), robots.txt, absolute index.html URLs, scoped testFirestoreConnection
+  const ogPath = path.join(ROOT_DIR, 'web-app', 'public', 'og-image.jpg');
+  assert.equal(fs.existsSync(ogPath), true, 'web-app/public/og-image.jpg must exist');
+  const ogStat = fs.statSync(ogPath);
+  assert.ok(
+    ogStat.size < 204_800,
+    `og-image.jpg must be < 204800 bytes, got ${ogStat.size}`
+  );
+  const ogHead = fs.readFileSync(ogPath).subarray(0, 3);
+  assert.deepEqual([...ogHead], [0xff, 0xd8, 0xff], 'og-image.jpg must start with JPEG magic bytes');
+
+  const robotsPath = path.join(ROOT_DIR, 'web-app', 'public', 'robots.txt');
+  assert.equal(fs.existsSync(robotsPath), true, 'web-app/public/robots.txt must exist');
+  const robotsTxt = fs.readFileSync(robotsPath, 'utf8');
+  assert.match(robotsTxt, /User-agent:\s*\*/);
+  assert.match(robotsTxt, /Disallow:\s*\//);
+
+  const indexHtml = fs.readFileSync(
+    path.join(ROOT_DIR, 'web-app', 'index.html'),
+    'utf8'
+  );
+  assert.match(
+    indexHtml,
+    /<link rel="canonical" href="https:\/\/colorastoria-ndqkmbrxia-ew\.a\.run\.app\/"/
+  );
+  assert.match(
+    indexHtml,
+    /<meta property="og:image" content="https:\/\/colorastoria-ndqkmbrxia-ew\.a\.run\.app\/og-image\.jpg"/
+  );
+
+  const firebaseAppSrc = fs.readFileSync(
+    path.join(
+      ROOT_DIR,
+      'web-app',
+      'src',
+      'modules',
+      'database',
+      'implementations',
+      'firebaseAppInstance.ts'
+    ),
+    'utf8'
+  );
+  assert.match(firebaseAppSrc, /getDocFromServer\(doc\(db,\s*'test',\s*'connection'\)\)/);
+  assert.match(firebaseAppSrc, /if\s*\(!auth\.currentUser\)\s*return;/);
+  assert.equal(
+    /^void testFirestoreConnection\(\);/m.test(firebaseAppSrc),
+    false,
+    'firebaseAppInstance.ts must not call testFirestoreConnection() at module top level'
+  );
+
+  const authCtxSrc = fs.readFileSync(
+    path.join(ROOT_DIR, 'web-app', 'src', 'modules', 'auth', 'AuthContext.tsx'),
+    'utf8'
+  );
+  const adminCheckIdx = authCtxSrc.indexOf('if (session.isAdmin && authUser.email)');
+  const callIdx = authCtxSrc.indexOf('testFirestoreConnection()');
+  assert.ok(
+    adminCheckIdx !== -1 && callIdx > adminCheckIdx,
+    'AuthContext.tsx must call testFirestoreConnection() only inside verified admin branch'
+  );
+
+  // R4: fetchColoringApiClient.ts omits legacy preview-session copy
+  const apiClientSrc = fs.readFileSync(
+    path.join(
+      ROOT_DIR,
+      'web-app',
+      'src',
+      'modules',
+      'coloring-api',
+      'implementations',
+      'fetchColoringApiClient.ts'
+    ),
+    'utf8'
+  );
+  assert.equal(
+    apiClientSrc.includes('Sessione di anteprima'),
+    false,
+    'fetchColoringApiClient.ts must not contain legacy "Sessione di anteprima" copy'
+  );
+  assert.equal(
+    apiClientSrc.includes('cookie/proxy'),
+    false,
+    'fetchColoringApiClient.ts must not contain legacy "cookie/proxy" copy'
+  );
+
+  // R5: infra/cloud_run.tf uses 1Gi memory and does not pass runtime VITE_TURNSTILE_SITE_KEY
+  const cloudRunTf = fs.readFileSync(
+    path.join(ROOT_DIR, 'infra', 'cloud_run.tf'),
+    'utf8'
+  );
+  assert.match(cloudRunTf, /memory\s*=\s*"1Gi"/);
+  assert.equal(
+    /name\s*=\s*"VITE_TURNSTILE_SITE_KEY"/.test(cloudRunTf),
+    false,
+    'infra/cloud_run.tf must not declare runtime env VITE_TURNSTILE_SITE_KEY'
+  );
 });

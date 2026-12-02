@@ -309,6 +309,11 @@ export const SITE_TEMPLATE = {
     inviteUnlockCta: 'Sblocca',
     inviteUnlockingCta: 'Verifica…',
     inviteLogoutCta: 'Cambia invito',
+    inviteAlternativeHint:
+      'Non hai un codice invito o hai finito le generazioni? Puoi scaricare i libri gratuiti qui sotto oppure richiedere un invito.',
+    inviteBrowseFreeBooksCta: 'Sfoglia i libri gratuiti',
+    inviteRequestEmailCta: 'Richiedi un invito',
+    inviteRequestMailSubject: 'Richiesta invito Beta ColoraStoria',
   },
 } as const;
 

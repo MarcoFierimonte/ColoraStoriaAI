@@ -1,5 +1,12 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Check, Copy, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  Check,
+  Copy,
+  MessageCircle,
+  Plus,
+  RefreshCw,
+  Trash2,
+} from 'lucide-react';
 import { useAuth } from '../modules/auth';
 import {
   createAdminInviteApi,
@@ -16,6 +23,17 @@ function formatShortDate(ms: number | null): string {
     day: '2-digit',
     month: '2-digit',
     year: '2-digit',
+  }).format(new Date(ms));
+}
+
+function formatLastUsed(ms: number | null): string {
+  if (!ms) return 'Mai usato';
+  return new Intl.DateTimeFormat('it-IT', {
+    day: '2-digit',
+    month: '2-digit',
+    year: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
   }).format(new Date(ms));
 }
 
@@ -42,7 +60,11 @@ export function AdminInvitesPanel() {
   const [daysInput, setDaysInput] = useState('7');
   const [isCreating, setIsCreating] = useState(false);
 
-  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [copiedAction, setCopiedAction] = useState<{
+    code: string;
+    kind: 'link' | 'whatsapp';
+  } | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
   const [busyCode, setBusyCode] = useState<string | null>(null);
 
   const getFreshToken = useCallback(async (): Promise<string | null> => {
@@ -76,22 +98,59 @@ export function AdminInvitesPanel() {
     }
   }, [authReady, isAdmin, loadInvites]);
 
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
   if (!isAdmin) return null;
 
   const buildInviteLink = (code: string) =>
     `${window.location.origin}/?invite=${encodeURIComponent(code)}`;
 
-  const handleCopyLink = async (code: string) => {
+  const buildWhatsappInviteMessage = (invite: BetaInviteSummary) => {
+    const link = buildInviteLink(invite.code);
+    const expiryPart = invite.expiresAtMs
+      ? `\nScadenza: ${formatShortDate(invite.expiresAtMs)}`
+      : '';
+    return `Ciao ${invite.label}! Ti invito a provare la beta privata gratuita di ColoraStoria: carica una foto e ottieni la tua pagina da colorare pronta da stampare in PDF A4.\n\nApri il link personale:\n${link}\n\nCodice invito: ${invite.code}\nGenerazioni disponibili: ${invite.remainingGenerations}${expiryPart}`;
+  };
+
+  const copyTextWithFeedback = async (
+    text: string,
+    code: string,
+    kind: 'link' | 'whatsapp',
+    fallbackPrefix: string
+  ) => {
     try {
-      await navigator.clipboard.writeText(buildInviteLink(code));
-      setCopiedCode(code);
-      window.setTimeout(() => {
-        setCopiedCode((current) => (current === code ? null : current));
+      await navigator.clipboard.writeText(text);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      setCopiedAction({ code, kind });
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedAction((current) =>
+          current?.code === code && current.kind === kind ? null : current
+        );
       }, 2000);
     } catch {
-      setStatusMsg(`Link invito: ${buildInviteLink(code)}`);
+      setStatusMsg(`${fallbackPrefix}: ${text}`);
     }
   };
+
+  const handleCopyLink = (code: string) =>
+    copyTextWithFeedback(buildInviteLink(code), code, 'link', 'Link invito');
+
+  const handleCopyWhatsapp = (invite: BetaInviteSummary) =>
+    copyTextWithFeedback(
+      buildWhatsappInviteMessage(invite),
+      invite.code,
+      'whatsapp',
+      'Messaggio WhatsApp'
+    );
 
   const handleCreate = async (event: FormEvent) => {
     event.preventDefault();
@@ -302,7 +361,12 @@ export function AdminInvitesPanel() {
           {invites.map((invite, idx) => {
             const status = getInviteStatus(invite);
             const isBusy = busyCode === invite.code;
-            const isCopied = copiedCode === invite.code;
+            const isLinkCopied =
+              copiedAction?.code === invite.code &&
+              copiedAction.kind === 'link';
+            const isWhatsappCopied =
+              copiedAction?.code === invite.code &&
+              copiedAction.kind === 'whatsapp';
 
             return (
               <div
@@ -323,7 +387,8 @@ export function AdminInvitesPanel() {
                   </div>
                   <p className="text-xs text-[var(--cs-ink-muted)] font-mono-num">
                     Usate: {invite.usedGenerations}/{invite.maxGenerations} ·
-                    Scadenza: {formatShortDate(invite.expiresAtMs)}
+                    Scadenza: {formatShortDate(invite.expiresAtMs)} ·
+                    Ultimo uso: {formatLastUsed(invite.lastUsedAtMs)}
                   </p>
                 </div>
 
@@ -333,7 +398,7 @@ export function AdminInvitesPanel() {
                     onClick={() => void handleCopyLink(invite.code)}
                     className="inline-flex items-center gap-1 rounded-[8px] border-2 border-[var(--cs-border)] bg-[var(--cs-yellow)] px-2.5 py-1.5 text-xs font-bold cursor-pointer"
                   >
-                    {isCopied ? (
+                    {isLinkCopied ? (
                       <>
                         <Check className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Copiato</span>
@@ -342,6 +407,27 @@ export function AdminInvitesPanel() {
                       <>
                         <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Copia link</span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyWhatsapp(invite)}
+                    className="inline-flex items-center gap-1 rounded-[8px] border-2 border-[var(--cs-border)] bg-[var(--cs-mint)] px-2.5 py-1.5 text-xs font-bold cursor-pointer"
+                  >
+                    {isWhatsappCopied ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Copiato</span>
+                      </>
+                    ) : (
+                      <>
+                        <MessageCircle
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />
+                        <span>Copia WhatsApp</span>
                       </>
                     )}
                   </button>

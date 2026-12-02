@@ -120,7 +120,7 @@ flowchart LR
 The repository includes full Terraform IaC (`infra/`) and a multi-stage `Dockerfile` (`node:24-slim`, production-only `npm ci --omit=dev`, non-root `USER node`, `PORT=8080`):
 
 1. **Provision with Terraform (`infra/`)**:
-   Configures Cloud Run v2 (`min_instances = 0`, `max_instances = 2`, `concurrency = 10`, `512Mi`), Secret Manager (`GEMINI_API_KEY`, `BETA_SESSION_SECRET`, optional `TURNSTILE_SECRET_KEY`), Firestore Native DB, hardened `firestore.rules`, Firebase Web App, Identity Platform, and least-privilege Service Account. See [infra/README.md](infra/README.md).
+   Configures Cloud Run v2 (`min_instances = 0`, `max_instances = 2`, `concurrency = 10`, `1Gi`), Secret Manager (`GEMINI_API_KEY`, `BETA_SESSION_SECRET`, optional `TURNSTILE_SECRET_KEY`), Firestore Native DB, hardened `firestore.rules`, Firebase Web App, Identity Platform, and least-privilege Service Account. Note that `VITE_TURNSTILE_SITE_KEY` is baked into the frontend bundle at container build time (`Dockerfile` `ARG VITE_TURNSTILE_SITE_KEY`), while `TURNSTILE_SECRET_KEY` and `BOT_PROTECTION_REQUIRED` are configured at Cloud Run runtime. See [infra/README.md](infra/README.md).
 2. **Build & Roll Out Updates**:
    ```bash
    IMAGE="europe-west1-docker.pkg.dev/<PROJECT_ID>/colorastoria-repo/colorastoria:latest"

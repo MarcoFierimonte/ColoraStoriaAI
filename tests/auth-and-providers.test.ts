@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DefaultAiProviderRegistry } from '../backend/src/modules/ai-providers/index.ts';
+import {
+  DefaultAiProviderRegistry,
+  GEMINI_SAFETY_BLOCKED_MESSAGE,
+  GeminiColoringProvider,
+  ProviderExecutionError,
+  isGeminiSafetyBlocked,
+} from '../backend/src/modules/ai-providers/index.ts';
 import { FirebaseAdminTokenVerifier } from '../backend/src/modules/auth/index.ts';
 import {
   BotProtectionError,
@@ -198,5 +204,207 @@ test('DefaultBotProtectionVerifier ignores placeholder Turnstile "none" and enfo
   await assert.rejects(
     () => enforcedVerifier.verifyRequest({ headers: {}, isAdmin: false }),
     (err: unknown) => err instanceof BotProtectionError && err.statusCode === 403
+  );
+});
+
+test('GeminiColoringProvider maps safety/policy blocks to HTTP 422 Italian message reassuring no credit consumed', async () => {
+  assert.equal(isGeminiSafetyBlocked('STOP', 'NONE'), false);
+  assert.equal(isGeminiSafetyBlocked('UNKNOWN', 'BLOCKED_REASON_UNSPECIFIED'), false);
+  assert.equal(isGeminiSafetyBlocked('OTHER', 'NONE'), false);
+  assert.equal(isGeminiSafetyBlocked('UNKNOWN', 'SAFETY'), true);
+  assert.equal(isGeminiSafetyBlocked('IMAGE_SAFETY', 'NONE'), true);
+  assert.equal(isGeminiSafetyBlocked('PROHIBITED_CONTENT', 'NONE'), true);
+  assert.equal(isGeminiSafetyBlocked('MODEL_ARMOR', 'NONE'), true);
+  assert.equal(isGeminiSafetyBlocked('JAILBREAK', 'NONE'), true);
+
+  const prompts = new FilesystemPromptRepository();
+  const rasterConfig = parseServerConfig({
+    GEMINI_API_KEY: 'fake-key-for-test',
+    GEMINI_MODEL: 'gemini-nano-banana-2.1',
+  });
+  const rasterProvider = new GeminiColoringProvider({
+    config: rasterConfig,
+    promptRepository: prompts,
+    createClient: () =>
+      ({
+        models: {
+          generateContent: async () => ({
+            promptFeedback: { blockReason: 'SAFETY' },
+            candidates: [{ finishReason: 'SAFETY', content: { parts: [] } }],
+            usageMetadata: {},
+            text: '',
+          }),
+        },
+      }) as never,
+  });
+
+  await assert.rejects(
+    () =>
+      rasterProvider.generateColoringPage({
+        imageBuffer: Buffer.from([1, 2, 3]),
+        mimeType: 'image/jpeg',
+        mode: 'fedele',
+      }),
+    (err: unknown) =>
+      err instanceof ProviderExecutionError &&
+      err.statusCode === 422 &&
+      err.message === GEMINI_SAFETY_BLOCKED_MESSAGE &&
+      /nessun credito è stato consumato/i.test(err.message)
+  );
+
+  const svgConfig = parseServerConfig({
+    GEMINI_API_KEY: 'fake-key-for-test',
+    GEMINI_MODEL: 'gemini-2.5-flash',
+  });
+  const svgProvider = new GeminiColoringProvider({
+    config: svgConfig,
+    promptRepository: prompts,
+    createClient: () =>
+      ({
+        models: {
+          generateContent: async () => ({
+            promptFeedback: { blockReason: 'NONE' },
+            candidates: [{ finishReason: 'IMAGE_SAFETY', content: { parts: [] } }],
+            usageMetadata: {},
+            text: '',
+          }),
+        },
+      }) as never,
+  });
+
+  await assert.rejects(
+    () =>
+      svgProvider.generateColoringPage({
+        imageBuffer: Buffer.from([1, 2, 3]),
+        mimeType: 'image/jpeg',
+        mode: 'fedele',
+      }),
+    (err: unknown) =>
+      err instanceof ProviderExecutionError &&
+      err.statusCode === 422 &&
+      /nessun credito è stato consumato/i.test(err.message)
+  );
+
+  for (const finishReason of ['MODEL_ARMOR', 'JAILBREAK'] as const) {
+    const rasterFinishProvider = new GeminiColoringProvider({
+      config: rasterConfig,
+      promptRepository: prompts,
+      createClient: () =>
+        ({
+          models: {
+            generateContent: async () => ({
+              promptFeedback: { blockReason: 'NONE' },
+              candidates: [{ finishReason, content: { parts: [] } }],
+              usageMetadata: {},
+              text: '',
+            }),
+          },
+        }) as never,
+    });
+
+    await assert.rejects(
+      () =>
+        rasterFinishProvider.generateColoringPage({
+          imageBuffer: Buffer.from([1, 2, 3]),
+          mimeType: 'image/jpeg',
+          mode: 'fedele',
+        }),
+      (err: unknown) =>
+        err instanceof ProviderExecutionError &&
+        err.statusCode === 422 &&
+        err.message === GEMINI_SAFETY_BLOCKED_MESSAGE
+    );
+
+    const svgFinishProvider = new GeminiColoringProvider({
+      config: svgConfig,
+      promptRepository: prompts,
+      createClient: () =>
+        ({
+          models: {
+            generateContent: async () => ({
+              promptFeedback: { blockReason: 'NONE' },
+              candidates: [{ finishReason, content: { parts: [] } }],
+              usageMetadata: {},
+              text: '',
+            }),
+          },
+        }) as never,
+    });
+
+    await assert.rejects(
+      () =>
+        svgFinishProvider.generateColoringPage({
+          imageBuffer: Buffer.from([1, 2, 3]),
+          mimeType: 'image/jpeg',
+          mode: 'fedele',
+        }),
+      (err: unknown) =>
+        err instanceof ProviderExecutionError &&
+        err.statusCode === 422 &&
+        err.message === GEMINI_SAFETY_BLOCKED_MESSAGE
+    );
+  }
+
+  // Truncated non-empty JSON in SVG mode when stopped for SAFETY must still return 422
+  const svgPartialJsonProvider = new GeminiColoringProvider({
+    config: svgConfig,
+    promptRepository: prompts,
+    createClient: () =>
+      ({
+        models: {
+          generateContent: async () => ({
+            promptFeedback: { blockReason: 'NONE' },
+            candidates: [{ finishReason: 'SAFETY', content: { parts: [] } }],
+            usageMetadata: {},
+            text: '{"sceneSummary":"parziale',
+          }),
+        },
+      }) as never,
+  });
+
+  await assert.rejects(
+    () =>
+      svgPartialJsonProvider.generateColoringPage({
+        imageBuffer: Buffer.from([1, 2, 3]),
+        mimeType: 'image/jpeg',
+        mode: 'fedele',
+      }),
+    (err: unknown) =>
+      err instanceof ProviderExecutionError &&
+      err.statusCode === 422 &&
+      err.message === GEMINI_SAFETY_BLOCKED_MESSAGE
+  );
+
+  // Valid JSON with truncated/missing </svg> tags when stopped for SAFETY must also return 422
+  const svgPartialMarkupProvider = new GeminiColoringProvider({
+    config: svgConfig,
+    promptRepository: prompts,
+    createClient: () =>
+      ({
+        models: {
+          generateContent: async () => ({
+            promptFeedback: { blockReason: 'NONE' },
+            candidates: [{ finishReason: 'SAFETY', content: { parts: [] } }],
+            usageMetadata: {},
+            text: JSON.stringify({
+              sceneSummary: 'parziale',
+              svgMarkup: '<svg><rect width="10"',
+            }),
+          }),
+        },
+      }) as never,
+  });
+
+  await assert.rejects(
+    () =>
+      svgPartialMarkupProvider.generateColoringPage({
+        imageBuffer: Buffer.from([1, 2, 3]),
+        mimeType: 'image/jpeg',
+        mode: 'fedele',
+      }),
+    (err: unknown) =>
+      err instanceof ProviderExecutionError &&
+      err.statusCode === 422 &&
+      err.message === GEMINI_SAFETY_BLOCKED_MESSAGE
   );
 });

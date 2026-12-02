@@ -25,7 +25,10 @@ export {
   type ProviderId,
   type ProviderStatus,
 } from './coloringApi.interface.ts';
-export { FetchColoringApiClient } from './implementations/fetchColoringApiClient.ts';
+export {
+  FetchColoringApiClient,
+  type FetchColoringApiClientOptions,
+} from './implementations/fetchColoringApiClient.ts';
 
 export const coloringApiClient: ColoringApiClient =
   new FetchColoringApiClient('/api');

@@ -826,6 +826,32 @@ export function CreatorSection({
                     : creator.inviteUnlockCta}
                 </UiButton>
               </form>
+
+              <div className="border-t-2 border-[var(--cs-border)]/15 pt-3 space-y-2">
+                <p className="text-xs font-medium text-[var(--cs-ink-muted)]">
+                  {creator.inviteAlternativeHint}
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href="#libri-gratuiti"
+                    className="cs-btn cs-btn-mint cs-btn-compact"
+                  >
+                    {creator.inviteBrowseFreeBooksCta}
+                  </a>
+                  <a
+                    href={`mailto:${ORDER_CONFIG.supportEmail}?subject=${encodeURIComponent(creator.inviteRequestMailSubject)}`}
+                    className="cs-btn cs-btn-secondary cs-btn-compact"
+                  >
+                    {creator.inviteRequestEmailCta}
+                  </a>
+                </div>
+                <p className="text-xs text-[var(--cs-ink-muted)]">
+                  Email:{' '}
+                  <span className="font-mono-num font-bold text-[var(--cs-ink)]">
+                    {ORDER_CONFIG.supportEmail}
+                  </span>
+                </p>
+              </div>
             </UiCard>
           ) : !photo && !result ? (
             <div className="space-y-3.5">

@@ -16,6 +16,9 @@ COPY prompts ./prompts
 COPY dataset ./dataset
 COPY firebase-applet-config.json ./
 
+# Vite embeds VITE_TURNSTILE_SITE_KEY at frontend build time into dist/.
+# When enabling Turnstile in production, pass --build-arg VITE_TURNSTILE_SITE_KEY=...
+# at container build time (Cloud Run runtime env vars do not affect the Vite bundle).
 ARG VITE_TURNSTILE_SITE_KEY=""
 ENV VITE_TURNSTILE_SITE_KEY=${VITE_TURNSTILE_SITE_KEY}
 

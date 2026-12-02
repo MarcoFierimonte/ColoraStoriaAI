@@ -19,7 +19,11 @@ export {
   type ThemeId,
 } from './aiProvider.interface.ts';
 export { DefaultAiProviderRegistry } from './implementations/defaultAiProviderRegistry.ts';
-export { GeminiColoringProvider } from './implementations/geminiColoringProvider.ts';
+export {
+  GEMINI_SAFETY_BLOCKED_MESSAGE,
+  GeminiColoringProvider,
+  isGeminiSafetyBlocked,
+} from './implementations/geminiColoringProvider.ts';
 export { OpenAIColoringProvider } from './implementations/openaiColoringProvider.ts';
 
 export const aiProviderRegistry: AiProviderRegistry =

@@ -1,16 +1,21 @@
-import { BrowserPhotoValidator } from './implementations/browserPhotoValidator';
+import { BrowserPhotoValidator } from './implementations/browserPhotoValidator.ts';
 import type {
   MediaValidator,
   PhotoValidationResult,
-} from './mediaValidation.interface';
+} from './mediaValidation.interface.ts';
 
 export type {
   MediaValidator,
   PhotoValidationResult,
   RejectedPhoto,
   ValidatedPhoto,
-} from './mediaValidation.interface';
-export { BrowserPhotoValidator } from './implementations/browserPhotoValidator';
+} from './mediaValidation.interface.ts';
+export {
+  BrowserPhotoValidator,
+  HEIC_UNSUPPORTED_MESSAGE,
+  resolvePhotoUploadMimeType,
+  type ImageDimensionsLoader,
+} from './implementations/browserPhotoValidator.ts';
 
 export const mediaValidator: MediaValidator = new BrowserPhotoValidator();
 

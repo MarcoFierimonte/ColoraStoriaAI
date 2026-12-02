@@ -17,6 +17,49 @@ const IMAGE_OUTPUT_MODELS = new Set([
   'gemini-3-pro-image',
 ]);
 
+const SAFETY_BLOCK_REASONS = new Set([
+  'SAFETY',
+  'IMAGE_SAFETY',
+  'PROHIBITED_CONTENT',
+  'IMAGE_PROHIBITED_CONTENT',
+  'BLOCKLIST',
+  'MODEL_ARMOR',
+  'JAILBREAK',
+  'OTHER',
+]);
+
+const SAFETY_FINISH_REASONS = new Set([
+  'SAFETY',
+  'IMAGE_SAFETY',
+  'PROHIBITED_CONTENT',
+  'IMAGE_PROHIBITED_CONTENT',
+  'BLOCKLIST',
+  'MODEL_ARMOR',
+  'JAILBREAK',
+  'SPII',
+]);
+
+export const GEMINI_SAFETY_BLOCKED_MESSAGE =
+  'La foto non può essere elaborata dai filtri di sicurezza automatici. Prova con un’altra immagine o un altro stile: nessun credito è stato consumato.';
+
+export function isGeminiSafetyBlocked(
+  finishReason?: string,
+  blockReason?: string
+): boolean {
+  const normalizedBlock = (blockReason ?? '').trim().toUpperCase();
+  if (
+    normalizedBlock &&
+    normalizedBlock !== 'NONE' &&
+    normalizedBlock !== 'BLOCKED_REASON_UNSPECIFIED' &&
+    SAFETY_BLOCK_REASONS.has(normalizedBlock)
+  ) {
+    return true;
+  }
+
+  const normalizedFinish = (finishReason ?? '').trim().toUpperCase();
+  return SAFETY_FINISH_REASONS.has(normalizedFinish);
+}
+
 function sanitizeSvgMarkup(rawSvg: string): string {
   let svg = rawSvg.trim();
   const svgStart = svg.indexOf('<svg');
@@ -170,18 +213,33 @@ function extractGeminiTokenCounts(
   };
 }
 
+export type GeminiClientFactory = (apiKey: string) => GoogleGenAI;
+
 export class GeminiColoringProvider implements ColoringProvider {
   readonly id = 'gemini' as const;
   readonly label = 'Google Gemini';
   private readonly config: ServerConfig;
   private readonly promptRepository: PromptRepository;
+  private readonly createClient: GeminiClientFactory;
 
   constructor(params: {
     config: ServerConfig;
     promptRepository: PromptRepository;
+    createClient?: GeminiClientFactory;
   }) {
     this.config = params.config;
     this.promptRepository = params.promptRepository;
+    this.createClient =
+      params.createClient ??
+      ((apiKey: string) =>
+        new GoogleGenAI({
+          apiKey,
+          httpOptions: {
+            headers: {
+              'User-Agent': 'aistudio-build',
+            },
+          },
+        }));
   }
 
   isConfigured(): boolean {
@@ -211,14 +269,7 @@ export class GeminiColoringProvider implements ColoringProvider {
       );
     }
 
-    const ai = new GoogleGenAI({
-      apiKey: this.config.geminiApiKey,
-      httpOptions: {
-        headers: {
-          'User-Agent': 'aistudio-build',
-        },
-      },
-    });
+    const ai = this.createClient(this.config.geminiApiKey);
 
     const base64ImageData = input.imageBuffer.toString('base64');
     const model = this.config.geminiModel;
@@ -299,6 +350,13 @@ export class GeminiColoringProvider implements ColoringProvider {
 
       const finishReason = response.candidates?.[0]?.finishReason ?? 'UNKNOWN';
       const blockReason = response.promptFeedback?.blockReason ?? 'NONE';
+      if (isGeminiSafetyBlocked(finishReason, blockReason)) {
+        throw new ProviderExecutionError(
+          GEMINI_SAFETY_BLOCKED_MESSAGE,
+          422,
+          `Gemini safety/policy block (model=${model}, finishReason=${finishReason}, blockReason=${blockReason})`
+        );
+      }
       throw new ProviderExecutionError(
         'Il modello immagine non ha restituito alcuna illustrazione. Riprova.',
         502,
@@ -377,10 +435,21 @@ export class GeminiColoringProvider implements ColoringProvider {
         ...counts,
       });
 
+      const finishReason = response.candidates?.[0]?.finishReason ?? 'UNKNOWN';
+      const blockReason = response.promptFeedback?.blockReason ?? 'NONE';
+      const throwIfSafetyBlocked = (context: string): void => {
+        if (isGeminiSafetyBlocked(finishReason, blockReason)) {
+          throw new ProviderExecutionError(
+            GEMINI_SAFETY_BLOCKED_MESSAGE,
+            422,
+            `Gemini safety/policy block (${context}, model=${model}, finishReason=${finishReason}, blockReason=${blockReason})`
+          );
+        }
+      };
+
       const rawText = (response.text ?? '').trim();
       if (!rawText) {
-        const finishReason = response.candidates?.[0]?.finishReason ?? 'UNKNOWN';
-        const blockReason = response.promptFeedback?.blockReason ?? 'NONE';
+        throwIfSafetyBlocked('empty response');
         throw new ProviderExecutionError(
           'Risposta vuota ricevuta dal modello Gemini. Riprova.',
           502,
@@ -395,7 +464,7 @@ export class GeminiColoringProvider implements ColoringProvider {
           svgMarkup?: string;
         };
       } catch (parseErr) {
-        const finishReason = response.candidates?.[0]?.finishReason ?? 'UNKNOWN';
+        throwIfSafetyBlocked('partial JSON');
         throw new ProviderExecutionError(
           'Il modello ha restituito un formato non interpretabile. Riprova.',
           502,
@@ -403,7 +472,13 @@ export class GeminiColoringProvider implements ColoringProvider {
         );
       }
 
-      const cleanSvg = sanitizeSvgMarkup(parsed.svgMarkup ?? '');
+      let cleanSvg: string;
+      try {
+        cleanSvg = sanitizeSvgMarkup(parsed?.svgMarkup ?? '');
+      } catch (svgErr) {
+        throwIfSafetyBlocked('invalid/truncated SVG');
+        throw svgErr;
+      }
       const svgBase64 = Buffer.from(cleanSvg, 'utf8').toString('base64');
 
       return {
