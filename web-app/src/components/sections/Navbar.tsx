@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import {
-  ArrowLeftRight,
   BarChart3,
   BookOpen,
   FlaskConical,
@@ -23,7 +22,6 @@ export interface NavbarProps {
   isOnHomePage?: boolean;
   onLogoClick: () => void;
   onStartClick: () => void;
-  onOpenPreview?: () => void;
   onNavigateAdmin?: (tab?: AdminServiceTab) => void;
   onNavigateLegal?: (slug: LegalRouteSlug) => void;
   onSignOut?: () => void;
@@ -36,7 +34,6 @@ export function Navbar({
   isOnHomePage = false,
   onLogoClick,
   onStartClick,
-  onOpenPreview,
   onNavigateAdmin,
   onNavigateLegal,
   onSignOut,
@@ -218,19 +215,6 @@ export function Navbar({
                     <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>Libri da colorare gratuiti</span>
                   </a>
-                ) : null}
-                {onOpenPreview ? (
-                  <button
-                    type="button"
-                    onClick={() => closeAndRun(onOpenPreview)}
-                    className="w-full flex items-center gap-2.5 rounded-[8px] border-2 border-[var(--cs-border)] bg-[var(--cs-lavender)]/45 px-2.5 py-2 text-left text-sm font-bold hover:bg-[var(--cs-yellow)] cursor-pointer"
-                  >
-                    <ArrowLeftRight
-                      className="h-4 w-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                    <span>Anteprima nuovo UX (/preview)</span>
-                  </button>
                 ) : null}
               </div>
 
