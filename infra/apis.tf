@@ -11,6 +11,7 @@ locals {
     "generativelanguage.googleapis.com", # Gemini Generative Language API
     "iap.googleapis.com",                # Cloud Identity-Aware Proxy (private Cloud Run access)
     "billingbudgets.googleapis.com",     # Cloud Billing Budgets API
+    "monitoring.googleapis.com",         # Cloud Monitoring API (5xx alerts & email channels)
   ]
 }
 

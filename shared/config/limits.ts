@@ -25,7 +25,7 @@ export const PROJECTED_BOOK_PAGES = 16;
 export const COVER_TITLE_MAX_LENGTH = 40;
 export const ORDER_PRICE_EUR = 19;
 export const ORDER_ESTIMATED_DELIVERY = '15–30 minuti';
-export const SUPPORT_EMAIL = 'ciao@colorastoria.it';
+export const SUPPORT_EMAIL = 'support.monkeyteam@gmail.com';
 
 export const ALLOWED_THEME_IDS = [
   'pirati',

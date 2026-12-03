@@ -283,6 +283,31 @@ test('firestore.rules explicitly keeps beta_invites, prompt_eval_runs, and promp
     'beta_invites must deny all client read/write access'
   );
 
+  const dailyQuotasBody = extractMatchBlockBody(
+    rules,
+    /match\s+\/daily_generation_quotas\/\{[^}]+\}\s*\{/
+  );
+  assert.deepEqual(
+    extractDirectAllowStatements(dailyQuotasBody),
+    ['allow read, write: if false;'],
+    'daily_generation_quotas must deny all client read/write access'
+  );
+
+  const blueprint = JSON.parse(
+    fs.readFileSync(path.join(ROOT_DIR, 'firebase-blueprint.json'), 'utf8')
+  ) as {
+    entities?: Record<string, unknown>;
+    firestore?: Record<string, unknown>;
+  };
+  assert.ok(
+    blueprint.entities?.DailyGenerationQuota,
+    'firebase-blueprint.json must define DailyGenerationQuota entity'
+  );
+  assert.ok(
+    blueprint.firestore?.['/daily_generation_quotas/{dateKey}'],
+    'firebase-blueprint.json must define /daily_generation_quotas/{dateKey} collection'
+  );
+
   const promptEvalRunsBody = extractMatchBlockBody(
     rules,
     /match\s+\/prompt_eval_runs\/\{[^}]+\}\s*\{/
@@ -586,7 +611,7 @@ test('inline landing sections follow ordered flow without BottomCta, CategoriesS
 });
 
 test('R1–R5 beta-readiness consistency: legal routes, invite gate & admin QoL, OG/robots/Firestore, timeouts & Cloud Run infra', () => {
-  // R1: Legal routes reflect free closed beta, ciao@colorastoria.it, Data Controller placeholder, Gemini & cs_invite
+  // R1: Legal routes reflect free closed beta, support.monkeyteam@gmail.com, Marco Fierimonte (Italia), Gemini & cs_invite
   const routeKeys = ['contatti', 'privacy', 'condizioni', 'recesso'] as const;
   for (const key of routeKeys) {
     const route = LEGAL_ROUTES[key];
@@ -622,11 +647,18 @@ test('R1–R5 beta-readiness consistency: legal routes, invite gate & admin QoL,
     );
   }
 
-  assert.match(allLegalText, /ciao@colorastoria\.it/);
-  assert.match(LEGAL_ROUTES.contatti.paragraphs.join('\n'), /Titolare del trattamento/);
+  assert.match(allLegalText, /support\.monkeyteam@gmail\.com/);
+  assert.equal(
+    allLegalText.includes('[INSERIRE'),
+    false,
+    'legalRoutes.ts must not contain unreplaced [INSERIRE placeholders'
+  );
+  const contattiText = LEGAL_ROUTES.contatti.paragraphs.join('\n');
+  assert.match(contattiText, /Titolare del trattamento/);
+  assert.match(contattiText, /Marco Fierimonte \(Italia\)/);
   const privacyText = LEGAL_ROUTES.privacy.paragraphs.join('\n');
   assert.match(privacyText, /Titolare del trattamento/);
-  assert.match(privacyText, /\[INSERIRE/i);
+  assert.match(privacyText, /Marco Fierimonte \(Italia\)/);
   assert.match(privacyText, /Google Gemini API/);
   assert.match(privacyText, /cs_invite/);
 

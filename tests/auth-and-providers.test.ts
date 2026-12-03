@@ -63,6 +63,32 @@ test('parseServerConfig validates defaults, --port CLI override, and fails fast 
   });
   assert.equal(betaProd.betaInviteRequired, true);
   assert.equal(betaProd.betaSessionSecret, 'secret-at-least-16-chars-long');
+  assert.equal(betaProd.maxDailyGenerations, 50);
+  assert.equal(betaProd.dailyQuotaStoreMode, 'firestore');
+
+  const devQuotaDefaults = parseServerConfig({ NODE_ENV: 'development' });
+  assert.equal(devQuotaDefaults.maxDailyGenerations, 50);
+  assert.equal(devQuotaDefaults.dailyQuotaStoreMode, 'memory');
+
+  const disabledDailyCap = parseServerConfig({
+    MAX_DAILY_GENERATIONS: '0',
+    DAILY_QUOTA_STORE: 'firestore',
+  });
+  assert.equal(disabledDailyCap.maxDailyGenerations, 0);
+  assert.equal(disabledDailyCap.dailyQuotaStoreMode, 'firestore');
+
+  const customDailyCap = parseServerConfig({ MAX_DAILY_GENERATIONS: '25' });
+  assert.equal(customDailyCap.maxDailyGenerations, 25);
+
+  assert.throws(
+    () => parseServerConfig({ MAX_DAILY_GENERATIONS: '-1' }),
+    /Invalid server environment configuration/
+  );
+
+  assert.throws(
+    () => parseServerConfig({ MAX_DAILY_GENERATIONS: '25.5' }),
+    /Invalid server environment configuration/
+  );
 });
 
 test('FirebaseAdminTokenVerifier enforces email_verified and custom claim / allowlist', async () => {

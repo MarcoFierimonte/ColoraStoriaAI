@@ -125,3 +125,27 @@ variable "beta_session_secret" {
   default     = ""
   sensitive   = true
 }
+
+variable "max_daily_generations" {
+  description = "Global daily AI generation cap (Europe/Rome day). Set 0 to disable."
+  type        = number
+  default     = 50
+}
+
+variable "alert_email" {
+  description = "Optional email address receiving Cloud Monitoring 5xx alerts and Billing Budget notifications."
+  type        = string
+  default     = ""
+}
+
+variable "billing_account_id" {
+  description = "Optional GCP Billing Account ID (e.g. XXXXXX-XXXXXX-XXXXXX) for managing monthly budget alerts."
+  type        = string
+  default     = ""
+}
+
+variable "monthly_budget_eur" {
+  description = "Monthly GCP billing budget threshold in EUR (set 0 to disable budget resource)."
+  type        = number
+  default     = 20
+}

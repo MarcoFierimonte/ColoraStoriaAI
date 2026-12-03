@@ -102,6 +102,11 @@ resource "google_cloud_run_v2_service" "app" {
         value = var.beta_invite_required ? "true" : "false"
       }
 
+      env {
+        name  = "MAX_DAILY_GENERATIONS"
+        value = tostring(var.max_daily_generations)
+      }
+
       # Secrets mounted securely from Secret Manager
       env {
         name = "GEMINI_API_KEY"

@@ -8,6 +8,7 @@ export type SupportedProviderId = ProviderId;
 
 export type EmailProviderId = 'none' | 'resend' | 'brevo';
 export type PromptEvalStoreMode = 'firestore' | 'memory';
+export type DailyQuotaStoreMode = 'firestore' | 'memory';
 
 export interface ServerConfig {
   port: number;
@@ -24,6 +25,8 @@ export interface ServerConfig {
   botProtectionRequired: boolean;
   betaInviteRequired: boolean;
   betaSessionSecret: string;
+  maxDailyGenerations: number;
+  dailyQuotaStoreMode: DailyQuotaStoreMode;
   emailProvider: EmailProviderId;
   resendApiKey: string;
   brevoApiKey: string;
@@ -67,6 +70,18 @@ const rawEnvSchema = z.object({
     .optional()
     .default('false'),
   BETA_SESSION_SECRET: z.string().optional().default(''),
+  MAX_DAILY_GENERATIONS: z.preprocess(
+    (val) => (val === undefined || String(val).trim() === '' ? '50' : val),
+    z.coerce
+      .number({ error: 'MAX_DAILY_GENERATIONS deve essere un numero intero valido.' })
+      .int()
+      .min(0)
+      .max(100000)
+  ),
+  DAILY_QUOTA_STORE: z
+    .enum(['firestore', 'memory', ''])
+    .optional()
+    .default(''),
   EMAIL_PROVIDER: z
     .enum(['none', 'resend', 'brevo', ''])
     .optional()
@@ -180,6 +195,14 @@ export function parseServerConfig(
           : 'none';
   const promptEvalStoreMode: PromptEvalStoreMode =
     data.PROMPT_EVAL_STORE === 'memory' ? 'memory' : 'firestore';
+  const dailyQuotaStoreMode: DailyQuotaStoreMode =
+    data.DAILY_QUOTA_STORE === 'firestore'
+      ? 'firestore'
+      : data.DAILY_QUOTA_STORE === 'memory'
+        ? 'memory'
+        : isDevelopment
+          ? 'memory'
+          : 'firestore';
 
   return {
     port: data.PORT,
@@ -196,6 +219,8 @@ export function parseServerConfig(
     botProtectionRequired,
     betaInviteRequired,
     betaSessionSecret,
+    maxDailyGenerations: data.MAX_DAILY_GENERATIONS,
+    dailyQuotaStoreMode,
     emailProvider,
     resendApiKey,
     brevoApiKey,

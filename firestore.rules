@@ -108,6 +108,11 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Global daily AI generation quota counters are strictly managed server-side via firebase-admin
+    match /daily_generation_quotas/{dateKey} {
+      allow read, write: if false;
+    }
+
     // Admin prompt evaluation runs & per-item outputs/notes are strictly managed server-side via firebase-admin
     match /prompt_eval_runs/{runId} {
       allow read, write: if false;

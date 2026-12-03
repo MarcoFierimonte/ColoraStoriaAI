@@ -49,6 +49,12 @@ import {
   type BotProtectionVerifier,
 } from '../modules/bot-protection/index.ts';
 import {
+  DailyQuotaError,
+  dailyQuotaService,
+  type DailyQuotaReservation,
+  type DailyQuotaService,
+} from '../modules/daily-quota/index.ts';
+import {
   ImageValidationError,
   serverMediaValidator,
   type ServerMediaValidator,
@@ -135,6 +141,7 @@ export interface ColoringRouterDeps {
   mediaValidator: ServerMediaValidator;
   printPdf?: PrintPdfGenerator;
   betaAccess?: BetaAccessService;
+  dailyQuota?: DailyQuotaService;
   telemetryService?: AdminGenerationTelemetryService;
 }
 
@@ -151,11 +158,13 @@ export function createColoringRouter(
     mediaValidator: serverMediaValidator,
     printPdf: printPdfGenerator,
     betaAccess: betaAccessService,
+    dailyQuota: dailyQuotaService,
     telemetryService: generationTelemetryService,
   }
 ): Router {
   const router = Router();
   const betaAccess = deps.betaAccess ?? betaAccessService;
+  const dailyQuota = deps.dailyQuota;
   const telemetryService = deps.telemetryService;
 
   router.get('/health', (_req: Request, res: Response) => {
@@ -397,6 +406,9 @@ export function createColoringRouter(
         const adminCtx = await deps.auth.verifyOptionalRequest(req);
         req.adminCtx = adminCtx;
         await betaAccess.assertCanGenerate(req, adminCtx.isAdmin);
+        if (dailyQuota) {
+          await dailyQuota.assertCanGenerate();
+        }
         await deps.botProtection.verifyRequest({
           headers: req.headers,
           clientIp: req.ip,
@@ -406,6 +418,10 @@ export function createColoringRouter(
       } catch (err) {
         const isAdminUser = req.adminCtx?.isAdmin === true;
         if (err instanceof BetaAccessError) {
+          res.status(err.statusCode).json({ error: err.message });
+          return;
+        }
+        if (err instanceof DailyQuotaError) {
           res.status(err.statusCode).json({ error: err.message });
           return;
         }
@@ -464,6 +480,7 @@ export function createColoringRouter(
       const isAdminUser = adminCtx.isAdmin;
       let requestedProviderName: string | undefined;
       let reservation: InviteReservation | null = null;
+      let dailyReservation: DailyQuotaReservation | null = null;
 
       try {
         const file = req.file;
@@ -582,6 +599,9 @@ export function createColoringRouter(
             : undefined;
 
         const provider = deps.providers.getProvider(requestedProvider);
+        dailyReservation = dailyQuota
+          ? await dailyQuota.reserveGeneration()
+          : null;
         reservation = await betaAccess.reserveGeneration(req, adminCtx.isAdmin);
 
         const result = await provider.generateColoringPage({
@@ -649,8 +669,17 @@ export function createColoringRouter(
         await betaAccess.refundGeneration(reservation).catch((refundErr) => {
           console.error('[BETA_ACCESS] Failed to refund generation quota:', refundErr);
         });
+        if (dailyQuota) {
+          await dailyQuota.refundGeneration(dailyReservation).catch((refundErr) => {
+            console.error('[DAILY_QUOTA] Failed to refund daily quota:', refundErr);
+          });
+        }
 
         if (error instanceof BetaAccessError) {
+          res.status(error.statusCode).json({ error: error.message });
+          return;
+        }
+        if (error instanceof DailyQuotaError) {
           res.status(error.statusCode).json({ error: error.message });
           return;
         }

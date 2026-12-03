@@ -24,6 +24,9 @@ Questo modulo Terraform (`infra/`) permette di **ricreare da zero e in modo auto
    - Domini autorizzati configurati automaticamente (`localhost`, domini Firebase, Cloud Run e dominio personalizzato).
 6. **IAM & Sicurezza Minima**:
    - Service Account dedicato per il runtime Cloud Run con soli permessi di lettura segreti, accesso datastore (`roles/datastore.user`) e scrittura log.
+7. **Tetto Giornaliero, Alerting & Budget (`monitoring.tf`)**:
+   - Variabile runtime `MAX_DAILY_GENERATIONS` (default `50`/giorno `Europe/Rome`) su Cloud Run appoggiata su Firestore (`daily_generation_quotas`).
+   - Notification channel email + policy Cloud Monitoring su risposte HTTP `5xx` di Cloud Run e Budget mensile configurabile (`monthly_budget_eur`, default `20` EUR) su `billingbudgets.googleapis.com`.
 
 ---
 

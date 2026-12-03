@@ -200,6 +200,28 @@
         "createdByEmail"
       ]
     },
+    "DailyGenerationQuota": {
+      "title": "DailyGenerationQuota",
+      "description": "Server-managed daily global AI generation cap counter keyed by Europe/Rome date (YYYY-MM-DD)",
+      "type": "object",
+      "properties": {
+        "dateKey": {
+          "type": "string",
+          "description": "Europe/Rome date key (YYYY-MM-DD)",
+          "minLength": 10,
+          "maxLength": 10
+        },
+        "usedGenerations": {
+          "type": "integer",
+          "description": "Atomic count of generations consumed on this date"
+        },
+        "updatedAtMs": {
+          "type": "integer",
+          "description": "Last update epoch milliseconds"
+        }
+      },
+      "required": ["dateKey", "usedGenerations", "updatedAtMs"]
+    },
     "PromptEvalRun": {
       "title": "PromptEvalRun",
       "description": "Server-managed admin prompt evaluation run supporting standard and batch APIs, email delivery status, and run-level notes/ratings",
@@ -450,6 +472,12 @@
         "$ref": "#/entities/BetaInvite"
       },
       "description": "Server-only invite codes and generation quotas managed by backend Cloud Run service account"
+    },
+    "/daily_generation_quotas/{dateKey}": {
+      "schema": {
+        "$ref": "#/entities/DailyGenerationQuota"
+      },
+      "description": "Server-only daily global AI generation counters managed by backend Cloud Run service account"
     },
     "/prompt_eval_runs/{runId}": {
       "schema": {
