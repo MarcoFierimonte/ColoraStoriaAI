@@ -56,6 +56,8 @@ max_daily_generations = 50
 # Email per ricevere alert HTTP 5xx Cloud Run e avvisi di budget mensile (opzionale)
 alert_email = ""
 
-# ID Account di fatturazione GCP (es. "XXXXXX-XXXXXX-XXXXXX") e soglia mensile in EUR
-billing_account_id = ""
-monthly_budget_eur = 20
+# ID Account di fatturazione GCP (es. "XXXXXX-XXXXXX-XXXXXX"), soglia avvisi mensili su tutti i servizi
+# e Spend Cap bloccante per Gemini API in EUR (0 = disabilitato)
+billing_account_id   = ""
+monthly_budget_eur   = 20
+gemini_spend_cap_eur = 20

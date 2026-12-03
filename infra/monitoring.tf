@@ -113,3 +113,55 @@ resource "google_billing_budget" "monthly_budget" {
     }
   }
 }
+
+# Hard blocking Spend Cap on Gemini API (generativelanguage.googleapis.com / services/AEFD-7695-64FA).
+# Managed via Billing Budgets v1 REST API until hashicorp/google adds native spendCap support.
+resource "terraform_data" "gemini_spend_cap" {
+  count = var.billing_account_id != "" && var.gemini_spend_cap_eur > 0 ? 1 : 0
+
+  depends_on = [
+    google_project_service.apis["billingbudgets.googleapis.com"],
+    google_project_service.apis["generativelanguage.googleapis.com"],
+  ]
+
+  triggers_replace = [
+    var.billing_account_id,
+    var.project_id,
+    data.google_project.current.number,
+    tostring(var.gemini_spend_cap_eur),
+  ]
+
+  input = {
+    billing_account_id = var.billing_account_id
+    project_id         = var.project_id
+    project_number     = data.google_project.current.number
+    service_id         = "AEFD-7695-64FA"
+    currency_code      = "EUR"
+    amount_units       = tostring(var.gemini_spend_cap_eur)
+    display_name       = "ColoraStoriaAI Gemini Spend Cap (${var.gemini_spend_cap_eur} EUR)"
+  }
+
+  provisioner "local-exec" {
+    command = "node ${path.module}/scripts/sync-spend-cap.mjs upsert"
+    environment = {
+      BILLING_ACCOUNT_ID = self.input.billing_account_id
+      PROJECT_ID         = self.input.project_id
+      PROJECT_NUMBER     = self.input.project_number
+      SERVICE_ID         = self.input.service_id
+      CURRENCY_CODE      = self.input.currency_code
+      AMOUNT_UNITS       = self.input.amount_units
+      DISPLAY_NAME       = self.input.display_name
+    }
+  }
+
+  provisioner "local-exec" {
+    when    = destroy
+    command = "node ${path.module}/scripts/sync-spend-cap.mjs delete"
+    environment = {
+      BILLING_ACCOUNT_ID = self.input.billing_account_id
+      PROJECT_ID         = self.input.project_id
+      PROJECT_NUMBER     = self.input.project_number
+      SERVICE_ID         = self.input.service_id
+    }
+  }
+}

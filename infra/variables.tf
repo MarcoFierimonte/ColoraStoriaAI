@@ -149,3 +149,9 @@ variable "monthly_budget_eur" {
   type        = number
   default     = 20
 }
+
+variable "gemini_spend_cap_eur" {
+  description = "Monthly hard Spend Cap in EUR for Gemini API (generativelanguage.googleapis.com / services/AEFD-7695-64FA). Set 0 to disable."
+  type        = number
+  default     = 20
+}
