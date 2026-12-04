@@ -46,10 +46,12 @@ import {
   type ProviderId,
 } from '../../modules/coloring-api';
 import { saveGenerationLog } from '../../modules/database';
+import type { FeedbackGenerationContext } from '../../modules/feedback';
 import {
   validateSinglePhotoFile,
   type ValidatedPhoto,
 } from '../../modules/media-validation';
+import { FeedbackForm } from '../FeedbackForm';
 import { TURNSTILE_SITE_KEY, TurnstileWidget } from '../TurnstileWidget';
 import {
   UiBadge,
@@ -248,8 +250,9 @@ export function CreatorSection({
   onInviteQuotaUpdate,
   onTelemetryGenerated,
 }: CreatorSectionProps) {
-  const { creator } = SITE_TEMPLATE;
+  const { creator, feedback } = SITE_TEMPLATE;
   const headingId = useId();
+  const feedbackHeadingId = useId();
   const {
     user,
     isAdmin,
@@ -275,6 +278,9 @@ export function CreatorSection({
   const [isValidatingPhoto, setIsValidatingPhoto] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [result, setResult] = useState<ColoringGenerationResponse | null>(null);
+  const [resultContext, setResultContext] =
+    useState<FeedbackGenerationContext | null>(null);
+  const [feedbackGenerationKey, setFeedbackGenerationKey] = useState(0);
 
   const [pdfLayout, setPdfLayout] = useState<PrintPdfLayout>('1-up');
   const [isExportingPdf, setIsExportingPdf] = useState(false);
@@ -392,6 +398,7 @@ export function CreatorSection({
     setIsValidatingPhoto(false);
     setIsGenerating(false);
     setResult(null);
+    setResultContext(null);
     setPdfLayout('1-up');
     setIsExportingPdf(false);
     setIsSharingPdf(false);
@@ -426,6 +433,7 @@ export function CreatorSection({
         pendingPdfRef.current = null;
         setPhoto(accepted);
         setResult(null);
+        setResultContext(null);
       }
     } catch (err) {
       const message =
@@ -491,6 +499,12 @@ export function CreatorSection({
       if (runCounterRef.current !== currentRun) return;
 
       setResult(generated);
+      setResultContext(
+        mode === 'creativa'
+          ? { mode: 'creativa', themeId, ageGroup }
+          : { mode: 'fedele' }
+      );
+      setFeedbackGenerationKey((prev) => prev + 1);
       onTelemetryGenerated?.(generated.adminTelemetry ?? null);
       if (generated.inviteQuota) {
         onInviteQuotaUpdate?.(generated.inviteQuota);
@@ -991,8 +1005,9 @@ export function CreatorSection({
               </label>
             </div>
           ) : (
-            /* Inline 2-column desktop / stacked mobile studio */
-            <UiCard className="!p-4 sm:!p-6">
+            /* Inline 2-column desktop / stacked mobile studio + post-generation feedback */
+            <div className="space-y-4">
+              <UiCard className="!p-4 sm:!p-6">
               <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(250px,330px)_1fr] md:gap-7 md:items-start">
                 {/* Left column: A4 Preview + Native progress bar during generation */}
                 <div className="space-y-2.5">
@@ -1193,6 +1208,7 @@ export function CreatorSection({
                           variant="secondary"
                           onClick={() => {
                             setResult(null);
+                            setResultContext(null);
                             setPdfError(null);
                             setPdfNotice(null);
                             setStatusBanner(null);
@@ -1485,6 +1501,31 @@ export function CreatorSection({
                 )}
               </div>
             </UiCard>
+
+            {result ? (
+              <UiCard className="!p-4 sm:!p-6 space-y-4">
+                <div className="space-y-1">
+                  <UiBadge tone="yellow">{feedback.postGenBadge}</UiBadge>
+                  <h3
+                    id={feedbackHeadingId}
+                    className="text-lg sm:text-xl font-bold leading-tight text-[var(--cs-ink)]"
+                  >
+                    {feedback.postGenTitle}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[var(--cs-ink-muted)]">
+                    {feedback.postGenSubtitle}
+                  </p>
+                </div>
+
+                <FeedbackForm
+                  key={feedbackGenerationKey}
+                  variant="post_generation"
+                  generationContext={resultContext}
+                  headingId={feedbackHeadingId}
+                />
+              </UiCard>
+            ) : null}
+          </div>
           )}
         </div>
       </div>

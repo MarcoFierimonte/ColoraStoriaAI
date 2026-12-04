@@ -4,6 +4,7 @@ export {
   type ExamplesCarouselProps,
 } from './ExamplesCarousel';
 export { ExampleTrio, type ExampleTilePreview, type ExampleTrioProps } from './ExampleTrio';
+export { FeedbackCtaSection } from './FeedbackCtaSection';
 export { FreeBooksSection } from './FreeBooksSection';
 export { HeroSection, type HeroSectionProps } from './HeroSection';
 export { HowItWorksSection } from './HowItWorksSection';

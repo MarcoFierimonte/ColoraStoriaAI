@@ -397,6 +397,24 @@ test('firestore.rules explicitly keeps beta_invites, prompt_eval_runs, and promp
     ['allow read, write: if false;'],
     'landing_examples/{exampleId}/assets must deny all client read/write access'
   );
+
+  const userFeedbackBody = extractMatchBlockBody(
+    rules,
+    /match\s+\/user_feedback\/\{[^}]+\}\s*\{/
+  );
+  assert.deepEqual(
+    extractDirectAllowStatements(userFeedbackBody),
+    ['allow read, write: if false;'],
+    'user_feedback must deny all client read/write access'
+  );
+  assert.ok(
+    blueprint.entities?.UserFeedback,
+    'firebase-blueprint.json must define UserFeedback entity'
+  );
+  assert.ok(
+    blueprint.firestore?.['/user_feedback/{feedbackId}'],
+    'firebase-blueprint.json must define /user_feedback/{feedbackId} collection'
+  );
 });
 
 test('modernized assets and ES2023 TypeScript baseline stay intact', () => {
@@ -587,12 +605,22 @@ test('inline landing sections follow ordered flow without BottomCta, CategoriesS
   const howPos = appSrc.indexOf('<HowItWorksSection');
   const creatorPos = appSrc.indexOf('<CreatorSection');
   const booksPos = appSrc.indexOf('<FreeBooksSection');
+  const feedbackPos = appSrc.indexOf('<FeedbackCtaSection');
   assert.ok(
     heroPos !== -1 &&
       howPos > heroPos &&
       creatorPos > howPos &&
-      booksPos > creatorPos,
-    'web-app/src/App.tsx must render HeroSection -> HowItWorksSection -> CreatorSection -> FreeBooksSection in order'
+      booksPos > creatorPos &&
+      feedbackPos > booksPos,
+    'web-app/src/App.tsx must render HeroSection -> HowItWorksSection -> CreatorSection -> FreeBooksSection -> FeedbackCtaSection in order'
+  );
+  const creatorSrcForFeedback = fs.readFileSync(
+    path.join(ROOT_DIR, 'web-app', 'src', 'components', 'sections', 'CreatorSection.tsx'),
+    'utf8'
+  );
+  assert.ok(
+    creatorSrcForFeedback.includes('<FeedbackForm'),
+    'CreatorSection.tsx must include the inline post-generation FeedbackForm'
   );
   for (const forbidden of [
     'CreatorDialog',

@@ -6,6 +6,7 @@ import {
   Home,
   LogOut,
   Menu,
+  MessageSquareText,
   Smartphone,
   Ticket,
   X,
@@ -258,6 +259,19 @@ export function SiteFooter({
                   >
                     <Ticket className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>Gestione Inviti Beta</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      closeAndRun(() => onNavigateAdmin?.('feedback'))
+                    }
+                    className="w-full flex items-center gap-2.5 rounded-[8px] border-2 border-transparent px-2.5 py-2 text-left text-sm font-bold hover:border-[var(--cs-border)] hover:bg-[var(--cs-bg)] cursor-pointer"
+                  >
+                    <MessageSquareText
+                      className="h-4 w-4 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>Feedback Utenti</span>
                   </button>
                   <button
                     type="button"

@@ -25,7 +25,7 @@ export const LEGAL_ROUTES: Record<
       'Le fotografie caricate durante la beta privata vengono elaborate esclusivamente nella memoria RAM del server: i metadati EXIF e GPS vengono rimossi e l’immagine viene ridimensionata in memoria, poi trasmessa in memoria alla Google Gemini API al solo scopo di generare la pagina da colorare richiesta e infine scartata immediatamente senza alcun salvataggio o archiviazione su disco o database.',
       'Per mantenere attiva la sessione di accesso su invito utilizziamo esclusivamente il cookie tecnico HttpOnly cs_invite (con attributo SameSite=Lax e Secure in produzione), strettamente necessario alla verifica del codice invito. Non utilizziamo cookie di profilazione, tracciamento o pubblicità.',
       'I font tipografici sono ospitati direttamente sul nostro server: nessuna richiesta verso Google Fonts o reti pubblicitarie di terze parti viene effettuata durante la navigazione. Quando attivo, il controllo anti-bot Cloudflare Turnstile protegge il servizio da richieste automatizzate.',
-      'Su Cloud Firestore vengono conservati esclusivamente i metadati tecnici degli inviti beta (codice, etichetta e conteggio delle generazioni), i contatori aggregati del limite giornaliero e la telemetria tecnica amministrativa, senza alcuna immagine degli utenti.',
+      'Su Cloud Firestore vengono conservati esclusivamente i metadati tecnici degli inviti beta (codice, etichetta e conteggio delle generazioni), i contatori aggregati del limite giornaliero, i feedback volontari e completamente anonimi inviati dagli utenti (privi di identificativi personali o immagini) e la telemetria tecnica amministrativa, senza alcuna immagine degli utenti.',
     ],
   },
   condizioni: {

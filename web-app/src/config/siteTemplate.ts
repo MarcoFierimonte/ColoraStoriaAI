@@ -316,6 +316,19 @@ export const SITE_TEMPLATE = {
     inviteRequestEmailCta: 'Richiedi un invito',
     inviteRequestMailSubject: 'Richiesta invito Beta ColoraStoria',
   },
+  feedback: {
+    postGenBadge: 'Feedback anonimo',
+    postGenTitle: 'Com’è venuto il disegno?',
+    postGenSubtitle:
+      'Aiutaci a migliorare: dacci un voto veloce o lascia un suggerimento.',
+    landingId: 'feedback',
+    landingBadge: 'La tua opinione conta',
+    landingTitle: 'Hai un suggerimento per ColoraStoria?',
+    landingSubtitle:
+      'Raccontaci cosa ti piace, cosa manca o cosa possiamo migliorare. Il feedback è completamente anonimo.',
+    landingButtonCta: 'Lascia un feedback',
+    modalTitle: 'Invia un feedback',
+  },
 } as const;
 
 export const BUNDLED_EXAMPLE_SLOTS_BY_ID: Readonly<

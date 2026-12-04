@@ -14,6 +14,10 @@ import {
 } from './src/modules/prompt-eval/index.ts';
 import { createColoringRouter } from './src/routes/coloringRoutes.ts';
 import {
+  createAdminFeedbackRouter,
+  createPublicFeedbackRouter,
+} from './src/routes/feedbackRoutes.ts';
+import {
   createAdminFreeBooksRouter,
   createPublicFreeBooksRouter,
 } from './src/routes/freeBooksRoutes.ts';
@@ -109,7 +113,9 @@ export async function startServer() {
   app.use(express.json({ limit: '12mb' }));
   app.use('/api/admin/prompt-eval', createColoraStoriaPromptEvalRouter());
   app.use('/api/admin/free-books', createAdminFreeBooksRouter());
+  app.use('/api/admin/feedback', createAdminFeedbackRouter());
   app.use('/api/free-books', createPublicFreeBooksRouter());
+  app.use('/api/feedback', createPublicFeedbackRouter());
   app.use('/api', createColoringRouter());
   app.use('/api', (_req: Request, res: Response) => {
     res.status(404).json({ error: 'Endpoint non trovato.' });

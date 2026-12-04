@@ -452,6 +452,28 @@
         "updatedAtMs": { "type": "integer" }
       },
       "required": ["slot", "assetDataUrl", "updatedAtMs"]
+    },
+    "UserFeedback": {
+      "title": "UserFeedback",
+      "description": "Strictly anonymous user feedback collected after generation or from the landing page",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "source": { "type": "string", "enum": ["post_generation", "landing_generic"] },
+        "photoRating": { "type": ["integer", "null"] },
+        "photoComment": { "type": ["string", "null"], "maxLength": 1000 },
+        "generalFeedback": { "type": ["string", "null"], "maxLength": 1500 },
+        "generationContext": {
+          "type": ["object", "null"],
+          "properties": {
+            "mode": { "type": "string", "enum": ["fedele", "creativa"] },
+            "themeId": { "type": "string" },
+            "ageGroup": { "type": "string" }
+          }
+        },
+        "createdAtMs": { "type": "integer" }
+      },
+      "required": ["id", "source", "createdAtMs"]
     }
   },
   "firestore": {
@@ -535,6 +557,12 @@
         "$ref": "#/entities/LandingExampleAsset"
       },
       "description": "Server-only WebP photo and drawing assets for landing page examples"
+    },
+    "/user_feedback/{feedbackId}": {
+      "schema": {
+        "$ref": "#/entities/UserFeedback"
+      },
+      "description": "Server-only strictly anonymous user feedback entries analyzed in Admin console"
     }
   }
 }

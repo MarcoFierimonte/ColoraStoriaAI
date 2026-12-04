@@ -109,3 +109,18 @@ export function isLandingExampleCategory(
 ): value is LandingExampleCategory {
   return (LANDING_EXAMPLE_CATEGORIES as readonly string[]).includes(value);
 }
+
+export const FEEDBACK_MIN_RATING = 1;
+export const FEEDBACK_MAX_RATING = 5;
+export const FEEDBACK_COMMENT_MAX_LENGTH = 1000;
+export const FEEDBACK_GENERAL_MAX_LENGTH = 1500;
+export const FEEDBACK_ADMIN_DEFAULT_LIMIT = 200;
+export const FEEDBACK_ADMIN_MAX_LIMIT = 500;
+
+export const FEEDBACK_SOURCES = ['post_generation', 'landing_generic'] as const;
+
+export type FeedbackSource = (typeof FEEDBACK_SOURCES)[number];
+
+export function isFeedbackSource(value: string): value is FeedbackSource {
+  return (FEEDBACK_SOURCES as readonly string[]).includes(value);
+}

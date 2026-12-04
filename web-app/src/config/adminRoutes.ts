@@ -1,4 +1,9 @@
-export type AdminServiceTab = 'prompt-lab' | 'free-books' | 'invites' | 'telemetry';
+export type AdminServiceTab =
+  | 'prompt-lab'
+  | 'free-books'
+  | 'invites'
+  | 'feedback'
+  | 'telemetry';
 
 export const ADMIN_BASE_PATH = '/admin';
 
@@ -30,6 +35,13 @@ export const ADMIN_TABS: Array<{
       'Crea codici personali, gestisci quote di generazioni, scadenze e link rapidi.',
   },
   {
+    id: 'feedback',
+    label: 'Feedback Utenti (Anonimi)',
+    shortLabel: 'Feedback',
+    description:
+      'Analizza le valutazioni 1–5 sui disegni generati, i commenti e i feedback generici anonimi.',
+  },
+  {
     id: 'telemetry',
     label: 'Telemetria & Costi',
     shortLabel: 'Telemetria',
@@ -49,6 +61,7 @@ export function parseAdminTabFromSearch(search: string): AdminServiceTab {
   if (
     raw === 'free-books' ||
     raw === 'invites' ||
+    raw === 'feedback' ||
     raw === 'telemetry' ||
     raw === 'prompt-lab'
   ) {

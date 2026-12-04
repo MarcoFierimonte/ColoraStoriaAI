@@ -152,5 +152,10 @@ service cloud.firestore {
         allow read, write: if false;
       }
     }
+
+    // Anonymous user feedback entries are strictly managed server-side via firebase-admin
+    match /user_feedback/{feedbackId} {
+      allow read, write: if false;
+    }
   }
 }

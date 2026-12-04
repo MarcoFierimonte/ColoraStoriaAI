@@ -68,3 +68,16 @@ export {
   type UpdateFreeBookRequest,
   type UpdateLandingExampleRequest,
 } from './freeBooks.ts';
+
+export {
+  FEEDBACK_SOURCES,
+  isFeedbackSource,
+  type AdminFeedbackListResponse,
+  type FeedbackAnalyticsSummary,
+  type FeedbackGenerationContext,
+  type FeedbackRatingDistribution,
+  type FeedbackSource,
+  type SubmitFeedbackRequest,
+  type SubmitFeedbackResponse,
+  type UserFeedbackRecord,
+} from './feedback.ts';

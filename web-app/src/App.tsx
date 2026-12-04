@@ -21,6 +21,7 @@ import {
 } from './config/siteTemplate';
 import {
   CreatorSection,
+  FeedbackCtaSection,
   FreeBooksSection,
   HeroSection,
   HowItWorksSection,
@@ -484,6 +485,7 @@ export default function App() {
               onTelemetryGenerated={setLatestTelemetry}
             />
             <FreeBooksSection />
+            <FeedbackCtaSection />
           </div>
         )}
       </main>

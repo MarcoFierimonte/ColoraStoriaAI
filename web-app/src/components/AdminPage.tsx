@@ -6,6 +6,7 @@ import {
   FlaskConical,
   LogIn,
   LogOut,
+  MessageSquareText,
   ShieldCheck,
   Ticket,
 } from 'lucide-react';
@@ -26,6 +27,7 @@ import {
   PromptEvalWorkbench,
   type PromptEvalQuickSampleOption,
 } from '../modules/prompt-eval';
+import { AdminFeedbackPanel } from './AdminFeedbackPanel';
 import { AdminFreeBooksPanel } from './AdminFreeBooksPanel';
 import { AdminInvitesPanel } from './AdminInvitesPanel';
 import { AdminTelemetryPanel } from './AdminTelemetryPanel';
@@ -271,7 +273,9 @@ export function AdminPage({
                   ? BookOpen
                   : tab.id === 'invites'
                     ? Ticket
-                    : BarChart3;
+                    : tab.id === 'feedback'
+                      ? MessageSquareText
+                      : BarChart3;
             return (
               <button
                 key={tab.id}
@@ -313,6 +317,8 @@ export function AdminPage({
             <AdminFreeBooksPanel />
           ) : activeTab === 'invites' ? (
             <AdminInvitesPanel />
+          ) : activeTab === 'feedback' ? (
+            <AdminFeedbackPanel />
           ) : (
             <AdminTelemetryPanel latestTelemetry={latestTelemetry} />
           )}

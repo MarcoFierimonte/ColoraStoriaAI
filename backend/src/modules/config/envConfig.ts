@@ -9,6 +9,7 @@ export type SupportedProviderId = ProviderId;
 export type EmailProviderId = 'none' | 'resend' | 'brevo';
 export type PromptEvalStoreMode = 'firestore' | 'memory';
 export type DailyQuotaStoreMode = 'firestore' | 'memory';
+export type FeedbackStoreMode = 'firestore' | 'memory';
 
 export interface ServerConfig {
   port: number;
@@ -27,6 +28,7 @@ export interface ServerConfig {
   betaSessionSecret: string;
   maxDailyGenerations: number;
   dailyQuotaStoreMode: DailyQuotaStoreMode;
+  feedbackStoreMode: FeedbackStoreMode;
   emailProvider: EmailProviderId;
   resendApiKey: string;
   brevoApiKey: string;
@@ -79,6 +81,10 @@ const rawEnvSchema = z.object({
       .max(100000)
   ),
   DAILY_QUOTA_STORE: z
+    .enum(['firestore', 'memory', ''])
+    .optional()
+    .default(''),
+  FEEDBACK_STORE: z
     .enum(['firestore', 'memory', ''])
     .optional()
     .default(''),
@@ -203,6 +209,14 @@ export function parseServerConfig(
         : isDevelopment
           ? 'memory'
           : 'firestore';
+  const feedbackStoreMode: FeedbackStoreMode =
+    data.FEEDBACK_STORE === 'firestore'
+      ? 'firestore'
+      : data.FEEDBACK_STORE === 'memory'
+        ? 'memory'
+        : isDevelopment
+          ? 'memory'
+          : 'firestore';
 
   return {
     port: data.PORT,
@@ -221,6 +235,7 @@ export function parseServerConfig(
     betaSessionSecret,
     maxDailyGenerations: data.MAX_DAILY_GENERATIONS,
     dailyQuotaStoreMode,
+    feedbackStoreMode,
     emailProvider,
     resendApiKey,
     brevoApiKey,
