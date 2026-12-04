@@ -1170,58 +1170,75 @@ export function CreatorSection({
                       </UiCard>
                     ) : null}
 
-                    <div className="space-y-2.5 pt-1">
-                      <div className="flex items-stretch gap-2">
-                        <UiButton
-                          variant="mint"
-                          disabled={isExportingPdf || isSharingPdf}
-                          onClick={() => void handleDownloadPdf()}
-                          className="flex-1"
-                        >
-                          {isExportingPdf
-                            ? creator.exportingPdfCta
-                            : creator.downloadPdfCta}
-                        </UiButton>
-                        {supportsWebShare ? (
+                    <div className="space-y-2 pt-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <div className="inline-flex items-center gap-2">
                           <UiButton
-                            variant="secondary"
-                            size="compact"
+                            variant="mint"
+                            size="sm"
                             disabled={isExportingPdf || isSharingPdf}
-                            onClick={() => void handleSharePdf()}
-                            aria-label="Condividi PDF"
-                            title="Condividi PDF"
-                            className="shrink-0"
+                            onClick={() => void handleDownloadPdf()}
                           >
-                            <Share2 className="h-4 w-4" aria-hidden="true" />
+                            <FileDown
+                              className="h-4 w-4 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span>
+                              {isExportingPdf
+                                ? creator.exportingPdfCta
+                                : creator.downloadPdfCta}
+                            </span>
                           </UiButton>
-                        ) : null}
-                      </div>
+                          {supportsWebShare ? (
+                            <UiButton
+                              variant="secondary"
+                              size="sm"
+                              disabled={isExportingPdf || isSharingPdf}
+                              onClick={() => void handleSharePdf()}
+                              aria-label="Condividi PDF"
+                              title="Condividi PDF"
+                              className="shrink-0 px-2.5"
+                            >
+                              <Share2 className="h-4 w-4" aria-hidden="true" />
+                            </UiButton>
+                          ) : null}
+                        </div>
 
-                      <UiButton
-                        variant="secondary"
-                        onClick={() => void handleDownloadPng()}
-                      >
-                        {creator.downloadPngCta}
-                      </UiButton>
-                      {photo ? (
                         <UiButton
                           variant="secondary"
-                          onClick={() => {
-                            setResult(null);
-                            setResultContext(null);
-                            setPdfError(null);
-                            setPdfNotice(null);
-                            setStatusBanner(null);
-                            setErrorBanner(null);
-                            setErrorDetails(null);
-                          }}
+                          size="sm"
+                          onClick={() => void handleDownloadPng()}
                         >
-                          {creator.retrySamePhotoCta}
+                          {creator.downloadPngCta}
                         </UiButton>
-                      ) : null}
-                      <UiButton variant="secondary" onClick={resetCreator}>
-                        {creator.resetCta}
-                      </UiButton>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {photo ? (
+                          <UiButton
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => {
+                              setResult(null);
+                              setResultContext(null);
+                              setPdfError(null);
+                              setPdfNotice(null);
+                              setStatusBanner(null);
+                              setErrorBanner(null);
+                              setErrorDetails(null);
+                            }}
+                          >
+                            {creator.retrySamePhotoCta}
+                          </UiButton>
+                        ) : null}
+                        <UiButton
+                          variant="secondary"
+                          size="sm"
+                          onClick={resetCreator}
+                        >
+                          {creator.resetCta}
+                        </UiButton>
+                      </div>
                     </div>
                   </div>
                 ) : (

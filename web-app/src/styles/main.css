@@ -130,6 +130,29 @@
     padding: 0 16px;
   }
 
+  .cs-btn-sm {
+    width: auto;
+    min-block-size: 38px;
+    min-inline-size: 38px;
+    padding: 6px 12px;
+    gap: 6px;
+    font-size: 0.875rem;
+    border-radius: var(--cs-radius-sm);
+    box-shadow: var(--cs-shadow-sm);
+    touch-action: manipulation;
+  }
+
+  .cs-btn-sm:active:not(:disabled) {
+    translate: 3px 3px;
+  }
+
+  @media (pointer: coarse) {
+    .cs-btn-sm {
+      min-block-size: 44px;
+      min-inline-size: 44px;
+    }
+  }
+
   .cs-card {
     background: var(--cs-surface);
     border: var(--cs-border-width) solid var(--cs-border);

@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, ChangeEvent, ReactNode } from 'react';
 
 export type UiButtonVariant = 'primary' | 'secondary' | 'mint' | 'yellow';
-export type UiButtonSize = 'default' | 'compact';
+export type UiButtonSize = 'default' | 'compact' | 'sm';
 
 const VARIANT_CLASSES: Record<UiButtonVariant, string> = {
   primary: '',
@@ -13,6 +13,7 @@ const VARIANT_CLASSES: Record<UiButtonVariant, string> = {
 const SIZE_CLASSES: Record<UiButtonSize, string> = {
   default: '',
   compact: 'cs-btn-compact',
+  sm: 'cs-btn-sm',
 };
 
 export interface UiButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
