@@ -6,7 +6,7 @@ Currently operating in **Phase 1 (Private Beta)** for instant single-page genera
 
 ## Repository Layout
 - `AGENTS.md` — Engineering guidelines enforcing Interface vs. Implementation module separation and mandatory Wiki/Requirements maintenance.
-- `docs/REQUIREMENTS.md` — Versioned Product Requirements Wiki in Italian (`v1.14.1`: Phase 1 active specs, `prompts/v4`, Admin `/admin` console, free coloring books & landing example curation, Repo & App Datasets, unified Prompt/Batch Lab telemetry, non-functional security/cost rules, Phase 2 roadmap, and changelog).
+- `docs/REQUIREMENTS.md` — Versioned Product Requirements Wiki in Italian (`v1.21.0`: Phase 1 active specs, `prompts/v4`, Admin `/admin` console, free coloring books & landing example curation, Repo & App Datasets, unified Prompt/Batch Lab telemetry, non-functional security/cost rules, Phase 2 roadmap, and changelog).
 - `docs/WIKI.md` — Plain-language Italian technical wiki explaining all tools, libraries, security controls, and architectural choices.
 - `shared/` — Cross-stack TypeScript domain contracts (`shared/types/`) and single-source-of-truth limits/modes/themes/ages (`shared/config/`) shared by `backend/` and `web-app/`.
 - `packages/` — Generic, host-app agnostic reusable packages for multi-input Prompt & Batch API evaluation (`packages/prompt-eval-core/`, `packages/prompt-eval-backend/`, `packages/prompt-eval-frontend/`).
@@ -44,6 +44,8 @@ Copy `.env.example` or set secrets in Secret Manager / hosting environment:
 - `TURNSTILE_SECRET_KEY` / `VITE_TURNSTILE_SITE_KEY` — Optional free Cloudflare Turnstile anti-bot keys
 - `APP_CHECK_ENABLED` — Set `true` if using Firebase App Check instead of Turnstile
 - `BOT_PROTECTION_REQUIRED` — Set `true`/`false` to explicitly require or disable anti-bot verification
+- `MAX_DAILY_GENERATIONS=50` — Global daily AI generation cap (integer `0`–`100000`, `0` disables the quota; day resets on the `Europe/Rome` calendar)
+- `DAILY_QUOTA_STORE=firestore` — Daily quota persistence adapter (`firestore` production default | `memory` local dev default)
 - `EMAIL_PROVIDER` — Optional free-tier transactional email adapter for Admin Prompt & Batch Lab notifications (`resend` 3,000/mo free, `brevo` 300/day free, or `none`)
 - `RESEND_API_KEY` / `BREVO_API_KEY` — Optional API key for the selected `EMAIL_PROVIDER`
 - `EMAIL_FROM` — Optional sender address for Prompt & Batch Lab result emails (e.g., `ColoraStoria Prompt Lab <onboarding@resend.dev>`)
