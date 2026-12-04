@@ -1,6 +1,7 @@
 import {
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type DragEvent,
@@ -22,6 +23,7 @@ import {
   getGenerationLogThemeId,
 } from '../../config/generationPayload';
 import { ORDER_CONFIG } from '../../config/orderConfig';
+import { canSharePdfFiles, sharePdfFile } from '../../config/pdfShare';
 import { SITE_TEMPLATE } from '../../config/siteTemplate';
 import { BOOK_THEMES, type ThemeId } from '../../data/themes';
 import { useAuth } from '../../modules/auth';
@@ -278,6 +280,7 @@ export function CreatorSection({
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isSharingPdf, setIsSharingPdf] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
+  const [pdfNotice, setPdfNotice] = useState<string | null>(null);
 
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [errorDetails, setErrorDetails] = useState<AdminDebugInfo | null>(null);
@@ -297,10 +300,13 @@ export function CreatorSection({
   photoRef.current = photo;
   const runCounterRef = useRef(0);
   const statusTimerRef = useRef<number | null>(null);
+  const pdfNoticeTimerRef = useRef<number | null>(null);
   const cachedPdfRef = useRef<{ key: string; blob: Blob } | null>(null);
+  const pendingPdfRef = useRef<{ key: string; promise: Promise<Blob> } | null>(
+    null
+  );
 
-  const supportsWebShare =
-    typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  const supportsWebShare = useMemo(() => canSharePdfFiles(), []);
 
   useEffect(() => {
     if (!isAdmin) {
@@ -332,6 +338,9 @@ export function CreatorSection({
       if (statusTimerRef.current !== null) {
         window.clearTimeout(statusTimerRef.current);
       }
+      if (pdfNoticeTimerRef.current !== null) {
+        window.clearTimeout(pdfNoticeTimerRef.current);
+      }
     };
   }, []);
 
@@ -345,6 +354,21 @@ export function CreatorSection({
     }, 3500);
   };
 
+  const showPdfNotice = (message: string, durationMs = 4000) => {
+    setPdfNotice(message);
+    if (pdfNoticeTimerRef.current !== null) {
+      window.clearTimeout(pdfNoticeTimerRef.current);
+    }
+    pdfNoticeTimerRef.current = window.setTimeout(() => {
+      setPdfNotice(null);
+    }, durationMs);
+  };
+
+  const getPdfFilename = (layout: PrintPdfLayout) =>
+    creator.showPdfLayoutSelector
+      ? `colorastoria-stampa-${layout}.pdf`
+      : 'colorastoria-stampa-a4.pdf';
+
   const resetCreator = () => {
     runCounterRef.current += 1;
     if (photoRef.current) {
@@ -354,7 +378,12 @@ export function CreatorSection({
       window.clearTimeout(statusTimerRef.current);
       statusTimerRef.current = null;
     }
+    if (pdfNoticeTimerRef.current !== null) {
+      window.clearTimeout(pdfNoticeTimerRef.current);
+      pdfNoticeTimerRef.current = null;
+    }
     cachedPdfRef.current = null;
+    pendingPdfRef.current = null;
     setPhoto(null);
     setIsDragging(false);
     setMode('fedele');
@@ -367,6 +396,7 @@ export function CreatorSection({
     setIsExportingPdf(false);
     setIsSharingPdf(false);
     setPdfError(null);
+    setPdfNotice(null);
     setErrorBanner(null);
     setErrorDetails(null);
     setStatusBanner(null);
@@ -378,6 +408,7 @@ export function CreatorSection({
     setErrorBanner(null);
     setErrorDetails(null);
     setPdfError(null);
+    setPdfNotice(null);
     setStatusBanner(null);
 
     try {
@@ -392,6 +423,7 @@ export function CreatorSection({
           URL.revokeObjectURL(photoRef.current.previewUrl);
         }
         cachedPdfRef.current = null;
+        pendingPdfRef.current = null;
         setPhoto(accepted);
         setResult(null);
       }
@@ -431,10 +463,12 @@ export function CreatorSection({
 
     const currentRun = ++runCounterRef.current;
     cachedPdfRef.current = null;
+    pendingPdfRef.current = null;
     setErrorBanner(null);
     setErrorDetails(null);
     setCopiedError(false);
     setPdfError(null);
+    setPdfNotice(null);
     setStatusBanner(null);
     setIsGenerating(true);
 
@@ -499,31 +533,58 @@ export function CreatorSection({
     }
   };
 
-  const ensurePdfBlob = async (): Promise<Blob> => {
-    if (!result) {
-      throw new Error('Risultato non disponibile.');
+  const ensurePdfBlob = (
+    targetResult: ColoringGenerationResponse | null = result,
+    targetLayout: PrintPdfLayout = pdfLayout
+  ): Promise<Blob> => {
+    if (!targetResult) {
+      return Promise.reject(new Error('Risultato non disponibile.'));
     }
-    const cacheKey = `${result.imageDataUrl}|${pdfLayout}`;
+    const cacheKey = `${targetResult.imageDataUrl}|${targetLayout}`;
     if (cachedPdfRef.current?.key === cacheKey) {
-      return cachedPdfRef.current.blob;
+      return Promise.resolve(cachedPdfRef.current.blob);
     }
-    const freshToken = isAdmin && user ? await refreshIdToken() : idToken;
-    const pdfBlob = await exportPrintPdfApi(
-      {
-        imageDataUrl: result.imageDataUrl,
-        layout: pdfLayout,
-      },
-      freshToken
-    );
-    cachedPdfRef.current = { key: cacheKey, blob: pdfBlob };
-    return pdfBlob;
+    if (pendingPdfRef.current?.key === cacheKey) {
+      return pendingPdfRef.current.promise;
+    }
+
+    const fetchRun = runCounterRef.current;
+    const promise = (async () => {
+      const freshToken =
+        isAdmin && user ? await refreshIdToken(false) : idToken;
+      const pdfBlob = await exportPrintPdfApi(
+        {
+          imageDataUrl: targetResult.imageDataUrl,
+          layout: targetLayout,
+        },
+        freshToken
+      );
+      if (runCounterRef.current === fetchRun) {
+        cachedPdfRef.current = { key: cacheKey, blob: pdfBlob };
+      }
+      return pdfBlob;
+    })().finally(() => {
+      if (pendingPdfRef.current?.key === cacheKey) {
+        pendingPdfRef.current = null;
+      }
+    });
+
+    pendingPdfRef.current = { key: cacheKey, promise };
+    return promise;
   };
+
+  useEffect(() => {
+    if (!result) return;
+    void ensurePdfBlob(result, pdfLayout).catch(() => {
+      // Silent background warm-up; explicit Download/Share clicks will retry and surface errors.
+    });
+  }, [result, pdfLayout, isAdmin, user, idToken, refreshIdToken]);
 
   const triggerPdfBlobDownload = (pdfBlob: Blob) => {
     const blobUrl = URL.createObjectURL(pdfBlob);
     const link = document.createElement('a');
     link.href = blobUrl;
-    link.download = `colorastoria-stampa-${pdfLayout}.pdf`;
+    link.download = getPdfFilename(pdfLayout);
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
   };
@@ -532,12 +593,13 @@ export function CreatorSection({
     if (!result || isExportingPdf || isSharingPdf) return;
     setIsExportingPdf(true);
     setPdfError(null);
+    setPdfNotice(null);
     setStatusBanner(null);
 
     try {
-      const pdfBlob = await ensurePdfBlob();
+      const pdfBlob = await ensurePdfBlob(result, pdfLayout);
       triggerPdfBlobDownload(pdfBlob);
-      showStatusNotice('PDF pronto per la stampa!');
+      showPdfNotice('PDF pronto per la stampa!');
     } catch (err) {
       const message =
         err instanceof Error
@@ -551,31 +613,45 @@ export function CreatorSection({
 
   const handleSharePdf = async () => {
     if (!result || isExportingPdf || isSharingPdf || !supportsWebShare) return;
+    const cacheKey = `${result.imageDataUrl}|${pdfLayout}`;
+    const cachedBlob =
+      cachedPdfRef.current?.key === cacheKey ? cachedPdfRef.current.blob : null;
+
     setIsSharingPdf(true);
     setPdfError(null);
+    setPdfNotice(null);
     setStatusBanner(null);
 
     try {
-      const pdfBlob = await ensurePdfBlob();
-      const file = new File([pdfBlob], `colorastoria-stampa-${pdfLayout}.pdf`, {
-        type: 'application/pdf',
+      const shareResult = await sharePdfFile({
+        cachedBlob,
+        loadBlob: () => ensurePdfBlob(result, pdfLayout),
+        filename: getPdfFilename(pdfLayout),
+        title: SITE_TEMPLATE.brand.name,
       });
-      if (
-        typeof navigator.canShare === 'function' &&
-        navigator.canShare({ files: [file] })
-      ) {
-        await navigator.share({
-          files: [file],
-          title: SITE_TEMPLATE.brand.name,
-        });
-      } else {
-        triggerPdfBlobDownload(pdfBlob);
-        showStatusNotice('PDF pronto per la stampa!');
-      }
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') {
+
+      if (shareResult.outcome === 'needs_retry_gesture') {
+        showPdfNotice(
+          'PDF pronto! Tocca di nuovo Condividi per inviarlo.',
+          6000
+        );
         return;
       }
+
+      if (shareResult.outcome === 'fallback_download') {
+        if (shareResult.blob) {
+          triggerPdfBlobDownload(shareResult.blob);
+          showPdfNotice('PDF pronto per la stampa!');
+        }
+        return;
+      }
+
+      if (shareResult.outcome === 'failed') {
+        setPdfError(
+          'Impossibile condividere il PDF su questo dispositivo. Usa "Scarica PDF".'
+        );
+      }
+    } catch (err) {
       const message =
         err instanceof Error
           ? err.message
@@ -589,10 +665,11 @@ export function CreatorSection({
   const handleDownloadPng = async () => {
     if (!result) return;
     setPdfError(null);
+    setPdfNotice(null);
     setStatusBanner(null);
     try {
       await downloadColoringResultAsPng(result);
-      showStatusNotice('Immagine salvata!');
+      showPdfNotice('Immagine salvata!');
     } catch (err) {
       const message =
         err instanceof Error
@@ -1027,33 +1104,46 @@ export function CreatorSection({
                       </p>
                     ) : null}
 
-                    <div>
-                      <div className="mb-1.5 text-[0.85rem] font-bold">
-                        {creator.pdfLayoutLabel}
+                    {creator.showPdfLayoutSelector ? (
+                      <div>
+                        <div className="mb-1.5 text-[0.85rem] font-bold">
+                          {creator.pdfLayoutLabel}
+                        </div>
+                        <div
+                          className="grid grid-cols-3 gap-2"
+                          role="radiogroup"
+                          aria-label={creator.pdfLayoutLabel}
+                        >
+                          {creator.pdfLayouts.map((layoutOption) => (
+                            <UiChip
+                              key={layoutOption.id}
+                              centered
+                              pressed={pdfLayout === layoutOption.id}
+                              onClick={() => {
+                                setPdfLayout(layoutOption.id);
+                                setPdfError(null);
+                                setPdfNotice(null);
+                              }}
+                            >
+                              <PdfLayoutGraphic layout={layoutOption.id} />
+                              <span className="block text-xs">
+                                {layoutOption.label}
+                              </span>
+                            </UiChip>
+                          ))}
+                        </div>
                       </div>
-                      <div
-                        className="grid grid-cols-3 gap-2"
-                        role="radiogroup"
-                        aria-label={creator.pdfLayoutLabel}
+                    ) : null}
+
+                    {pdfNotice ? (
+                      <UiCard
+                        tone="mint"
+                        className="!p-3 text-sm font-bold"
+                        role="status"
                       >
-                        {creator.pdfLayouts.map((layoutOption) => (
-                          <UiChip
-                            key={layoutOption.id}
-                            centered
-                            pressed={pdfLayout === layoutOption.id}
-                            onClick={() => {
-                              setPdfLayout(layoutOption.id);
-                              setPdfError(null);
-                            }}
-                          >
-                            <PdfLayoutGraphic layout={layoutOption.id} />
-                            <span className="block text-xs">
-                              {layoutOption.label}
-                            </span>
-                          </UiChip>
-                        ))}
-                      </div>
-                    </div>
+                        {pdfNotice}
+                      </UiCard>
+                    ) : null}
 
                     {pdfError ? (
                       <UiCard
@@ -1084,6 +1174,7 @@ export function CreatorSection({
                             disabled={isExportingPdf || isSharingPdf}
                             onClick={() => void handleSharePdf()}
                             aria-label="Condividi PDF"
+                            title="Condividi PDF"
                             className="shrink-0"
                           >
                             <Share2 className="h-4 w-4" aria-hidden="true" />
@@ -1103,6 +1194,7 @@ export function CreatorSection({
                           onClick={() => {
                             setResult(null);
                             setPdfError(null);
+                            setPdfNotice(null);
                             setStatusBanner(null);
                             setErrorBanner(null);
                             setErrorDetails(null);

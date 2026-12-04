@@ -287,6 +287,7 @@ export const SITE_TEMPLATE = {
     rightsLabel: 'Ho almeno 18 anni e il diritto di usare questa foto.',
     generateCta: 'Crea la pagina',
     generatingCta: 'Sto disegnando…',
+    showPdfLayoutSelector: false,
     pdfLayoutLabel: 'Formato stampa A4',
     pdfLayouts: [
       { id: '1-up', label: '1 pagina A4' },

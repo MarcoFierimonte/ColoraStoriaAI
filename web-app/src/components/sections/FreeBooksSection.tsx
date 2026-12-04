@@ -670,23 +670,25 @@ export function FreeBooksSection() {
               />
             </div>
 
-            <fieldset className="border-0 p-0 m-0 space-y-1.5">
-              <legend className="text-xs font-bold uppercase tracking-wide text-[var(--cs-ink-muted)]">
-                {SITE_TEMPLATE.creator.pdfLayoutLabel}
-              </legend>
-              <div className="grid grid-cols-3 gap-2">
-                {SITE_TEMPLATE.creator.pdfLayouts.map((opt) => (
-                  <UiChip
-                    key={opt.id}
-                    centered
-                    pressed={zoomPdfLayout === opt.id}
-                    onClick={() => setZoomPdfLayout(opt.id)}
-                  >
-                    {opt.label}
-                  </UiChip>
-                ))}
-              </div>
-            </fieldset>
+            {SITE_TEMPLATE.creator.showPdfLayoutSelector ? (
+              <fieldset className="border-0 p-0 m-0 space-y-1.5">
+                <legend className="text-xs font-bold uppercase tracking-wide text-[var(--cs-ink-muted)]">
+                  {SITE_TEMPLATE.creator.pdfLayoutLabel}
+                </legend>
+                <div className="grid grid-cols-3 gap-2">
+                  {SITE_TEMPLATE.creator.pdfLayouts.map((opt) => (
+                    <UiChip
+                      key={opt.id}
+                      centered
+                      pressed={zoomPdfLayout === opt.id}
+                      onClick={() => setZoomPdfLayout(opt.id)}
+                    >
+                      {opt.label}
+                    </UiChip>
+                  ))}
+                </div>
+              </fieldset>
+            ) : null}
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <UiButton
@@ -704,12 +706,18 @@ export function FreeBooksSection() {
                       zoomPage.page.id,
                       zoomPdfLayout
                     ),
-                    `colorastoria-${zoomPage.book.slug}-pagina-${zoomPage.index + 1}-${zoomPdfLayout}.pdf`
+                    SITE_TEMPLATE.creator.showPdfLayoutSelector
+                      ? `colorastoria-${zoomPage.book.slug}-pagina-${zoomPage.index + 1}-${zoomPdfLayout}.pdf`
+                      : `colorastoria-${zoomPage.book.slug}-pagina-${zoomPage.index + 1}.pdf`
                   )
                 }
               >
                 <FileDown className="h-4 w-4" aria-hidden="true" />
-                <span>Scarica pagina PDF ({zoomPdfLayout})</span>
+                <span>
+                  {SITE_TEMPLATE.creator.showPdfLayoutSelector
+                    ? `Scarica pagina PDF (${zoomPdfLayout})`
+                    : 'Scarica pagina PDF'}
+                </span>
               </UiButton>
               <UiButton
                 variant="secondary"
