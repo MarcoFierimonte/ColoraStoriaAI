@@ -6,6 +6,7 @@ import {
   Home,
   LogOut,
   Menu,
+  Smartphone,
   Ticket,
   X,
 } from 'lucide-react';
@@ -18,6 +19,10 @@ export interface SiteFooterProps {
   isAdmin: boolean;
   isOnAdminPage?: boolean;
   userEmail: string | null;
+  canInstallApp?: boolean;
+  isInstallingApp?: boolean;
+  installStatusMessage?: string | null;
+  onInstallApp?: () => void | Promise<void>;
   onNavigateHome: () => void;
   onNavigateLegal: (slug: LegalRouteSlug) => void;
   onNavigateAdmin?: (tab?: AdminServiceTab) => void;
@@ -30,6 +35,10 @@ export function SiteFooter({
   isAdmin,
   isOnAdminPage = false,
   userEmail,
+  canInstallApp = false,
+  isInstallingApp = false,
+  installStatusMessage = null,
+  onInstallApp,
   onNavigateHome,
   onNavigateLegal,
   onNavigateAdmin,
@@ -99,6 +108,39 @@ export function SiteFooter({
           <p className="mt-2.5 text-sm font-medium text-[var(--cs-ink-muted)]">
             {SITE_TEMPLATE.brand.footerTagline}
           </p>
+          <div
+            className={
+              canInstallApp || Boolean(installStatusMessage)
+                ? 'mt-3 flex flex-wrap items-center gap-2.5'
+                : undefined
+            }
+          >
+            <button
+              type="button"
+              hidden={!canInstallApp}
+              aria-disabled={isInstallingApp ? 'true' : undefined}
+              onClick={() => {
+                if (!isInstallingApp) {
+                  void onInstallApp?.();
+                }
+              }}
+              className="cs-btn cs-btn-compact cs-btn-yellow"
+            >
+              <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Installa app</span>
+            </button>
+            <span
+              role="status"
+              aria-live="polite"
+              className={
+                installStatusMessage
+                  ? 'text-xs font-bold text-[var(--cs-ink-muted)]'
+                  : 'sr-only'
+              }
+            >
+              {installStatusMessage ?? ''}
+            </span>
+          </div>
         </div>
 
         <nav

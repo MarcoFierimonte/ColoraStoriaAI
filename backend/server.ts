@@ -78,6 +78,7 @@ export async function startServer() {
             'https://*.cloudflarecaptcha.com',
           ],
           workerSrc: ["'self'", 'blob:'],
+          manifestSrc: ["'self'"],
           childSrc: [
             "'self'",
             'blob:',
@@ -147,8 +148,38 @@ export async function startServer() {
       }
     });
   } else {
-    app.use(express.static(DIST_DIR));
+    app.use(
+      express.static(DIST_DIR, {
+        setHeaders(res, filePath) {
+          const normalized = filePath.replace(/\\/g, '/');
+          if (normalized.endsWith('/manifest.webmanifest')) {
+            res.setHeader(
+              'Content-Type',
+              'application/manifest+json; charset=utf-8'
+            );
+            res.setHeader('Cache-Control', 'public, max-age=3600');
+          } else if (normalized.endsWith('/sw.js')) {
+            res.setHeader(
+              'Cache-Control',
+              'no-cache, no-store, must-revalidate'
+            );
+            res.setHeader('Service-Worker-Allowed', '/');
+          } else if (normalized.includes('/assets/')) {
+            res.setHeader(
+              'Cache-Control',
+              'public, max-age=31536000, immutable'
+            );
+          } else if (
+            normalized.endsWith('/index.html') ||
+            normalized.endsWith('/offline.html')
+          ) {
+            res.setHeader('Cache-Control', 'no-cache');
+          }
+        },
+      })
+    );
     app.use((_req: Request, res: Response) => {
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.resolve(DIST_DIR, 'index.html'));
     });
   }

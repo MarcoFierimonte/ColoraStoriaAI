@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#FFF8D9" />
+    <title>Sei offline — ColoraStoria</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      :root {
+        --cs-bg: #fff8d9;
+        --cs-surface: #ffffff;
+        --cs-ink: #24284f;
+        --cs-ink-muted: #4b5075;
+        --cs-border: #24284f;
+        --cs-yellow: #ffe680;
+        --cs-blue: #9acfff;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background-color: var(--cs-bg);
+        color: var(--cs-ink);
+        font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+        line-height: 1.45;
+      }
+
+      body {
+        display: grid;
+        place-items: center;
+        padding: calc(24px + env(safe-area-inset-top, 0px))
+          calc(16px + env(safe-area-inset-right, 0px))
+          calc(24px + env(safe-area-inset-bottom, 0px))
+          calc(16px + env(safe-area-inset-left, 0px));
+      }
+
+      .cs-offline-card {
+        width: min(460px, 100%);
+        background: var(--cs-surface);
+        border: 3px solid var(--cs-border);
+        border-radius: 14px;
+        box-shadow: 5px 5px 0 var(--cs-border);
+        padding: 24px 20px;
+        text-align: center;
+      }
+
+      .cs-logo {
+        display: inline-block;
+        font-weight: 700;
+        font-size: 1.15rem;
+        background: var(--cs-yellow);
+        color: var(--cs-ink);
+        border: 3px solid var(--cs-border);
+        border-radius: 10px;
+        padding: 4px 12px;
+        box-shadow: 3px 3px 0 var(--cs-border);
+        transform: rotate(-2deg);
+        margin-bottom: 16px;
+      }
+
+      h1 {
+        margin: 0 0 10px;
+        font-size: 1.55rem;
+        line-height: 1.2;
+      }
+
+      p {
+        margin: 0 0 20px;
+        font-size: 0.98rem;
+        color: var(--cs-ink-muted);
+      }
+
+      .cs-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 46px;
+        padding: 0 22px;
+        border: 3px solid var(--cs-border);
+        border-radius: 10px;
+        background: var(--cs-blue);
+        color: var(--cs-ink);
+        font: inherit;
+        font-weight: 700;
+        text-decoration: none;
+        box-shadow: 4px 4px 0 var(--cs-border);
+      }
+
+      .cs-btn:active {
+        transform: translate(4px, 4px);
+        box-shadow: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="cs-offline-card">
+      <div class="cs-logo">ColoraStoria</div>
+      <h1>Sei offline</h1>
+      <p>
+        Serve una connessione internet attiva per trasformare una nuova foto o scaricare i PDF pronti da stampare.
+      </p>
+      <a href="/" class="cs-btn">Riprova</a>
+    </main>
+  </body>
+</html>

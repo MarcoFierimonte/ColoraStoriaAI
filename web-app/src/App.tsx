@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { WifiOff, X } from 'lucide-react';
 import {
   ADMIN_BASE_PATH,
   buildAdminUrl,
@@ -41,6 +41,7 @@ import {
   type LandingExampleCategory,
   type LandingExamplePublicDto,
 } from './modules/free-books';
+import { useOnlineStatus, usePwaInstall } from './modules/pwa';
 
 const AdminPage = lazy(() =>
   import('./components/AdminPage').then((m) => ({ default: m.AdminPage }))
@@ -205,6 +206,8 @@ export default function App() {
     readonly ExampleTrioSlot[]
   >(SITE_TEMPLATE.examplesGallery.items);
   const [creatorScrollSeq, setCreatorScrollSeq] = useState(0);
+  const isOnline = useOnlineStatus();
+  const pwaInstall = usePwaInstall();
 
   const sessionMutationSeqRef = useRef(0);
   const initialInviteHandledRef = useRef(false);
@@ -373,6 +376,21 @@ export default function App() {
         onLogoClick={() => navigateToPath('/')}
       />
 
+      {!isOnline ? (
+        <div className="cs-wrap pt-2" role="status">
+          <UiCard
+            tone="yellow"
+            className="flex items-center gap-2.5 !py-2.5 !px-3.5 text-sm font-bold"
+          >
+            <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              Sei offline: serve una connessione internet per creare nuove pagine
+              o scaricare i PDF.
+            </span>
+          </UiCard>
+        </div>
+      ) : null}
+
       {inviteBanner ? (
         <div className="cs-wrap pt-2" role="status">
           <UiCard
@@ -474,6 +492,10 @@ export default function App() {
         isAdmin={isAdmin}
         isOnAdminPage={route.kind === 'admin'}
         userEmail={user?.email ?? null}
+        canInstallApp={pwaInstall.canInstall}
+        isInstallingApp={pwaInstall.isInstalling}
+        installStatusMessage={pwaInstall.statusMessage}
+        onInstallApp={pwaInstall.triggerInstall}
         onNavigateHome={() => navigateToPath('/')}
         onNavigateLegal={(slug) => navigateToPath(LEGAL_ROUTES[slug].path)}
         onNavigateAdmin={(tab) => navigateToAdmin(tab ?? 'prompt-lab')}

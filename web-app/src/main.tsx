@@ -7,6 +7,7 @@ import '@fontsource/plus-jakarta-sans/700.css';
 import '@fontsource/dm-mono/400.css';
 import App from './App';
 import { AuthProvider } from './modules/auth';
+import { registerPwaServiceWorker } from './modules/pwa';
 import './styles/main.css';
 
 createRoot(document.getElementById('root')!).render(
@@ -16,3 +17,5 @@ createRoot(document.getElementById('root')!).render(
     </AuthProvider>
   </StrictMode>
 );
+
+registerPwaServiceWorker();
