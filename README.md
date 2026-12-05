@@ -46,6 +46,7 @@ Copy `.env.example` or set secrets in Secret Manager / hosting environment:
 - `BOT_PROTECTION_REQUIRED` — Set `true`/`false` to explicitly require or disable anti-bot verification
 - `MAX_DAILY_GENERATIONS=50` — Global daily AI generation cap (integer `0`–`100000`, `0` disables the quota; day resets on the `Europe/Rome` calendar)
 - `DAILY_QUOTA_STORE=firestore` — Daily quota persistence adapter (`firestore` production default | `memory` local dev default)
+- `FEEDBACK_STORE=firestore` — Feedback persistence adapter (`firestore` production default | `memory` local dev default)
 - `EMAIL_PROVIDER` — Optional free-tier transactional email adapter for Admin Prompt & Batch Lab notifications (`resend` 3,000/mo free, `brevo` 300/day free, or `none`)
 - `RESEND_API_KEY` / `BREVO_API_KEY` — Optional API key for the selected `EMAIL_PROVIDER`
 - `EMAIL_FROM` — Optional sender address for Prompt & Batch Lab result emails (e.g., `ColoraStoria Prompt Lab <onboarding@resend.dev>`)
