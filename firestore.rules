@@ -157,5 +157,14 @@ service cloud.firestore {
     match /user_feedback/{feedbackId} {
       allow read, write: if false;
     }
+
+    // Admin social post kits & Pin image assets are strictly managed server-side via firebase-admin
+    match /social_posts/{postId} {
+      allow read, write: if false;
+
+      match /assets/{assetId} {
+        allow read, write: if false;
+      }
+    }
   }
 }

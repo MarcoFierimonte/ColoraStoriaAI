@@ -39,6 +39,7 @@ export interface HeroSectionProps {
   isAdmin: boolean;
   accessSession: AccessSessionResponse | null;
   examplesItems?: readonly ExampleTrioSlot[];
+  isExamplesLoading?: boolean;
   activeSlideIndex: number;
   onActiveSlideChange: (index: number) => void;
 }
@@ -47,6 +48,7 @@ export function HeroSection({
   isAdmin,
   accessSession,
   examplesItems,
+  isExamplesLoading = false,
   activeSlideIndex,
   onActiveSlideChange,
 }: HeroSectionProps) {
@@ -112,6 +114,7 @@ export function HeroSection({
 
         <ExamplesCarousel
           items={examplesItems}
+          loading={isExamplesLoading}
           activeIndex={activeSlideIndex}
           onActiveIndexChange={onActiveSlideChange}
         />

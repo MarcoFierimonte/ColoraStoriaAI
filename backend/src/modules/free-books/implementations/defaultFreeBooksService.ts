@@ -2138,4 +2138,90 @@ export class DefaultFreeBooksService implements FreeBooksService {
     }
     this.invalidateExamplesCaches(exampleId);
   }
+
+  async getAdminLandingExampleAssetBuffer(
+    exampleId: string,
+    slot: LandingExampleSlot
+  ): Promise<Buffer> {
+    await this.ensureExamplesSeeded();
+    const example = await this.store.getLandingExample(exampleId);
+    if (!example) {
+      throw new FreeBooksError('Esempio non trovato.', 404, 'example_not_found');
+    }
+    const dataUrl = await this.store.getLandingExampleAssetDataUrl(
+      exampleId,
+      slot
+    );
+    if (!dataUrl) {
+      throw new FreeBooksError(
+        'Immagine esempio non trovata.',
+        404,
+        'example_asset_missing'
+      );
+    }
+    const rawBuf = decodeRasterDataUrl(dataUrl);
+    if (!rawBuf) {
+      throw new FreeBooksError(
+        'Formato immagine esempio non valido.',
+        500,
+        'invalid_stored_asset'
+      );
+    }
+    return rawBuf;
+  }
+
+  async getAdminBookPageAssetBuffer(
+    bookId: string,
+    pageId: string
+  ): Promise<Buffer> {
+    await this.ensureSeeded();
+    const book = await this.store.getBook(bookId);
+    if (!book || !book.pages.some((p) => p.id === pageId)) {
+      throw new FreeBooksError(
+        'Pagina del libro non trovata.',
+        404,
+        'page_not_found'
+      );
+    }
+    const dataUrl = await this.store.getPageDrawingDataUrl(book.id, pageId);
+    if (!dataUrl) {
+      throw new FreeBooksError(
+        'Disegno della pagina non disponibile.',
+        404,
+        'page_asset_missing'
+      );
+    }
+    const rawBuf = decodeRasterDataUrl(dataUrl);
+    if (!rawBuf) {
+      throw new FreeBooksError(
+        'Formato immagine pagina non valido.',
+        500,
+        'invalid_stored_asset'
+      );
+    }
+    return rawBuf;
+  }
+
+  async loadAdminSourceImageBuffer(sourceId: string): Promise<Buffer> {
+    if (
+      sourceId.startsWith('example_photo::') ||
+      sourceId.startsWith('dataset_photo::') ||
+      sourceId.startsWith('eval_input::')
+    ) {
+      const resolved = await this.resolvePhotoInputBuffer({ sourceId });
+      return resolved.rawBytes;
+    }
+    if (
+      sourceId.startsWith('example_drawing::') ||
+      sourceId.startsWith('eval_output::')
+    ) {
+      const resolved = await this.resolveDrawingInputBuffer({ sourceId });
+      return resolved.rawBytes;
+    }
+    throw new FreeBooksError(
+      'Sorgente immagine non trovata.',
+      404,
+      'source_not_found'
+    );
+  }
 }

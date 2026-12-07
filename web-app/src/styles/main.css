@@ -573,19 +573,38 @@
   }
 
   @media (hover: hover) {
-    .cs-carousel-nav:hover {
+    .cs-carousel-nav:hover:not(:disabled) {
       background: var(--cs-yellow);
     }
   }
 
-  .cs-carousel-nav:active {
+  .cs-carousel-nav:active:not(:disabled) {
     translate: 3px 3px;
     box-shadow: none;
+  }
+
+  .cs-carousel-nav:disabled {
+    background: var(--cs-disabled-bg);
+    color: var(--cs-disabled-ink);
+    border-color: var(--cs-disabled-border);
+    box-shadow: none;
+    cursor: not-allowed;
+    pointer-events: none;
   }
 
   .cs-carousel-nav:focus-visible {
     outline: 3px solid var(--cs-pink-strong);
     outline-offset: 3px;
+  }
+
+  .cs-skeleton {
+    background-color: color-mix(in oklab, var(--cs-bg), var(--cs-border) 14%);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .cs-skeleton {
+      animation: cs-skeleton-pulse 1.4s ease-in-out infinite alternate;
+    }
   }
 
   /* 28x28px hit target guarantees >=24x24px WCAG 2.5.8 target size around the 12px dot. */
@@ -1483,6 +1502,15 @@
   }
 }
 
+@keyframes cs-skeleton-pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.48;
+  }
+}
+
 @keyframes cs-spin {
   to {
     rotate: 360deg;
@@ -1562,8 +1590,13 @@
   .cs-btn:disabled,
   .cs-chip:disabled,
   .cs-input:disabled,
-  .cs-tab:disabled {
+  .cs-tab:disabled,
+  .cs-carousel-nav:disabled {
     border-color: GrayText;
     color: GrayText;
+  }
+
+  .cs-skeleton {
+    border: 1px dashed GrayText;
   }
 }

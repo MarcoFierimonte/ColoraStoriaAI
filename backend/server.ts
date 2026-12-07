@@ -21,6 +21,7 @@ import {
   createAdminFreeBooksRouter,
   createPublicFreeBooksRouter,
 } from './src/routes/freeBooksRoutes.ts';
+import { createAdminSocialPostsRouter } from './src/routes/socialPostsRoutes.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -114,6 +115,7 @@ export async function startServer() {
   app.use('/api/admin/prompt-eval', createColoraStoriaPromptEvalRouter());
   app.use('/api/admin/free-books', createAdminFreeBooksRouter());
   app.use('/api/admin/feedback', createAdminFeedbackRouter());
+  app.use('/api/admin/social-posts', createAdminSocialPostsRouter());
   app.use('/api/free-books', createPublicFreeBooksRouter());
   app.use('/api/feedback', createPublicFeedbackRouter());
   app.use('/api', createColoringRouter());

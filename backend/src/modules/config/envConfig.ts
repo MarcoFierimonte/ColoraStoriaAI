@@ -10,6 +10,7 @@ export type EmailProviderId = 'none' | 'resend' | 'brevo';
 export type PromptEvalStoreMode = 'firestore' | 'memory';
 export type DailyQuotaStoreMode = 'firestore' | 'memory';
 export type FeedbackStoreMode = 'firestore' | 'memory';
+export type SocialPostsStoreMode = 'firestore' | 'memory';
 
 export interface ServerConfig {
   port: number;
@@ -29,6 +30,7 @@ export interface ServerConfig {
   maxDailyGenerations: number;
   dailyQuotaStoreMode: DailyQuotaStoreMode;
   feedbackStoreMode: FeedbackStoreMode;
+  socialPostsStoreMode: SocialPostsStoreMode;
   emailProvider: EmailProviderId;
   resendApiKey: string;
   brevoApiKey: string;
@@ -85,6 +87,10 @@ const rawEnvSchema = z.object({
     .optional()
     .default(''),
   FEEDBACK_STORE: z
+    .enum(['firestore', 'memory', ''])
+    .optional()
+    .default(''),
+  SOCIAL_POSTS_STORE: z
     .enum(['firestore', 'memory', ''])
     .optional()
     .default(''),
@@ -217,6 +223,14 @@ export function parseServerConfig(
         : isDevelopment
           ? 'memory'
           : 'firestore';
+  const socialPostsStoreMode: SocialPostsStoreMode =
+    data.SOCIAL_POSTS_STORE === 'firestore'
+      ? 'firestore'
+      : data.SOCIAL_POSTS_STORE === 'memory'
+        ? 'memory'
+        : isDevelopment
+          ? 'memory'
+          : 'firestore';
 
   return {
     port: data.PORT,
@@ -236,6 +250,7 @@ export function parseServerConfig(
     maxDailyGenerations: data.MAX_DAILY_GENERATIONS,
     dailyQuotaStoreMode,
     feedbackStoreMode,
+    socialPostsStoreMode,
     emailProvider,
     resendApiKey,
     brevoApiKey,

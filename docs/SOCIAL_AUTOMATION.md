@@ -2,7 +2,7 @@
 
 > **Versione:** `2.0.0`  
 > **Data:** `2026-12-07`  
-> **Stato:** **Strategia e piano implementativo pronti per lo Scenario #1 (Pinterest End-to-End) — non ancora implementato**  
+> **Stato:** **Scenario #1 (Pinterest End-to-End) implementato in `/admin?tab=social`; Scenario #2+ (IG/FB/TikTok/RSS) pianificato per il futuro**  
 > **Documento collegato:** [`docs/MARKETING.md`](MARKETING.md)
 
 ---

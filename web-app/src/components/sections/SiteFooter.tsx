@@ -7,6 +7,7 @@ import {
   LogOut,
   Menu,
   MessageSquareText,
+  Share2,
   Smartphone,
   Ticket,
   X,
@@ -239,6 +240,16 @@ export function SiteFooter({
                   >
                     <UiIcon icon={BookOpen} size="sm" />
                     <span>Libri Free &amp; Esempi</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      closeAndRun(() => onNavigateAdmin?.('social'))
+                    }
+                    className="cs-menu-item"
+                  >
+                    <UiIcon icon={Share2} size="sm" />
+                    <span>Social Pinterest</span>
                   </button>
                   <button
                     type="button"

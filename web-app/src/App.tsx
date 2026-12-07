@@ -204,8 +204,8 @@ export default function App() {
 
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
   const [landingExamples, setLandingExamples] = useState<
-    readonly ExampleTrioSlot[]
-  >(SITE_TEMPLATE.examplesGallery.items);
+    readonly ExampleTrioSlot[] | null
+  >(null);
   const [creatorScrollSeq, setCreatorScrollSeq] = useState(0);
   const isOnline = useOnlineStatus();
   const pwaInstall = usePwaInstall();
@@ -263,10 +263,19 @@ export default function App() {
     void freeBooksClient
       .listPublicLandingExamples()
       .then((list) => {
-        if (cancelled || list.length === 0) return;
-        setLandingExamples(list.map(mapLandingExampleDtoToSlot));
+        if (cancelled) return;
+        setLandingExamples(
+          list.length > 0
+            ? list.map(mapLandingExampleDtoToSlot)
+            : SITE_TEMPLATE.examplesGallery.items
+        );
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (cancelled) return;
+        setLandingExamples(
+          (prev) => prev ?? SITE_TEMPLATE.examplesGallery.items
+        );
+      });
     return () => {
       cancelled = true;
     };
@@ -365,10 +374,10 @@ export default function App() {
     }));
   };
 
-  const safeSlideIndex = Math.max(
-    0,
-    Math.min(landingExamples.length - 1, activeSlideIndex)
-  );
+  const safeSlideIndex =
+    landingExamples && landingExamples.length > 0
+      ? Math.max(0, Math.min(landingExamples.length - 1, activeSlideIndex))
+      : 0;
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--cs-bg)] text-[var(--cs-ink)]">
@@ -474,7 +483,8 @@ export default function App() {
             <HeroSection
               isAdmin={isAdmin}
               accessSession={accessSession}
-              examplesItems={landingExamples}
+              examplesItems={landingExamples ?? undefined}
+              isExamplesLoading={landingExamples === null}
               activeSlideIndex={safeSlideIndex}
               onActiveSlideChange={setActiveSlideIndex}
             />

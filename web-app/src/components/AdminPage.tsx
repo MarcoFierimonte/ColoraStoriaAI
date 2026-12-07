@@ -7,6 +7,7 @@ import {
   LogIn,
   LogOut,
   MessageSquareText,
+  Share2,
   ShieldCheck,
   Ticket,
   type LucideIcon,
@@ -31,6 +32,7 @@ import {
 import { AdminFeedbackPanel } from './AdminFeedbackPanel';
 import { AdminFreeBooksPanel } from './AdminFreeBooksPanel';
 import { AdminInvitesPanel } from './AdminInvitesPanel';
+import { AdminSocialPanel } from './AdminSocialPanel';
 import { AdminTelemetryPanel } from './AdminTelemetryPanel';
 import { UiBadge, UiButton, UiCard, UiIcon, UiTabs, type UiTabItem } from './ui';
 
@@ -47,6 +49,7 @@ export {
 const ADMIN_TAB_ICONS: Record<AdminServiceTab, LucideIcon> = {
   'prompt-lab': FlaskConical,
   'free-books': BookOpen,
+  social: Share2,
   invites: Ticket,
   feedback: MessageSquareText,
   telemetry: BarChart3,
@@ -304,6 +307,8 @@ export function AdminPage({
             />
           ) : activeTab === 'free-books' ? (
             <AdminFreeBooksPanel />
+          ) : activeTab === 'social' ? (
+            <AdminSocialPanel />
           ) : activeTab === 'invites' ? (
             <AdminInvitesPanel />
           ) : activeTab === 'feedback' ? (

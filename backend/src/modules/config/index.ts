@@ -5,6 +5,7 @@ import {
   type FeedbackStoreMode,
   type PromptEvalStoreMode,
   type ServerConfig,
+  type SocialPostsStoreMode,
   type SupportedProviderId,
 } from './envConfig.ts';
 
@@ -15,6 +16,7 @@ export {
   type FeedbackStoreMode,
   type PromptEvalStoreMode,
   type ServerConfig,
+  type SocialPostsStoreMode,
   type SupportedProviderId,
 };
 

@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import { ZoomIn } from 'lucide-react';
 import type { ExampleTrioSlot } from '../../config/siteTemplate';
 
@@ -72,6 +73,68 @@ function Caption({ children }: { children: string }) {
   );
 }
 
+interface ExampleImageProps {
+  src: string;
+  alt: string;
+  width?: number;
+  height?: number;
+  loading?: 'lazy';
+  fetchPriority?: 'high' | 'low';
+  aspectClassName: string;
+  imgClassName: string;
+  placeholderClassName?: string;
+}
+
+function ExampleImage({
+  src,
+  alt,
+  width,
+  height,
+  loading,
+  fetchPriority,
+  aspectClassName,
+  imgClassName,
+  placeholderClassName = 'rounded-[8px]',
+}: ExampleImageProps) {
+  const imgRef = useRef<HTMLImageElement>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  useLayoutEffect(() => {
+    const img = imgRef.current;
+    if (img?.complete && img.naturalWidth > 0) {
+      setLoaded(true);
+    } else {
+      setLoaded(false);
+    }
+  }, [src]);
+
+  return (
+    <span
+      className={`relative block w-full overflow-hidden ${aspectClassName} ${loaded ? 'bg-white' : ''}`}
+    >
+      {!loaded ? (
+        <span
+          aria-hidden="true"
+          className={`cs-skeleton pointer-events-none absolute inset-0 ${placeholderClassName}`}
+        />
+      ) : null}
+      <img
+        ref={imgRef}
+        src={src}
+        alt={alt}
+        width={width}
+        height={height}
+        loading={loading}
+        fetchPriority={fetchPriority}
+        decoding="async"
+        onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
+        className={`relative block h-full w-full ${imgClassName}`}
+      />
+    </span>
+  );
+}
+
 interface DrawingTileProps {
   src: string;
   alt: string;
@@ -98,15 +161,16 @@ function DrawingTile({
       aria-label={`Ingrandisci ${EXAMPLE_DRAWING_CAPTION.toLowerCase()}`}
       className="group relative block w-full cursor-zoom-in overflow-hidden rounded-[14px] border-[3px] border-[var(--cs-border)] bg-white p-1.5 shadow-[5px_5px_0_var(--cs-border)] focus-visible:outline-[3px] focus-visible:outline-[var(--cs-pink-strong)] focus-visible:outline-offset-2"
     >
-      <img
+      <ExampleImage
+        key={src}
         src={src}
         alt={alt}
         width={width}
         height={height}
         loading={loading}
         fetchPriority={fetchPriority}
-        decoding="async"
-        className="block w-full aspect-[3/4] object-contain bg-white"
+        aspectClassName="aspect-[3/4] rounded-[8px]"
+        imgClassName="object-contain"
       />
       <span
         aria-hidden="true"
@@ -159,15 +223,16 @@ export function ExampleTrio({
             aria-label={`Ingrandisci ${EXAMPLE_PHOTO_CAPTION.toLowerCase()}`}
             className="block w-[150px] sm:w-[188px] -rotate-2 cursor-zoom-in overflow-hidden rounded-[12px] border-[3px] border-[var(--cs-border)] bg-white p-1 shadow-[3px_3px_0_var(--cs-border)] transition-transform hover:rotate-0 focus-visible:outline-[3px] focus-visible:outline-[var(--cs-pink-strong)] focus-visible:outline-offset-2"
           >
-            <img
+            <ExampleImage
+              key={item.photoSrc}
               src={item.photoSrc}
               alt={photoAlt}
               width={item.photoWidth ?? item.width}
               height={item.photoHeight ?? item.height}
               loading={loading}
               fetchPriority={lowPriority}
-              decoding="async"
-              className="block w-full aspect-[4/3] rounded-[8px] object-cover"
+              aspectClassName="aspect-[4/3] rounded-[8px]"
+              imgClassName="object-cover"
             />
           </button>
         </figure>

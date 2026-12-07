@@ -124,3 +124,61 @@ export type FeedbackSource = (typeof FEEDBACK_SOURCES)[number];
 export function isFeedbackSource(value: string): value is FeedbackSource {
   return (FEEDBACK_SOURCES as readonly string[]).includes(value);
 }
+
+export const SOCIAL_POST_CHANNELS = ['pinterest'] as const;
+
+export type SocialPostChannel = (typeof SOCIAL_POST_CHANNELS)[number];
+
+export function isSocialPostChannel(value: string): value is SocialPostChannel {
+  return (SOCIAL_POST_CHANNELS as readonly string[]).includes(value);
+}
+
+export const SOCIAL_POST_KINDS = ['before_after', 'free_drawing'] as const;
+
+export type SocialPostKind = (typeof SOCIAL_POST_KINDS)[number];
+
+export function isSocialPostKind(value: string): value is SocialPostKind {
+  return (SOCIAL_POST_KINDS as readonly string[]).includes(value);
+}
+
+export const SOCIAL_POST_STATUSES = ['draft', 'ready', 'published'] as const;
+
+export type SocialPostStatus = (typeof SOCIAL_POST_STATUSES)[number];
+
+export function isSocialPostStatus(value: string): value is SocialPostStatus {
+  return (SOCIAL_POST_STATUSES as readonly string[]).includes(value);
+}
+
+export const SOCIAL_POST_SOURCE_KINDS = [
+  'landing_example',
+  'free_book_page',
+  'ready_drawing',
+  'custom_upload',
+] as const;
+
+export type SocialPostSourceKind = (typeof SOCIAL_POST_SOURCE_KINDS)[number];
+
+export function isSocialPostSourceKind(
+  value: string
+): value is SocialPostSourceKind {
+  return (SOCIAL_POST_SOURCE_KINDS as readonly string[]).includes(value);
+}
+
+export const PINTEREST_PIN_WIDTH = 1000;
+export const PINTEREST_PIN_HEIGHT = 1500;
+export const PINTEREST_CREATE_PIN_URL =
+  'https://www.pinterest.com/pin-creation-tool/';
+
+export const PINTEREST_SEO_BOARDS = [
+  'Disegni da colorare gratis A4 (PDF)',
+  'Foto trasformate in disegni da colorare',
+  'Disegni animali da colorare (cani e gatti)',
+  'Attività creative per bambini 2-8 anni',
+] as const;
+
+export const SOCIAL_OVERLAY_HEADLINE_MAX_LENGTH = 60;
+export const SOCIAL_SEO_TITLE_MAX_LENGTH = 100;
+export const SOCIAL_SEO_DESCRIPTION_MAX_LENGTH = 500;
+export const SOCIAL_BOARD_MAX_LENGTH = 100;
+export const SOCIAL_URL_MAX_LENGTH = 300;
+export const SOCIAL_NOTES_MAX_LENGTH = 300;

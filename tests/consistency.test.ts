@@ -806,3 +806,77 @@ test('R1–R5 beta-readiness consistency: legal routes, invite gate & admin QoL,
     'infra/cloud_run.tf must not declare runtime env VITE_TURNSTILE_SITE_KEY'
   );
 });
+
+test('landing examples use zero-CLS skeleton before live fetch and per-image backdrop without bundled-to-live flip', () => {
+  const appSrc = fs.readFileSync(
+    path.join(ROOT_DIR, 'web-app', 'src', 'App.tsx'),
+    'utf8'
+  );
+  assert.match(
+    appSrc,
+    /useState<\s*readonly\s+ExampleTrioSlot\[\]\s*\|\s*null\s*>\(\s*null\s*\)/,
+    'App.tsx must initialize landingExamples to null so bundled examples do not flash before live examples load'
+  );
+  assert.equal(
+    /useState<[^>]*>\(\s*SITE_TEMPLATE\.examplesGallery\.items\s*\)/.test(appSrc),
+    false,
+    'App.tsx must not initialize landingExamples directly to SITE_TEMPLATE.examplesGallery.items'
+  );
+  assert.match(
+    appSrc,
+    /\.catch\(\(\)\s*=>\s*\{[\s\S]*SITE_TEMPLATE\.examplesGallery\.items/,
+    'App.tsx must fall back to SITE_TEMPLATE.examplesGallery.items when live fetch fails'
+  );
+  assert.match(appSrc, /isExamplesLoading=\{landingExamples === null\}/);
+
+  const carouselSrc = fs.readFileSync(
+    path.join(
+      ROOT_DIR,
+      'web-app',
+      'src',
+      'components',
+      'sections',
+      'ExamplesCarousel.tsx'
+    ),
+    'utf8'
+  );
+  assert.match(carouselSrc, /loading\?:\s*boolean/);
+  assert.match(carouselSrc, /aria-busy="true"/);
+  assert.match(carouselSrc, /cs-skeleton/);
+  assert.match(
+    carouselSrc,
+    /\[commitSettledSlide,\s*items\.length,\s*loading\]/,
+    'ExamplesCarousel.tsx must re-bind scroll listeners when transitioning out of loading state'
+  );
+
+  const trioSrc = fs.readFileSync(
+    path.join(
+      ROOT_DIR,
+      'web-app',
+      'src',
+      'components',
+      'sections',
+      'ExampleTrio.tsx'
+    ),
+    'utf8'
+  );
+  assert.match(trioSrc, /cs-skeleton/);
+  assert.match(trioSrc, /img\?\.complete\s*&&\s*img\.naturalWidth\s*>\s*0/);
+
+  const mainCss = fs.readFileSync(
+    path.join(ROOT_DIR, 'web-app', 'src', 'styles', 'main.css'),
+    'utf8'
+  );
+  assert.match(mainCss, /\.cs-skeleton\s*\{/);
+  assert.match(
+    mainCss,
+    /@media\s*\(\s*prefers-reduced-motion:\s*no-preference\s*\)\s*\{\s*\.cs-skeleton\s*\{[^}]*animation:\s*cs-skeleton-pulse/,
+    'main.css must opt .cs-skeleton animation into prefers-reduced-motion: no-preference'
+  );
+  assert.match(mainCss, /\.cs-carousel-nav:disabled\s*\{/);
+  const forcedColorsIdx = mainCss.indexOf('@media (forced-colors: active)');
+  assert.ok(forcedColorsIdx !== -1);
+  const forcedColorsBlock = mainCss.slice(forcedColorsIdx);
+  assert.match(forcedColorsBlock, /\.cs-skeleton\s*\{/);
+  assert.match(forcedColorsBlock, /\.cs-carousel-nav:disabled/);
+});

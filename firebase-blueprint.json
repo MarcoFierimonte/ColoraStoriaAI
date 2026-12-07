@@ -474,6 +474,75 @@
         "createdAtMs": { "type": "integer" }
       },
       "required": ["id", "source", "createdAtMs"]
+    },
+    "SocialPost": {
+      "title": "SocialPost",
+      "description": "Server-managed admin social post kit metadata and SEO drafts (Scenario #1: Pinterest)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "channel": { "type": "string", "enum": ["pinterest"] },
+        "kind": { "type": "string", "enum": ["before_after", "free_drawing"] },
+        "status": { "type": "string", "enum": ["draft", "ready", "published"] },
+        "sourceKind": {
+          "type": "string",
+          "enum": ["landing_example", "free_book_page", "ready_drawing", "custom_upload"]
+        },
+        "sourceId": { "type": ["string", "null"] },
+        "sourceLabel": { "type": "string", "maxLength": 120 },
+        "overlayHeadline": { "type": "string", "maxLength": 60 },
+        "seoTitle": { "type": "string", "maxLength": 100 },
+        "seoDescription": { "type": "string", "maxLength": 500 },
+        "suggestedBoard": { "type": "string", "maxLength": 100 },
+        "keywords": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "destinationUrl": { "type": "string", "maxLength": 300 },
+        "privacyConfirmed": { "type": "boolean" },
+        "copySource": { "type": "string", "enum": ["gemini", "fallback"] },
+        "copyModel": { "type": ["string", "null"] },
+        "pinWidth": { "type": "integer" },
+        "pinHeight": { "type": "integer" },
+        "pinMimeType": { "type": "string" },
+        "thumbnailDataUrl": { "type": ["string", "null"] },
+        "publishedUrl": { "type": ["string", "null"] },
+        "publishedAtMs": { "type": ["integer", "null"] },
+        "createdAtMs": { "type": "integer" },
+        "updatedAtMs": { "type": "integer" },
+        "createdByEmail": { "type": "string" }
+      },
+      "required": [
+        "id",
+        "channel",
+        "kind",
+        "status",
+        "sourceKind",
+        "seoTitle",
+        "seoDescription",
+        "suggestedBoard",
+        "destinationUrl",
+        "privacyConfirmed",
+        "createdAtMs",
+        "updatedAtMs"
+      ]
+    },
+    "SocialPostAsset": {
+      "title": "SocialPostAsset",
+      "description": "Server-only binary/data-URL asset for a social post (1000x1500 Pin, preview WebP, or cached source assets)",
+      "type": "object",
+      "properties": {
+        "assetId": {
+          "type": "string",
+          "enum": ["pin", "preview", "source_photo", "source_drawing"]
+        },
+        "mimeType": { "type": "string" },
+        "dataUrl": { "type": "string" },
+        "width": { "type": "integer" },
+        "height": { "type": "integer" },
+        "updatedAtMs": { "type": "integer" }
+      },
+      "required": ["assetId", "mimeType", "dataUrl", "updatedAtMs"]
     }
   },
   "firestore": {
@@ -563,6 +632,18 @@
         "$ref": "#/entities/UserFeedback"
       },
       "description": "Server-only strictly anonymous user feedback entries analyzed in Admin console"
+    },
+    "/social_posts/{postId}": {
+      "schema": {
+        "$ref": "#/entities/SocialPost"
+      },
+      "description": "Server-only admin social post kits (Pinterest Scenario #1)"
+    },
+    "/social_posts/{postId}/assets/{assetId}": {
+      "schema": {
+        "$ref": "#/entities/SocialPostAsset"
+      },
+      "description": "Server-only 1000x1500 Pin master, preview WebP, and source assets for social posts"
     }
   }
 }

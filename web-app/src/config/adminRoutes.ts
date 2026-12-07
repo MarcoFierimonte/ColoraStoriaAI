@@ -1,6 +1,7 @@
 export type AdminServiceTab =
   | 'prompt-lab'
   | 'free-books'
+  | 'social'
   | 'invites'
   | 'feedback'
   | 'telemetry';
@@ -26,6 +27,13 @@ export const ADMIN_TABS: Array<{
     shortLabel: 'Libri Free & Esempi',
     description:
       'Scegli i disegni dal catalogo o dalle foto, assegnali ai libri tematici gratuiti o agli esempi della landing page.',
+  },
+  {
+    id: 'social',
+    label: 'Preparatore Post Social (Pinterest)',
+    shortLabel: 'Social Pinterest',
+    description:
+      'Componi Pin verticali 1000×1500 con bozze Titolo/Descrizione SEO pronte per la pubblicazione manuale su Pinterest.',
   },
   {
     id: 'invites',
@@ -60,6 +68,7 @@ export function parseAdminTabFromSearch(search: string): AdminServiceTab {
   const raw = params.get('tab')?.trim().toLowerCase();
   if (
     raw === 'free-books' ||
+    raw === 'social' ||
     raw === 'invites' ||
     raw === 'feedback' ||
     raw === 'telemetry' ||

@@ -215,4 +215,11 @@ export interface FreeBooksService {
     patch: AdminUpdateLandingExampleInput
   ): Promise<LandingExampleAdminDto>;
   deleteLandingExample(exampleId: string): Promise<void>;
+
+  getAdminLandingExampleAssetBuffer(
+    exampleId: string,
+    slot: LandingExampleSlot
+  ): Promise<Buffer>;
+  getAdminBookPageAssetBuffer(bookId: string, pageId: string): Promise<Buffer>;
+  loadAdminSourceImageBuffer(sourceId: string): Promise<Buffer>;
 }
