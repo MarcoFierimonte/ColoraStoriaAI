@@ -7,7 +7,9 @@ Currently operating in **Phase 1 (Private Beta)** for instant single-page genera
 ## Repository Layout
 - `AGENTS.md` — Engineering guidelines enforcing Interface vs. Implementation module separation and mandatory Wiki/Requirements maintenance.
 - `DESIGN.md` — Formal neo-brutalist Design System specification (light-only policy, `--cs-*` tokens, WCAG contrast ratios, UI primitives & component state matrix).
-- `docs/REQUIREMENTS.md` — Versioned Product Requirements Wiki in Italian (`v1.24.0`: Phase 1 active specs, formal design system, `prompts/v4`, Admin `/admin` console, free coloring books & landing example curation, anonymous feedback, Repo & App Datasets, unified Prompt/Batch Lab telemetry, non-functional security/cost rules, Phase 2 roadmap, and changelog).
+- `docs/REQUIREMENTS.md` — Versioned Product Requirements Wiki in Italian (`v1.25.0`: Phase 1 active specs, formal design system, `prompts/v4`, Admin `/admin` console, free coloring books & landing example curation, anonymous feedback, Repo & App Datasets, unified Prompt/Batch Lab telemetry, non-functional security/cost rules, Phase 2 roadmap, and changelog).
+- `docs/MARKETING.md` — Formalized Italian-market Phase 2 marketing & low-cost pricing strategy (`1.90–4.90 EUR` prepaid single-page packs, Stripe Italy, 100% free-tier/organic acquisition, and plain-language rationale).
+- `docs/SOCIAL_AUTOMATION.md` — Step-by-step plan for free-tier programmatic social distribution (`Sharp` before/after compositor, Firestore server-only queue, Pinterest RSS feed, Meta Graph API for Instagram/Facebook, and Cloud Scheduler).
 - `docs/WIKI.md` — Plain-language Italian technical wiki explaining all tools, libraries, security controls, and architectural choices.
 - `shared/` — Cross-stack TypeScript domain contracts (`shared/types/`) and single-source-of-truth limits/modes/themes/ages (`shared/config/`) shared by `backend/` and `web-app/`.
 - `packages/` — Generic, host-app agnostic reusable packages for multi-input Prompt & Batch API evaluation (`packages/prompt-eval-core/`, `packages/prompt-eval-backend/`, `packages/prompt-eval-frontend/`).
