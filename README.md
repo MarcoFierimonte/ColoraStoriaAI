@@ -7,8 +7,8 @@ Currently operating in **Phase 1 (Private Beta)** for instant single-page genera
 ## Repository Layout
 - `AGENTS.md` — Engineering guidelines enforcing Interface vs. Implementation module separation and mandatory Wiki/Requirements maintenance.
 - `DESIGN.md` — Formal neo-brutalist Design System specification (light-only policy, `--cs-*` tokens, WCAG contrast ratios, UI primitives & component state matrix).
-- `docs/REQUIREMENTS.md` — Versioned Product Requirements Wiki in Italian (`v1.25.0`: Phase 1 active specs, formal design system, `prompts/v4`, Admin `/admin` console, free coloring books & landing example curation, anonymous feedback, Repo & App Datasets, unified Prompt/Batch Lab telemetry, non-functional security/cost rules, Phase 2 roadmap, and changelog).
-- `docs/MARKETING.md` — Formalized Italian-market Phase 2 marketing & low-cost pricing strategy (`1.90–4.90 EUR` prepaid single-page packs, Stripe Italy, 100% free-tier/organic acquisition, and plain-language rationale).
+- `docs/REQUIREMENTS.md` — Versioned Product Requirements Wiki in Italian (`v1.26.0`: Phase 1 active specs, formal design system, `prompts/v4`, Admin `/admin` console, free coloring books & landing example curation, anonymous feedback, Repo & App Datasets, unified Prompt/Batch Lab telemetry, non-functional security/cost rules, Phase 2 roadmap, and changelog).
+- `docs/MARKETING.md` — Formalized Italian-market Phase 2 marketing & low-cost pricing strategy (`1.90–4.90 EUR` prepaid single-page packs, Stripe Checkout Italy with zero-account server-side credits activated immediately via cookie + email recovery link, 100% free-tier/organic acquisition, and plain-language rationale).
 - `docs/SOCIAL_AUTOMATION.md` — Step-by-step plan for free-tier programmatic social distribution (`Sharp` before/after compositor, Firestore server-only queue, Pinterest RSS feed, Meta Graph API for Instagram/Facebook, and Cloud Scheduler).
 - `docs/WIKI.md` — Plain-language Italian technical wiki explaining all tools, libraries, security controls, and architectural choices.
 - `shared/` — Cross-stack TypeScript domain contracts (`shared/types/`) and single-source-of-truth limits/modes/themes/ages (`shared/config/`) shared by `backend/` and `web-app/`.
@@ -86,7 +86,7 @@ flowchart LR
   subgraph External["AI Providers & Future Services"]
     Gemini["Google Gemini (gemini-nano-banana-2.1)<br/>Raster / SVG Line-Art Generation<br/>(Active)"]:::done
     OpenAI["OpenAI Image Adapter (gpt-image-1)<br/>(Pre-wired via Env)"]:::done
-    Monetization["Post-Beta Payments (Stripe TBD)<br/>& Email Delivery<br/>(Phase 2 Roadmap)"]:::pending
+    Monetization["Stripe Checkout Italy &<br/>Zero-Account Credit Packs<br/>+ Email Recovery (Phase 2)"]:::pending
   end
 
   Landing --> Creator
@@ -111,7 +111,7 @@ flowchart LR
 
 ### Status Summary
 - **Implemented (Phase 1 — Private Beta):** Neo-brutalist themeable landing UI (`theme.css`, `siteTemplate.ts`, `Navbar` burger menu, fixed-position 6-example `ExamplesCarousel` hero slider, inline `CreatorSection` right on the landing page), real-URL legal routes, **Fedele alla foto** (faithful outlines with zero theme leakage) vs **Creativa** (6 themes + 4 age groups exclusive to creative mode), single-photo validation (`JPG/PNG/WebP/AVIF`) & EXIF/resize (`<=1280px`), print-ready A4 PDF (`1-up`/`2-up`/`4-up` grayscale at 300 DPI) & PNG download, public free coloring books shelf (`#libri-gratuiti`: thematic covers, animated book-opening modal, per-page `PDF`/`PNG` and full-book A4 PDF), Admin curation of free books & landing examples (`free-books`, `free_books`/`landing_examples` on Firestore), personal Firestore invite access & atomic quotas (`beta-access`), dedicated Admin-Only `/admin` console accessible via the navbar burger menu (hosting reusable `packages/prompt-eval-*` **Prompt & Batch Lab** with Standard vs Batch `-50%` APIs, full prompt inspection/copy, ZIP/single downloads, free-tier Resend/Brevo email notifications, and Firestore-persisted run/item ratings & notes, plus `AdminFreeBooksPanel`, `AdminInvitesPanel` and `AdminTelemetryPanel`), `prompts/v4` (5 structured scene variants per theme + age-gated details), active `gemini-nano-banana-2.1` provider (`OpenAIColoringProvider` ready via env), and full Terraform IaC (`infra/`).
-- **Planned for Phase 2 (Future Roadmap):** Multi-page coloring book composition (`10–15` photos + cover), post-beta monetization model to be validated after beta feedback (credit packs / pay-per-page / subscription), async job queue & automated email delivery, and final commercial/legal copy alignment.
+- **Planned for Phase 2 (Future Roadmap):** Prepaid single-page credit packs (`1.90–4.90 EUR`, no subscription) via Stripe Checkout Italy with zero-account server-side credits (immediate `HttpOnly` cookie activation on the paying device + email recovery link for other devices), free watermarked preview without registration, automated free-tier social distribution (`docs/SOCIAL_AUTOMATION.md`), optional multi-page coloring book composition (`10–15` photos + cover), and final commercial/legal copy alignment.
 
 ## Scripts
 - `npm run dev` — Starts Express + Vite dev server (`NODE_ENV=development`) on port `3000`.

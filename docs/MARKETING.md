@@ -1,6 +1,6 @@
 # ColoraStoria — Strategia di Marketing & Prezzi (Fase 2)
 
-> **Versione:** `1.0.0`  
+> **Versione:** `1.1.0`  
 > **Data:** `2026-12-07`  
 > **Stato:** **Strategia formalizzata per la Fase 2 (post-beta, pagamenti abilitati — non ancora attiva)**  
 > **Mercato di riferimento:** **Italia**  
@@ -32,13 +32,18 @@ Queste regole definiscono il modello economico semplice della Fase 2: **costi fi
    - **Mini — `1,90 €` → `3` generazioni** (`0,63 €/pagina`) — *taglio d’ingresso "prezzo caffè" per provare senza rischi. Non scendere mai sotto `1,50 €` (es. `0,99 €`), perché le commissioni fisse dei pagamenti erodono troppo margine.*
    - **Standard — `2,90 €` → `6` generazioni** (`0,48 €/pagina`).
    - **Convenienza *(Più scelto)* — `4,90 €` → `10–12` generazioni** (`0,41–0,49 €/pagina`) — *a soli `2 €` in più rispetto allo Standard offre il doppio delle pagine.*
-4. **Prova gratuita anti-abuso (1 anteprima con watermark):** invece di regalare molte generazioni libere che bruciano credito AI con i curiosi, offrire **`1` anteprima gratuita a bassa risoluzione / con watermark leggero** (protetta da Cloudflare Turnstile e limite per account/email, costo ~`0,04 €`). L’utente vede subito il risultato sulla propria foto e può sbloccare il PDF A4 pulito acquistando un pacchetto.
-5. **Gateway di pagamento — Stripe Italia:** usare **Stripe** (`1,5% + 0,25 €` sulle carte europee standard, nessun canone fisso mensile). Per il solo mercato italiano evitare Merchant of Record esteri (come Paddle, `5% + ~0,46 €`), che sui micro-importi pesano molto di più.
-6. **Controllo costi infrastruttura & AI:**
+4. **Prova gratuita anti-abuso (1 anteprima con watermark, senza registrazione):** invece di regalare molte generazioni libere che bruciano credito AI con i curiosi, offrire **`1` anteprima gratuita a bassa risoluzione con watermark ben visibile** (protetta da **Cloudflare Turnstile**, cookie tecnico `HttpOnly` firmato, limite per IP e tetto giornaliero globale `MAX_DAILY_GENERATIONS`, senza chiedere account né email; costo ~`0,04 €`). L’utente vede subito il risultato sulla propria foto e può sbloccare il PDF A4 pulito acquistando un pacchetto.
+5. **Gateway di pagamento — Stripe Checkout Italia:** usare **Stripe Checkout** (`1,5% + 0,25 €` sulle carte europee standard, Apple Pay / Google Pay inclusi, nessun canone fisso mensile; email già raccolta da Stripe per ricevuta e recupero crediti). Per il solo mercato italiano evitare Merchant of Record esteri (come Paddle, `5% + ~0,46 €`), che sui micro-importi pesano molto di più.
+6. **Gestione crediti senza account (uso immediato sul dispositivo + recupero via email):**
+   - **Saldo lato server su Firestore (evoluzione di `beta-access`):** nessun login e nessuna password; il webhook firmato di Stripe (`checkout.session.completed`) accredita in modo idempotente (`stripeSessionId`) i crediti su Firestore, con scalatura atomica a ogni generazione e rimborso automatico in caso di errore AI.
+   - **Uso immediato sullo stesso dispositivo (zero passaggi extra):** al rientro da Stripe Checkout il server imposta subito il cookie `HttpOnly` firmato sul dispositivo usato per pagare. L’utente vede immediatamente il proprio saldo (es. *«10 crediti disponibili»*) e può generare subito le immagini senza aprire l’email né inserire codici.
+   - **Recupero su altri dispositivi dalla mail:** in parallelo il backend invia 1 email essenziale (Resend/Brevo Free Tier) con il **link personale di accesso** per ritrovare i crediti residui su PC, tablet o un altro telefono; è inoltre previsto un comando *«Recupera i miei crediti»* inserendo l’email usata su Stripe (con eventuale somma sul saldo già legato alla stessa email).
+   - **Regola UX (semplice e con pochi testi):** mantenere l’intero flusso pulito, diretto e privo di muri di testo — pochi messaggi brevi e chiari (saldo crediti ben visibile, conferma rapida del pagamento e una sola nota chiara sul link inviato via email per l’uso da altri dispositivi).
+7. **Controllo costi infrastruttura & AI:**
    - Mantenere lo stack serverless *scale-to-zero* (`Cloud Run`, `Firestore Native`, `Resend` o `Brevo` in Free Tier) con costi fissi tecnici nell’ordine di **`1–5 €/mese`**.
    - Usare il modello bilanciato/economico attivo (`gemini-nano-banana-2.1` ~`0,035 €/pagina`, oppure `gemini-3.1-flash-lite-image` ~`0,032 €/pagina`) mantenendo i ridimensionamenti lato server (`<= 1280 px`).
    - Tenere sempre attivi il tetto giornaliero globale (`MAX_DAILY_GENERATIONS`) e lo Spend Cap GCP (`infra/monitoring.tf`) per evitare spese impreviste.
-7. **Prerequisito fiscale prima dell’apertura ai pagamenti:** prima di attivare Stripe su un sito pubblico, confrontarsi con un commercialista per l’inquadramento corretto in Italia (Partita IVA / Regime Forfettario) e verificare la posizione **INPS** (ad esempio l’eventuale esonero dai contributi fissi per chi ha già un lavoro dipendente full-time).
+8. **Prerequisito fiscale prima dell’apertura ai pagamenti:** prima di attivare Stripe su un sito pubblico, confrontarsi con un commercialista per l’inquadramento corretto in Italia (Partita IVA / Regime Forfettario) e verificare la posizione **INPS** (ad esempio l’eventuale esonero dai contributi fissi per chi ha già un lavoro dipendente full-time).
 
 ---
 
@@ -127,3 +132,6 @@ $$\text{CAC} = \frac{\text{Costo di 1 clic}}{\text{Percentuale di visitatori che
 
 ### Perché Stripe Italia invece di un Merchant of Record?
 Un Merchant of Record (come Paddle, `5% + ~0,46 €`) è utilissimo quando vendi in tutto il mondo a `20–50 €` per evitare la gestione dell’IVA estera. Vendendo in **Italia** con micro-pagamenti da `1,90–4,90 €`, invece, la quota fissa da `~0,46 €` è quasi il doppio rispetto a quella di Stripe (`0,25 €`): tenere Stripe sul mercato italiano fa risparmiare circa **`0,25–0,38 €` netti su ogni singolo ordine**.
+
+### Perché crediti senza account (uso immediato + link via email)?
+Chiedere registrazione o password prima di un acquisto d’impulso da `1,90–4,90 €` aumenta gli abbandoni al checkout. Salvando invece il saldo su Firestore e attivandolo automaticamente sul dispositivo pagante tramite cookie `HttpOnly` firmato (riutilizzando l’architettura atomica già pronta in `beta-access`), l’utente inizia a generare in pochi secondi con zero passaggi extra, mentre l’email già raccolta da Stripe funge da chiave semplice per recuperare i crediti su altri dispositivi.
