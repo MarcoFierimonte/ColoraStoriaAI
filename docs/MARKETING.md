@@ -1,6 +1,6 @@
 # ColoraStoria — Strategia di Marketing & Prezzi (Fase 2)
 
-> **Versione:** `1.1.0`  
+> **Versione:** `1.2.0`  
 > **Data:** `2026-12-07`  
 > **Stato:** **Strategia formalizzata per la Fase 2 (post-beta, pagamenti abilitati — non ancora attiva)**  
 > **Mercato di riferimento:** **Italia**  
@@ -62,8 +62,8 @@ Finché il pacchetto massimo costa **`4,90 €`**, **non si comprano annunci a p
 1. **Disegni gratuiti da stampare come calamita (SEO Google + Pinterest):**
    - Mantenere attiva e visibile la sezione pubblica `#libri-gratuiti` (piccole raccolte gratuite di disegni pronti da stampare senza registrazione), dando a ogni raccolta una pagina o URL dedicato e descrittivo.
    - Chi cerca su Google o Pinterest *«disegni dinosauri da colorare PDF»* atterra gratuitamente sul sito, scarica un set gratuito e scopre subito sopra che può trasformare anche le *proprie foto* con `1,90–4,90 €`.
-2. **Social gestiti in automatico ([`docs/SOCIAL_AUTOMATION.md`](SOCIAL_AUTOMATION.md)):**
-   - Pubblicare **3–4 volte a settimana** contenuti visivi *«Prima → Dopo»* (foto originale + disegno B/N pronto da stampare) su **Pinterest** (via feed RSS), **Instagram** (Caroselli) e **Facebook Pagina** (più eventuale canale **Telegram**).
+2. **Preparatore Post Social & pubblicazione manuale assistita ([`docs/SOCIAL_AUTOMATION.md`](SOCIAL_AUTOMATION.md)):**
+   - **Scenario #1 di partenza — Pinterest:** preparare in `/admin?tab=social` **3 Pin a settimana** (`Sharp` `1000×1500` + Titolo/Descrizione SEO con Gemini) alternando **50% Pin «Disegni gratuiti»** (link `/#libri-gratuiti`) e **50% Pin «Prima → Dopo»** (link `/#crea`), pubblicandoli o programmandoli a mano in ~1 minuto tramite link diretto (zero API OAuth da mantenere, zero tool esterni a pagamento). Seguirà nello Scenario #2 la pubblicazione su **Instagram e Facebook Pagina** (Caroselli `4:5` tramite Meta Business Suite).
    - **Regola privacy ferrea sui social pubblici:** non usare **mai** foto caricate dagli utenti e non mostrare **mai** volti di minori reali; usare esclusivamente foto proprie o con licenza libera di animali, giocattoli, mezzi e paesaggi.
 3. **Passaparola stampato direttamente sui fogli A4:**
    - Inserire una firma discreta e non invasiva sul bordo inferiore dei PDF gratuiti e delle pagine generate (es. `Creato con ColoraStoria · colorastoria.it`): ogni foglio portato a scuola, dai nonni o a una festa diventa un biglietto da visita a costo zero.
@@ -73,7 +73,7 @@ Finché il pacchetto massimo costa **`4,90 €`**, **non si comprano annunci a p
    - **Micro-creator in baratto (0 €):** offrire pacchetti di crediti gratis a 15–20 piccole pagine italiane (`1.000–10.000` follower: mamme creative, maestre, profili pet) affinché mostrino il risultato sulle loro foto se l’app gli piace davvero.
 
 ### Regola 4 — Presenza umana minima (`~10 minuti/settimana`)
-L’automazione pubblica i contenuti al posto nostro, ma quando un genitore commenta sotto un post (*«Funziona anche coi gatti?»*, *«Quanto costa?»*) rispondere di persona in modo cordiale è ciò che trasforma la curiosità in fiducia e vendite. Inoltre, controllare settimanalmente la scheda `/admin?tab=feedback` per migliorare prompt e chiarezza del sito.
+La console `/admin?tab=social` prepara grafiche e testi SEO in pochi secondi così da pubblicare a mano in pochissimi minuti a settimana; in più, quando un genitore commenta sotto un post (*«Funziona anche coi gatti?»*, *«Quanto costa?»*) rispondere di persona in modo cordiale è ciò che trasforma la curiosità in fiducia e vendite. Inoltre, controllare settimanalmente la scheda `/admin?tab=feedback` per migliorare prompt e chiarezza del sito.
 
 ---
 

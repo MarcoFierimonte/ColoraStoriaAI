@@ -1,139 +1,191 @@
-# ColoraStoria — Strategia & Piano di Automazione Social via Codice
+# ColoraStoria — Preparatore Post Social & Distribuzione Organica (Fase 2)
 
-> **Versione:** `1.0.0`  
+> **Versione:** `2.0.0`  
 > **Data:** `2026-12-07`  
-> **Stato:** **Strategia e piano implementativo per la Fase 2 — non ancora implementato**  
+> **Stato:** **Strategia e piano implementativo pronti per lo Scenario #1 (Pinterest End-to-End) — non ancora implementato**  
 > **Documento collegato:** [`docs/MARKETING.md`](MARKETING.md)
 
 ---
 
-## 1. Obiettivo e filosofia («Autopilot con controllo qualità»)
+## 1. Filosofia («Prepara in 30 secondi, pubblica a mano in 1 clic»)
 
-L’obiettivo è pubblicare con costanza sui social a **costo `0 €`** sfruttando il codice e l’infrastruttura già presenti nel progetto (`Node.js`, `Express`, `Sharp`, `Gemini`, `Firestore Native`, `Cloud Run` e `Google Cloud Scheduler` in piano gratuito), evitando abbonamenti esterni (Buffer, Hootsuite, Zapier a pagamento, ecc.).
+L’obiettivo è massimizzare la qualità e la velocità di pubblicazione sui social a **costo `0 €`**, concentrando il codice esclusivamente sulla **preparazione assistita del kit post dentro `/admin?tab=social`** e lasciando all’umano la pubblicazione manuale tramite link diretti.
 
-Il principio guida è semplice: **la macchina fa il lavoro ripetitivo, l’umano mantiene controllo e contatto reale.**
-
-- **Cosa fa il codice in automatico:**
-  - Impagina le immagini *«Prima → Dopo»* nelle misure esatte di Instagram (`4:5`) e Pinterest (`2:3`).
-  - Genera bozze di didascalie in italiano, titoli SEO e hashtag con Gemini testo.
-  - Mantiene una coda ordinata su Firestore e pubblica **3–4 volte a settimana** agli orari migliori tramite Cloud Scheduler.
-  - Rinnova periodicamente i token Meta prima della scadenza.
-- **Cosa fa l’umano (pochi minuti a settimana):**
-  1. Carica o sceglie in `/admin` le coppie migliori *Foto + Disegno* e preme **`Approva`**.
-  2. Risponde a mano a eventuali commenti o domande degli utenti reali sotto i post.
-
----
-
-## 2. Strategia per canale (Cosa automatizzare al 100% e cosa no)
-
-| Canale | Priorità | Livello automazione | Costo API | Come funziona tecnicamente | Burocrazia / Limiti chiave |
-| :--- | :---: | :--- | :---: | :--- | :--- |
-| **Pinterest** | **#1** | **100% automatico** | **0 €** | **Feed RSS nativo** (`/rss/social.xml`) collegato al sito web verificato su Pinterest Business | **Zero API, zero token, zero App Review.** Pinterest legge il feed e pubblica i nuovi Pin entro 24 ore. Richiede dominio verificato (es. `colorastoria.it`). |
-| **Instagram** | **#2** | **100% automatico** | **0 €** | **Meta Graph API** (Caroselli 2 slide `4:5`, foto singole o Reels in 2 chiamate container) | Usato **solo sul nostro account** Business/Creator in *Development Mode* (account collegato a una Pagina Facebook e aggiunto come Admin/Tester nella Meta App) **NON richiede Meta App Review**. Max ~100 post/24h; il *Long-Lived Token* dura 60 giorni e va rinnovato via cron. |
-| **Facebook Pagina** | **#3** | **100% automatico** | **0 €** | **Meta Graph API** (stessa app e flusso di Instagram) | Nessun costo aggiuntivo; permette di pubblicare in contemporanea a Instagram. |
-| **Telegram Canale** | Opzionale | **100% automatico** | **0 €** | **Telegram Bot API** (una chiamata HTTP `sendPhoto` / `sendDocument`) | Setup in 5 minuti, nessuna approvazione o scadenza token complessa. Ottimo per un canale *«Disegni gratis della settimana»*. |
-| **TikTok** | Opzionale | **Semi-automatico** | **0 €** | **Content Posting API** | Senza audit ufficiale pubblica solo in privato o come **bozza** in app (`inbox`); inoltre su TikTok la musica di tendenza aggiunta dall’app incide molto sulle visualizzazioni. Conviene inviare la bozza (o scaricarla da `/admin`) e pubblicare a mano dal telefono in 1 minuto. |
+- **Cosa eliminiamo di proposito:** **nessuna app OAuth social, nessun rinnovo token Meta ogni 60 giorni, nessun cron su Cloud Scheduler, nessun abbonamento o limite di tool esterni** (niente Buffer, Metricool, Hootsuite o Zapier obbligatori).
+- **Cosa fa il codice (`/admin?tab=social`):**
+  - Pesca in 1 clic gli scatti e i disegni già pronti dagli *Esempi Landing*, dai *Libri Gratuiti* o dalle *Immagini disponibili* (oppure accetta un upload in RAM).
+  - Compone con `Sharp` il **Pin verticale Pinterest (`1000×1500 px`, formato `2:3`)** pronto per il download.
+  - Genera con `Gemini` (`gemini-3.1-flash-lite`, Free Tier Testo) una bozza di **Titolo SEO**, **Descrizione SEO**, **bacheca suggerita** e **link di destinazione**.
+  - Mantiene lo storico su Firestore (`social_posts`, collezione *server-only*) con gli stati `draft | ready | published` per evitare duplicati nel tempo.
+- **Cosa fa l’umano (~1 minuto per post):**
+  1. Scarica il Pin pronto, copia Titolo/Descrizione/Link in 1 clic e apre **Pinterest Crea Pin** dal link diretto in console.
+  2. Pubblica subito o programma nel calendario nativo gratuito di Pinterest, poi clicca **`Segna come pubblicato`**.
+  3. Risponde di persona agli eventuali commenti reali sotto i post.
 
 ---
 
-## 3. Regole editoriali, privacy e sicurezza
+## 2. Ordine dei canali
 
-1. **Frequenza sana (qualità > quantità):** pubblicare **3–4 post a settimana** (es. martedì, giovedì e sabato alle `18:00`), mai decine di post al giorno che vengono penalizzati come spam dagli algoritmi.
-2. **Regola ferrea sulla privacy (zero rischi legali):**
-   - **MAI usare foto caricate dagli utenti** (che peraltro restano solo in RAM come da `REQ-NFR-01`).
-   - **MAI mostrare volti di minori reali** sui profili social automatizzati.
-   - Usare **solo foto proprie o con licenza libera** (`CC0` / `CC BY` già verificate) di animali, giocattoli, veicoli, cibo simpatico e paesaggi.
-3. **Niente pubblicazione "alla cieca":** ogni contenuto creato entra in stato **`draft`**, diventa schedulabile solo dopo clic esplicito su **`Approva`** (`approved`) in `/admin`, e passa poi a `published` (o `failed` con errore leggibile).
-4. **Sicurezza architetturale (allineata ad [`AGENTS.md`](../AGENTS.md)):**
-   - La coda `social_queue` su Firestore è rigorosamente **server-only** (`allow read, write: if false` in [`firestore.rules`](../firestore.rules)).
-   - Gli endpoint automatici chiamati da Cloud Scheduler usano un segreto dedicato verificato in modo *timing-safe* tramite header `X-Cron-Secret` (come già fatto per `/api/admin/prompt-eval/poll-pending`).
-   - Tutti i token e segreti (Meta, Telegram) vivono in Google Secret Manager e variabili server, mai nel frontend.
+| Priorità | Canale | Formato kit in `/admin?tab=social` | Link diretto di pubblicazione | Note operative |
+| :---: | :--- | :--- | :--- | :--- |
+| **#1 (Attivo nel piano)** | **Pinterest** | Pin verticale **`1000×1500` (`2:3`)** + Titolo/Descrizione SEO + Bacheca + Link | [`https://www.pinterest.com/pin-creation-tool/`](https://www.pinterest.com/pin-creation-tool/) | Motore di ricerca visivo che funziona già da `0` follower, link cliccabile diretto su ogni Pin, scheduler nativo gratuito fino a 30 giorni avanti, durata organica di mesi + visibilità su Google Immagini. |
+| **#2 (Scenario #2 futuro)** | **Instagram + Facebook Pagina** | Slide carosello `1080×1350` (`4:5`) *Prima → Dopo* + didascalia/hashtag | [`https://business.facebook.com/latest/composer`](https://business.facebook.com/latest/composer) | Composer ufficiale gratuito **Meta Business Suite** per pubblicare o programmare insieme IG + FB (inclusi caroselli) oppure Web Share da telefono. |
+| **#3 (Opzionali futuri)** | **TikTok / Telegram / RSS** | Video breve / post disegno gratuito / eventuale feed `/rss/social.xml` | `tiktok.com/tiktokstudio/upload` | Da valutare solo dopo aver validato i clic reali portati da Pinterest e Instagram. |
 
 ---
 
-## 4. Architettura tecnica prevista (coerente con `AGENTS.md`)
+## 3. Scenario #1 End-to-End: Pinterest (dall’Admin al clic sul sito)
 
-L’integrazione rispetterà la separazione **Interfaccia vs Implementazione** già adottata in `backend/src/modules/` e `web-app/src/modules/`:
+### Setup iniziale una tantum (~15 minuti, fuori dal codice)
+1. **Account Pinterest Business (gratis):** creare il profilo Business dedicato a ColoraStoria.
+2. **Rivendicazione sito web:** collegare/verificare il dominio proprietario (es. `colorastoria.it`) tramite meta tag HTML o record DNS (sblocca statistiche complete e attribuzione sul profilo).
+3. **Creare 4–5 bacheche con nomi ricercati dagli utenti (SEO):**
+   - `Disegni da colorare gratis A4 (PDF)`
+   - `Foto trasformate in disegni da colorare`
+   - `Disegni animali da colorare (cani e gatti)`
+   - `Attività creative per bambini 2-8 anni`
+   - *(Più bacheche stagionali pubblicate in anticipo: Natale, Carnevale, Pasqua, Estate).*
+
+### Come raggiungiamo le persone una volta creato il post
+Pinterest non premia chi ha più follower, ma chi risponde meglio alle ricerche visive. Il traffico organico arriva da **4 leve concrete**:
+
+1. **SEO Pinterest su 3 segnali letti dall’algoritmo:**
+   - **Testo leggibile sull’immagine Pin** (riconosciuto via OCR da Pinterest);
+   - **Titolo + Descrizione SEO** con parole cercate davvero da genitori e maestre (*«disegni da colorare A4»*, *«attività bambini»*, *«foto trasformata in disegno»*);
+   - **Nome della bacheca** coerente con la ricerca.
+2. **Alternanza 50% / 50% tra due tipi di Pin:**
+   - **50% Pin «Disegni gratuiti» (`free_drawing`) → link `/#libri-gratuiti`:** calamita ad alto volume di ricerche (*«Scarica gratis disegni da colorare A4 PDF»*) e zero barriere; una volta sul sito, il visitatore scopre subito sopra `#crea`.
+   - **50% Pin «Prima → Dopo» (`before_after`) → link `/#crea`:** vetrina immediata che mostra una foto vera trasformata in disegno B/N, intercettando chi vuole farlo con la foto del proprio animale, giocattolo o ricordo di famiglia.
+3. **Salvataggi & stagionalità in anticipo:** ogni salvataggio nelle bacheche personali di genitori/maestre rilancia il Pin ad altri utenti simili; per feste e periodi scolastici conviene pubblicare **30–45 giorni prima**.
+4. **Ritmo leggero e costante:** **`3` Pin a settimana** (preparabili e programmabili in blocco in ~15 minuti la domenica nello scheduler integrato di Pinterest). Mettere in conto **3–6 settimane** realistiche di avvio e misurare nelle Analytics gratuite di Pinterest **Salvataggi** e soprattutto **Clic in uscita** verso il sito.
+
+### Regola ferrea sulla privacy (non negoziabile)
+- **MAI** usare foto caricate dagli utenti (che restano solo in RAM come da `REQ-NFR-01`).
+- **MAI** mostrare volti di minori reali sui profili social.
+- Usare **solo** foto proprie o con licenza libera verificata (`CC0` / `CC BY`) di animali, giocattoli, veicoli e paesaggi, oppure disegni B/N dei *Libri Gratuiti*.
+- Nella UI `/admin?tab=social` è obbligatoria una checkbox di conferma privacy prima di generare, salvare o scaricare il kit.
+
+---
+
+## 4. Architettura tecnica Scenario #1 (coerente con `AGENTS.md` e `DESIGN.md`)
+
+L’implementazione rispetta rigorosamente la separazione **Interfaccia vs Implementazione** (`*.interface.ts` + `implementations/` + barrel `index.ts`), i limiti di import controllati da `eslint.config.mjs`, le regole *server-only* su Firestore e le primitive del design system in `DESIGN.md`.
 
 ```mermaid
 flowchart LR
-  Admin["Console Admin (/admin?tab=social)"] -->|"1. Carica/sceglie coppia + Approva"| Queue["Coda Firestore (social_queue)"]
-  Composer["SharpMediaComposer + Gemini Testo"] -->|"2. Genera JPG 4:5, Pin 2:3 e caption"| Queue
-  Scheduler["Cloud Scheduler Free Tier (3x/sett.)"] -->|"3. POST /api/admin/social/publish-next (X-Cron-Secret)"| Router["SocialAutomationRouter"]
-  Router -->|"Legge prossimo approved"| Queue
-  Router -->|"Pubblica Carosello/Post"| Meta["MetaGraphPublisher (Instagram + Facebook)"]
-  Router -->|"Marca published"| Rss["Feed RSS (/rss/social.xml) + Media URL"]
-  Rss -->|"Importa Pin entro 24h"| Pinterest["Pinterest Business"]
-  Router -.->|"Opzionale"| Telegram["TelegramSocialPublisher"]
+  Admin["Console Admin (/admin?tab=social)"] -->|"1. Sceglie sorgente + conferma privacy"| Router["SocialPostsRouter (/api/admin/social-posts)"]
+  Router --> Composer["SharpSocialPinComposer (1000×1500 Pin)"]
+  Router --> CopyGen["GeminiSocialCopyGenerator (gemini-3.1-flash-lite)"]
+  Router --> Store["FirestoreSocialPostStore (social_posts + assets)"]
+  Router -->|"2. Anteprima, testi SEO, download PNG/JPEG"| Admin
+  Admin -->|"3. Copia testi + Apri Pinterest (link diretto) + Segna pubblicato"| Store
 ```
 
-### Struttura modulare pianificata
-- **Contratti condivisi (`shared/`):**
-  - `shared/types/socialAutomation.ts` — stati coda (`draft | approved | published | failed`), DTO post social, config canali e risultati pubblicazione (zero SDK esterni).
-- **Modulo Backend (`backend/src/modules/social-automation/`):**
-  - `socialAutomation.interface.ts` — interfacce pure (`SocialQueueStore`, `SocialMediaComposer`, `SocialChannelPublisher`, `SocialAutomationService`).
-  - `implementations/firestoreSocialQueueStore.ts` — persistenza coda su Firestore Native (`social_queue/{postId}`, più variante in-memory per sviluppo/test locali).
-  - `implementations/sharpSocialMediaComposer.ts` — composizione automatica delle grafiche tramite `sharp` già presente nel progetto.
-  - `implementations/rssSocialFeedGenerator.ts` — generazione XML RSS 2.0 per Pinterest.
-  - `implementations/metaGraphPublisher.ts` — client REST nativo (`fetch`) per Meta Graph API (caroselli Instagram, post Facebook e rinnovo token).
-  - `implementations/telegramSocialPublisher.ts` — adapter opzionale per canale Telegram via Bot API.
-  - `index.ts` — export pubblico e singleton cablato con Dependency Injection.
-- **Route Express (`backend/src/routes/socialAutomationRoutes.ts`):**
-  - Route protette da Admin (e `X-Cron-Secret` per i cron): `POST /api/admin/social/posts`, `POST /api/admin/social/posts/:id/approve`, `POST /api/admin/social/publish-next`, `POST /api/admin/social/refresh-tokens`.
-  - Route pubbliche in sola lettura per i crawler dei social: `GET /rss/social.xml` e `GET /api/social/media/:postId/:variant.jpg` (serve solo asset di post già approvati/pubblicati).
-- **Frontend Admin (`web-app/src/modules/social-automation/` + `AdminSocialPanel`):**
-  - Nuova scheda **`Social`** dentro `/admin?tab=social` (code-split come le altre schede admin).
+### Inventario moduli & contratti previsti
+
+1. **Contratti condivisi (`shared/types/socialPosts.ts`, riesportato da `shared/types/index.ts`):**
+   - Zero import SDK (`express`, `sharp`, `@google/genai`, `firebase*`, `react`, `node:*`).
+   - Tipi puri:
+     - `SocialPostChannel = 'pinterest'` *(estendibile in Scenario #2)*
+     - `SocialPostKind = 'before_after' | 'free_drawing'`
+     - `SocialPostStatus = 'draft' | 'ready' | 'published'`
+     - `SocialPostSourceKind = 'landing_example' | 'free_book_page' | 'ready_drawing' | 'custom_upload'`
+     - `SocialPostSourceItem`, `AdminSocialSourcesResponse`
+     - `SocialPostSummaryDto`, `SocialPostDetailDto`
+     - `CreateSocialPostRequest`, `UpdateSocialPostRequest`, `GenerateSocialCopyResponse`
+
+2. **Modulo Backend (`backend/src/modules/social-posts/`):**
+   - `socialPosts.interface.ts`: interfacce pure (`SocialPostStore`, `SocialPinComposer`, `SocialCopyGenerator`, `SocialPostsService`) ed errore tipizzato `SocialPostsError` (con `statusCode` e `code`).
+   - `implementations/firestoreSocialPostStore.ts` e `implementations/inMemorySocialPostStore.ts`:
+     - Persistenza di metadati e bozze SEO in `social_posts/{postId}` e degli asset binari/data-URL (Pin master `1000×1500` e anteprima WebP leggera) nella sottocollezione `social_posts/{postId}/assets/{assetId}`, restando ampiamente sotto il limite `1 MB` per documento Firestore.
+     - Selezionati da `SOCIAL_POSTS_STORE` in `backend/src/modules/config/envConfig.ts` (`memory` default in `development`, `firestore` default in `production`).
+   - `implementations/sharpSocialPinComposer.ts`:
+     - Compone con `sharp` il Pin verticale **`1000×1500` (`2:3`)** + anteprima leggera `.webp` sia per layout **`before_after`** (foto originale sopra, freccia/divisore visivo, disegno B/N sotto, titolo leggibile e firma `colorastoria.it`) sia per **`free_drawing`** (disegno B/N pulito su foglio A4 stilizzato, etichetta `GRATIS · A4 PDF`, titolo e firma `colorastoria.it`).
+     - Esegue escape XML sicuro su tutti i testi iniettati in eventuali overlay SVG e non dipende da font di sistema fragili nel container Linux `node:24-slim` (usare family fallback sicuri `sans-serif` o font/SVG verificati in `tests/`).
+   - `implementations/geminiSocialCopyGenerator.ts`:
+     - Usa `@google/genai` con il modello **`gemini-3.1-flash-lite`** (Free Tier Testo) e schema JSON strutturato per proporre in italiano: `overlayHeadline`, `seoTitle`, `seoDescription`, `suggestedBoard`, `keywords`.
+     - Include un **fallback deterministico offline** pulito quando `GEMINI_API_KEY` non è impostata o in test locali, senza mai bloccare la creazione del Pin.
+   - `implementations/defaultSocialPostsService.ts`:
+     - Riceve via Constructor DI `FreeBooksService`, `ServerMediaValidator`, `SocialPostStore`, `SocialPinComposer`, `SocialCopyGenerator` e `appBaseUrl` (da `ServerConfig.appBaseUrl` con fallback `https://colorastoria.it`).
+     - Risolve i sorgenti da esempi landing, disegni pronti e pagine dei libri gratuiti (oppure upload in memoria `multer.memoryStorage()`), verifica la conferma privacy esplicita, costruisce i link di destinazione (`/#crea` o `/#libri-gratuiti`), orchestra composizione + copy + salvataggio/aggiornamento/eliminazione.
+   - `index.ts`: barrel pubblico e singleton cablato.
+
+3. **Route Express Admin-Only (`backend/src/routes/socialPostsRoutes.ts`, montata in `backend/server.ts` su `/api/admin/social-posts`):**
+   - **Zero route pubbliche o cron nello Scenario #1:** ogni endpoint verifica `authTokenVerifier.verifyOptionalRequest(req)` con `isAdmin === true` (altrimenti `401`/`403`).
+   - Endpoint:
+     - `GET /sources` → sorgenti disponibili (*Esempi Landing*, *Libri Gratuiti*, *Immagini disponibili*)
+     - `GET /` → elenco post con filtro opzionale `?status=draft|ready|published`
+     - `GET /:postId` → dettaglio completo con anteprima, copy SEO, bacheca e link
+     - `POST /` → crea Pin `1000×1500` + bozza SEO (supporta JSON da sorgente esistente o `multipart/form-data` in memoria)
+     - `PATCH /:postId` → aggiorna titolo/descrizione/bacheca/link, cambia stato (`ready` / `published`) o salva `publishedUrl` opzionale
+     - `POST /:postId/regenerate-copy` → rigenera la bozza testo SEO (e opzionalmente aggiorna l’overlay immagine)
+     - `GET /:postId/pin-image` → download diretto dell’immagine Pin `1000×1500` (`Content-Disposition: attachment`)
+     - `DELETE /:postId` → elimina bozza/post e relativi asset nella sottocollezione
+
+4. **Sicurezza Firestore (`firestore.rules` & `firebase-blueprint.json`):**
+   - `social_posts/{postId}` e `social_posts/{postId}/assets/{assetId}` rigorosamente **`allow read, write: if false`**.
+
+5. **Frontend Admin (`web-app/src/modules/social-posts/` + `AdminSocialPanel.tsx`):**
+   - `web-app/src/modules/social-posts/`: `socialPosts.interface.ts`, `implementations/fetchSocialPostsClient.ts`, `index.ts`.
+   - `web-app/src/config/adminRoutes.ts`: aggiungere `'social'` a `AdminServiceTab`, `ADMIN_TABS` e `parseAdminTabFromSearch`.
+   - `web-app/src/components/AdminPage.tsx`: aggiungere icona tab (es. `Share2` da `lucide-react`) e rendering di `<AdminSocialPanel />`.
+   - `web-app/src/components/AdminSocialPanel.tsx`:
+     - Costruito esclusivamente con primitive `DESIGN.md` (`UiCard`, `UiButton`, `UiBadge`, `UiInput`, `UiSelect`, `UiTextarea`, `UiToast`, `ModalDialog`), zero `!important` e testi brevi e chiari in italiano:
+       1. Scelta tipo Pin (*Prima → Dopo* o *Disegno Gratuito*), selezione rapida della sorgente (o upload foto+disegno) e **checkbox privacy obbligatoria** (*«Confermo che non è una foto caricata dagli utenti e non contiene volti di minori reali»*).
+       2. Anteprima visiva del Pin `1000×1500` (con zoom su `<ModalDialog>`), modifica rapida di Titolo SEO, Descrizione SEO, Bacheca consigliata e Link di destinazione + pulsante `Rigenera testi`.
+       3. Pulsanti **Copia** 1-clic per Titolo, Descrizione e Link + **`Scarica Pin (1000×1500)`** (con supporto opzionale Web Share su mobile) + link diretto esterno **`Apri Pinterest (Crea Pin)`** (`target="_blank" rel="noopener noreferrer"`) + pulsante **`Segna come pubblicato`**.
+       4. Elenco compatto sotto con filtri (`Tutti` / `Pronti` / `Pubblicati`), data pubblicazione, bacheca e cancellazione per non ripetere mai gli stessi contenuti.
 
 ---
 
-## 5. Piano implementativo semplice, Step by Step
+## 5. Piano di Implementazione Step-by-Step (Pronto per una nuova chat)
 
-Ogni passo produce un risultato utile e verificabile in autonomia, senza dover fare tutto insieme.
+Eseguire i passi nell’ordine indicato rispettando [`AGENTS.md`](../AGENTS.md) e [`DESIGN.md`](../DESIGN.md):
 
-### Step 0 — Prerequisiti e setup account (fuori dal codice)
-1. **Acquistare e collegare il dominio proprio** (es. `colorastoria.it`) a Cloud Run, aggiornando `APP_BASE_URL` e i tag canonici.
-2. **Pinterest Business (gratis):** creare l’account Business e **rivendicare/verificare il sito web** tramite meta tag o record DNS.
-3. **Instagram & Facebook (gratis):**
-   - Impostare il profilo Instagram come account **Professionale (Business o Creator)** e collegarlo a una **Pagina Facebook** dedicata a ColoraStoria.
-   - Creare un’app su *Meta for Developers*, lasciarla in **Development Mode**, aggiungere il proprio profilo nei ruoli dell’app (*Admin/Tester*) e generare il primo token con i permessi di pubblicazione Instagram/Pagina.
-4. *(Opzionale)* Creare un canale Telegram pubblico e un bot con `@BotFather` se si vuole distribuire anche i disegni gratis su Telegram.
+1. **Contratti & Configurazione:**
+   - Creare `shared/types/socialPosts.ts` ed esportarlo da `shared/types/index.ts`.
+   - Aggiungere `SOCIAL_POSTS_STORE` (`'firestore' | 'memory'`) a `backend/src/modules/config/envConfig.ts` e documentarlo in `.env.example`.
+2. **Database Rules & Blueprint:**
+   - Aggiungere `social_posts` (e sottocollezione `assets`) come *server-only* (`allow read, write: if false`) in `firestore.rules` e aggiornare `firebase-blueprint.json`.
+3. **Modulo Backend `social-posts`:**
+   - Creare `backend/src/modules/social-posts/socialPosts.interface.ts`.
+   - Implementare `inMemorySocialPostStore.ts` e `firestoreSocialPostStore.ts` (con pulizia sottocollezione `assets` alla cancellazione).
+   - Implementare `sharpSocialPinComposer.ts` (output `1000×1500` per `before_after` e `free_drawing` + preview `.webp`).
+   - Implementare `geminiSocialCopyGenerator.ts` (`gemini-3.1-flash-lite` + fallback deterministico offline).
+   - Implementare `defaultSocialPostsService.ts` e cablare `index.ts`.
+4. **Route Express & Server Wiring:**
+   - Creare `backend/src/routes/socialPostsRoutes.ts` (auth Admin obbligatoria + upload `multer.memoryStorage()` per eventuale sorgente custom).
+   - Montare `/api/admin/social-posts` in `backend/server.ts`.
+5. **Modulo Frontend & UI `/admin?tab=social`:**
+   - Creare `web-app/src/modules/social-posts/` (`socialPosts.interface.ts`, `implementations/fetchSocialPostsClient.ts`, `index.ts`).
+   - Aggiornare `web-app/src/config/adminRoutes.ts` e `web-app/src/components/AdminPage.tsx` per registrare la scheda `social`.
+   - Creare `web-app/src/components/AdminSocialPanel.tsx` con le primitive `DESIGN.md` e il flusso a 4 blocchi descritto sopra.
+6. **Test Automatici & Aggiornamento Documentazione:**
+   - Creare `tests/social-posts.test.ts` per verificare:
+     - dimensioni reali `1000×1500` generate da `SharpSocialPinComposer` per entrambi i layout;
+     - protezione HTTP `401`/`403` sugli endpoint `/api/admin/social-posts/*`, creazione/aggiornamento/download/cancellazione con Admin mockato e conferma privacy obbligatoria;
+     - fallback deterministico copy SEO e coerenza della regola `social_posts` in `firestore.rules`.
+   - Aggiornare `AGENTS.md` (tabella moduli + lista collezioni server-only), `docs/REQUIREMENTS.md` (spostare `REQ-FUT-05` nella sezione implementata, bump versione e changelog), `docs/WIKI.md` (nuova voce in italiano su `social-posts`) e `README.md`.
+7. **Verifica Finale & Deploy:**
+   - Eseguire `npm run lint`, `npm test`, `npm run build` e verificare `GET /api/health` su porta `3000`.
+   - Fare commit e push su `origin/main`, applicare l’eventuale aggiornamento `firestore.rules` via Terraform mirato e distribuire la nuova build su Cloud Run (`colorastoria`, `europe-west1`).
 
-### Step 1 — Fondamenta backend: coda Firestore & compositore grafiche `Sharp`
-1. Creare `shared/types/socialAutomation.ts` con i tipi di stato (`draft`, `approved`, `published`, `failed`) e le varianti media.
-2. Aggiornare `firestore.rules` (regola `allow read, write: if false` su `social_queue`) e `firebase-blueprint.json`.
-3. Implementare `FirestoreSocialQueueStore` (con fallback `InMemorySocialQueueStore` per sviluppo locale e test) e la rotta pubblica cache-friendly per servire le immagini dei post approvati.
-4. Implementare `SharpSocialMediaComposer` per generare automaticamente da ogni coppia *Foto originale + Disegno B/N*:
-   - **Carosello Instagram (`1080×1350`, 4:5):** Slide 1 = *Foto originale* con fascia pulita *«Scorri per vedere il disegno →»*; Slide 2 = *Disegno da colorare* + piccola firma `colorastoria.it`.
-   - **Pin verticale Pinterest (`1000×1500`, 2:3):** Foto originale in alto, freccia visiva, disegno B/N in basso e intestazione leggibile con parole chiave (*«Foto trasformata in disegno da colorare A4»*).
-5. Aggiungere un piccolo helper su Gemini testo per proporre in bozza titolo SEO Pinterest, didascalia Instagram in italiano e 5–8 hashtag pertinenti.
+### Criteri di Accettazione (Definition of Done)
+- Un Admin autenticato apre `/admin?tab=social`, sceglie una coppia esistente o un disegno gratuito, spunta la conferma privacy e genera in pochi secondi un Pin **`1000×1500` px** con titolo SEO, descrizione SEO, bacheca consigliata e link pronto (`/#crea` o `/#libri-gratuiti`).
+- Il download dell’immagine Pin, i pulsanti **Copia** 1-clic, il link diretto a `https://www.pinterest.com/pin-creation-tool/` e il cambio stato **`Segna come pubblicato`** funzionano end-to-end persistendo su Firestore.
+- `npm run lint`, `npm test` e `npm run build` passano con `0` errori e `0` warning bloccanti.
 
-### Step 2 — Scheda `/admin?tab=social` (coda e approvazione in 1 clic)
-1. Creare il client `web-app/src/modules/social-automation/` e il pannello `AdminSocialPanel` dentro `AdminPage`.
-2. Permettere in pochi clic di:
-   - pescare una coppia dagli **Esempi Landing** / **Immagini disponibili** già curate (oppure caricarne una nuova);
-   - vedere subito l’anteprima delle 2 grafiche generate da `Sharp`;
-   - ritoccare velocemente titolo/didascalia e premere **`Approva in coda`** (o **`Scarica grafiche`** per pubblicare subito a mano anche prima di finire gli step successivi).
+### Insidie da evitare
+- **Confini ESLint (`eslint.config.mjs`):** mai importare SDK (`@google/genai`, `firebase*`, `sharp`, `express`, `react`) in `shared/` o `*.interface.ts`, né importare da `implementations/` fuori da `index.ts`.
+- **Rendering testi in `Sharp` su Linux/Docker:** `node:24-slim` non ha tutti i font desktop preinstallati; fare sempre escape XML sicuro nei template SVG e verificare visivamente o nei test che i testi sull’immagine Pin siano resi correttamente (eventualmente incorporando/usando font locali o layout grafici puliti).
+- **Limite `1 MB` Firestore:** mai salvare il buffer del Pin `1000×1500` dentro il documento principale `social_posts/{postId}` — usare sempre la sottocollezione `assets/{assetId}`.
+- **Nessuna route pubblica non richiesta:** in Scenario #1 niente `/rss/social.xml`, niente Meta OAuth, niente `X-Cron-Secret` o Cloud Scheduler.
+- **UI conforme a `DESIGN.md`:** usare solo token `--cs-*` e primitive `Ui*`, zero `!important` Tailwind.
 
-### Step 3 — Automazione Pinterest via Feed RSS (0 OAuth, zero token)
-1. Esporre `GET /rss/social.xml` leggendo da `social_queue` gli ultimi post in stato `published` (ogni item RSS contiene titolo SEO, descrizione, link al sito e URL diretto del Pin `1000×1500` in `<media:content>`/`<enclosure>`).
-2. Implementare `POST /api/admin/social/publish-next` protetto da `X-Cron-Secret`: estrae il primo post `approved` più vecchio e lo aggiorna (in questo step lo marca subito `published` così entra nel feed RSS).
-3. Configurare il **Cron Job #1 su Google Cloud Scheduler** (Free Tier) con cadenza `3` volte a settimana (es. `0 18 * * 2,4,6` su `Europe/Rome`).
-4. Incollare l’URL `https://<tuo-dominio>/rss/social.xml` nelle impostazioni **Claimed Website / RSS Auto-Publish** di Pinterest Business e verificare che i primi Pin vengano creati da soli entro 24 ore.
+---
 
-### Step 4 — Automazione Instagram & Facebook (Meta Graph API)
-1. Aggiungere in `.env.example`, `backend/src/modules/config/envConfig.ts` e Secret Manager/Terraform le variabili necessarie (`META_IG_USER_ID`, `META_PAGE_ID`, `META_ACCESS_TOKEN`, `META_APP_ID`, `META_APP_SECRET`, `SOCIAL_CRON_SECRET`).
-2. Implementare `MetaGraphPublisher`:
-   - per **Instagram Carosello**: crea i 2 container figli (`is_carousel_item: true`) puntando agli URL pubblici generati allo Step 1, crea il container padre (`CAROUSEL`), attende `status_code === 'FINISHED'` con breve polling controllato e invia `/media_publish`;
-   - per **Facebook Pagina**: pubblica foto/carosello con link pulito al sito;
-   - gestisce il fallimento parziale tracciando per canale l’esito (`instagramPostId`, `facebookPostId`, `lastError`) così un errore su un canale non fa ripubblicare per sbaglio l’altro.
-3. Implementare `POST /api/admin/social/refresh-tokens` per scambiare/estendere il *Long-Lived Token* Meta (durata 60 giorni) e aggiungere il **Cron Job #2 su Cloud Scheduler** (una volta al mese, sempre dentro i 3 job gratuiti).
-4. Eseguire 2–3 pubblicazioni reali di prova controllando formattazione, taglie `4:5` e link.
+## 6. Espansioni future (Scenario #2+, fuori dallo scope attuale)
 
-### Step 5 — Estensioni opzionali (Telegram & TikTok semi-automatico)
-1. **Canale Telegram (facile):** implementare `TelegramSocialPublisher` usando `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHANNEL_ID` dentro `publish-next` per pubblicare disegni gratuiti della settimana sul canale.
-2. **TikTok semi-automatico:** aggiungere in `/admin?tab=social` un’esportazione video breve (`6–8` secondi: foto originale → transizione → disegno pronto) o l’invio come **bozza (`inbox`)** via TikTok Content Posting API, così da aprirla dal telefono e pubblicarla con musica di tendenza in 1 minuto.
-
-### Step 6 — Monitoraggio, test e manutenzione minima
-1. Aggiungere la suite automatica `tests/social-automation.test.ts` per verificare: generazione XML RSS valida, composizione immagini `Sharp` nelle dimensioni `1080×1350` e `1000×1500`, transizioni di stato della coda, protezione `X-Cron-Secret` e chiamate simulate a Meta Graph API.
-2. Aggiungere una notifica email automatica (riusando l’adapter **Resend/Brevo** già presente nel repo) se `publish-next` o `refresh-tokens` falliscono, evitando che il sistema si fermi silenziosamente per un token scaduto.
-3. Mostrare in `/admin?tab=social` un piccolo riepilogo dello stato (prossimi post in coda, ultimo invio riuscito, eventuali errori da ritentare).
+Quando il flusso Pinterest sarà rodato e vorrai espandere agli altri canali, basterà estendere lo stesso modulo `social-posts` senza riscriverlo:
+- **Scenario #2 — Instagram + Facebook Pagina:** aggiungere a `SharpSocialPinComposer` l’esportazione delle 2 slide **`1080×1350` (`4:5`)** (*Slide 1: foto + invito a scorrere; Slide 2: disegno + firma*), generare didascalia/hashtag IG+FB e aggiungere il link diretto a **Meta Business Suite** (`https://business.facebook.com/latest/composer`).
+- **Scenario #3 — TikTok / Telegram / RSS opzionale:** esportazione video breve o clip per TikTok Studio, invio rapido a un eventuale canale Telegram, oppure aggiunta di `GET /rss/social.xml` solo se in futuro si vorrà collegare l’import automatico RSS su Pinterest.
