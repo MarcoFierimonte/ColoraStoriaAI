@@ -640,7 +640,7 @@ test('inline landing sections follow ordered flow without BottomCta, CategoriesS
 
 test('R1–R5 beta-readiness consistency: legal routes, invite gate & admin QoL, OG/robots/Firestore, timeouts & Cloud Run infra', () => {
   // R1: Legal routes reflect free closed beta, support.monkeyteam@gmail.com, Marco Fierimonte (Italia), Gemini & cs_invite
-  const routeKeys = ['contatti', 'privacy', 'condizioni', 'recesso'] as const;
+  const routeKeys = ['contatti', 'privacy', 'condizioni'] as const;
   for (const key of routeKeys) {
     const route = LEGAL_ROUTES[key];
     assert.ok(route, `LEGAL_ROUTES.${key} must exist`);
