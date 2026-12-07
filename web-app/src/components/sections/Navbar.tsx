@@ -10,10 +10,8 @@ export function Navbar({
   onLogoClick,
 }: NavbarProps) {
   return (
-    <header className="sticky top-0 z-30 border-b-2 border-[var(--cs-border)]/15 bg-[var(--cs-bg)]/95 backdrop-blur-sm">
-      <div
-        className={isOnAdminPage ? 'mx-auto max-w-[1220px] px-4' : 'cs-wrap'}
-      >
+    <header className="cs-navbar">
+      <div className={isOnAdminPage ? 'cs-wrap-admin' : 'cs-wrap'}>
         <nav
           className="flex items-center justify-center py-3"
           aria-label="Principale"

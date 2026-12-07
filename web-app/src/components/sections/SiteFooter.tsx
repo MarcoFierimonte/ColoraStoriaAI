@@ -14,6 +14,7 @@ import {
 import type { AdminServiceTab } from '../../config/adminRoutes';
 import { LEGAL_ROUTES, type LegalRouteSlug } from '../../config/legalRoutes';
 import { SITE_TEMPLATE } from '../../config/siteTemplate';
+import { UiIcon } from '../ui';
 
 export interface SiteFooterProps {
   isSigningIn?: boolean;
@@ -98,7 +99,7 @@ export function SiteFooter({
         <div>
           <a
             href="/"
-            className="cs-logo !text-[1rem]"
+            className="cs-logo cs-logo-sm"
             onClick={(event) => {
               event.preventDefault();
               onNavigateHome();
@@ -127,7 +128,7 @@ export function SiteFooter({
               }}
               className="cs-btn cs-btn-compact cs-btn-yellow"
             >
-              <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <UiIcon icon={Smartphone} size="sm" />
               <span>Installa app</span>
             </button>
             <span
@@ -174,25 +175,16 @@ export function SiteFooter({
                 }
                 aria-expanded={menuOpen}
                 aria-controls={menuPanelId}
+                data-active={menuOpen || isOnAdminPage ? 'true' : undefined}
                 onClick={() => {
                   if (!supportsPopover) {
                     setMenuOpen((prev) => !prev);
                   }
                 }}
-                className={`cs-footer-admin-trigger inline-flex items-center justify-center gap-2 h-[40px] px-3 rounded-[10px] border-[3px] border-[var(--cs-border)] text-[var(--cs-ink)] shadow-[3px_3px_0_var(--cs-border)] cursor-pointer transition-[translate,box-shadow,background-color] active:[translate:3px_3px] active:shadow-none ${
-                  menuOpen || isOnAdminPage
-                    ? 'bg-[var(--cs-mint)]'
-                    : 'bg-[var(--cs-surface)] hover:bg-[var(--cs-yellow)]'
-                }`}
+                className="cs-footer-admin-trigger"
               >
-                {menuOpen ? (
-                  <X className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Menu className="h-4 w-4" aria-hidden="true" />
-                )}
-                <span className="text-sm font-bold">
-                  {menuOpen ? 'Chiudi' : 'Menu Admin'}
-                </span>
+                <UiIcon icon={menuOpen ? X : Menu} size="sm" />
+                <span>{menuOpen ? 'Chiudi' : 'Menu Admin'}</span>
               </button>
 
               <div
@@ -220,24 +212,22 @@ export function SiteFooter({
                     <button
                       type="button"
                       onClick={() => closeAndRun(onNavigateHome)}
-                      className="w-full flex items-center gap-2.5 rounded-[8px] border-2 border-transparent px-2.5 py-2 text-left text-sm font-bold hover:border-[var(--cs-border)] hover:bg-[var(--cs-bg)] cursor-pointer"
+                      className="cs-menu-item"
                     >
-                      <Home className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <UiIcon icon={Home} size="sm" />
                       <span>Home</span>
                     </button>
                   ) : null}
 
                   <button
                     type="button"
+                    data-tone="primary"
                     onClick={() =>
                       closeAndRun(() => onNavigateAdmin?.('prompt-lab'))
                     }
-                    className="w-full flex items-center gap-2.5 rounded-[8px] border-2 border-[var(--cs-border)] bg-[var(--cs-mint)]/55 px-2.5 py-2 text-left text-sm font-bold hover:bg-[var(--cs-mint)] cursor-pointer"
+                    className="cs-menu-item"
                   >
-                    <FlaskConical
-                      className="h-4 w-4 shrink-0"
-                      aria-hidden="true"
-                    />
+                    <UiIcon icon={FlaskConical} size="sm" />
                     <span>Laboratorio Prompt &amp; Batch</span>
                   </button>
                   <button
@@ -245,9 +235,9 @@ export function SiteFooter({
                     onClick={() =>
                       closeAndRun(() => onNavigateAdmin?.('free-books'))
                     }
-                    className="w-full flex items-center gap-2.5 rounded-[8px] border-2 border-transparent px-2.5 py-2 text-left text-sm font-bold hover:border-[var(--cs-border)] hover:bg-[var(--cs-bg)] cursor-pointer"
+                    className="cs-menu-item"
                   >
-                    <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <UiIcon icon={BookOpen} size="sm" />
                     <span>Libri Free &amp; Esempi</span>
                   </button>
                   <button
@@ -255,9 +245,9 @@ export function SiteFooter({
                     onClick={() =>
                       closeAndRun(() => onNavigateAdmin?.('invites'))
                     }
-                    className="w-full flex items-center gap-2.5 rounded-[8px] border-2 border-transparent px-2.5 py-2 text-left text-sm font-bold hover:border-[var(--cs-border)] hover:bg-[var(--cs-bg)] cursor-pointer"
+                    className="cs-menu-item"
                   >
-                    <Ticket className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <UiIcon icon={Ticket} size="sm" />
                     <span>Gestione Inviti Beta</span>
                   </button>
                   <button
@@ -265,12 +255,9 @@ export function SiteFooter({
                     onClick={() =>
                       closeAndRun(() => onNavigateAdmin?.('feedback'))
                     }
-                    className="w-full flex items-center gap-2.5 rounded-[8px] border-2 border-transparent px-2.5 py-2 text-left text-sm font-bold hover:border-[var(--cs-border)] hover:bg-[var(--cs-bg)] cursor-pointer"
+                    className="cs-menu-item"
                   >
-                    <MessageSquareText
-                      className="h-4 w-4 shrink-0"
-                      aria-hidden="true"
-                    />
+                    <UiIcon icon={MessageSquareText} size="sm" />
                     <span>Feedback Utenti</span>
                   </button>
                   <button
@@ -278,12 +265,9 @@ export function SiteFooter({
                     onClick={() =>
                       closeAndRun(() => onNavigateAdmin?.('telemetry'))
                     }
-                    className="w-full flex items-center gap-2.5 rounded-[8px] border-2 border-transparent px-2.5 py-2 text-left text-sm font-bold hover:border-[var(--cs-border)] hover:bg-[var(--cs-bg)] cursor-pointer"
+                    className="cs-menu-item"
                   >
-                    <BarChart3
-                      className="h-4 w-4 shrink-0"
-                      aria-hidden="true"
-                    />
+                    <UiIcon icon={BarChart3} size="sm" />
                     <span>Telemetria &amp; Costi</span>
                   </button>
 
@@ -295,10 +279,11 @@ export function SiteFooter({
 
                   <button
                     type="button"
+                    data-tone="danger"
                     onClick={() => closeAndRun(onSignOut)}
-                    className="w-full flex items-center gap-2.5 rounded-[8px] border-2 border-transparent px-2.5 py-1.5 text-left text-xs font-bold text-[var(--cs-danger-ink)] hover:border-[var(--cs-border)] hover:bg-[var(--cs-danger-bg)] cursor-pointer"
+                    className="cs-menu-item"
                   >
-                    <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <UiIcon icon={LogOut} size="xs" />
                     <span>Disconnetti Admin</span>
                   </button>
                 </div>

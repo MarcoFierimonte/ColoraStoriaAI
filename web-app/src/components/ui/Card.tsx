@@ -9,33 +9,34 @@ export type UiCardTone =
   | 'sky'
   | 'danger';
 
-const TONE_CLASSES: Record<UiCardTone, string> = {
-  surface: '',
-  yellow: '!bg-[var(--cs-yellow)]',
-  pink: '!bg-[var(--cs-pink)]',
-  mint: '!bg-[var(--cs-mint)]',
-  lavender: '!bg-[var(--cs-lavender)]',
-  sky: '!bg-[var(--cs-sky)]',
-  danger: '!bg-[var(--cs-danger-bg)] text-[var(--cs-danger-ink)]',
-};
+export type UiCardPadding = 'default' | 'compact' | 'relaxed' | 'none';
+export type UiCardElevation = 'default' | 'sm' | 'flat' | 'dashed';
 
 export interface UiCardProps extends HTMLAttributes<HTMLDivElement> {
   tone?: UiCardTone;
+  padding?: UiCardPadding;
+  elevation?: UiCardElevation;
   children: ReactNode;
 }
 
 export function UiCard({
   tone = 'surface',
+  padding = 'default',
+  elevation = 'default',
   className = '',
   children,
   ...props
 }: UiCardProps) {
-  const classes = ['cs-card', TONE_CLASSES[tone], className]
-    .filter(Boolean)
-    .join(' ');
+  const classes = ['cs-card', className].filter(Boolean).join(' ');
 
   return (
-    <div className={classes} {...props}>
+    <div
+      className={classes}
+      data-tone={tone !== 'surface' ? tone : undefined}
+      data-padding={padding !== 'default' ? padding : undefined}
+      data-elevation={elevation !== 'default' ? elevation : undefined}
+      {...props}
+    >
       {children}
     </div>
   );

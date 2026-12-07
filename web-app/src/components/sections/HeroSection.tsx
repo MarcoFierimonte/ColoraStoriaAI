@@ -12,7 +12,7 @@ import {
   type ExampleTrioSlot,
 } from '../../config/siteTemplate';
 import type { AccessSessionResponse } from '../../modules/beta-access';
-import { UiBadge } from '../ui';
+import { UiBadge, UiIcon } from '../ui';
 import { ExamplesCarousel } from './ExamplesCarousel';
 
 const TAG_BG_CLASSES: Record<CategoryTagItem['tone'], string> = {
@@ -25,13 +25,13 @@ const TAG_BG_CLASSES: Record<CategoryTagItem['tone'], string> = {
 function renderCategoryIcon(tone: CategoryTagItem['tone']) {
   switch (tone) {
     case 'yellow':
-      return <PawPrint className="h-4 w-4 shrink-0" aria-hidden="true" />;
+      return <UiIcon icon={PawPrint} size="sm" />;
     case 'pink':
-      return <Puzzle className="h-4 w-4 shrink-0" aria-hidden="true" />;
+      return <UiIcon icon={Puzzle} size="sm" />;
     case 'mint':
-      return <Mountain className="h-4 w-4 shrink-0" aria-hidden="true" />;
+      return <UiIcon icon={Mountain} size="sm" />;
     case 'lavender':
-      return <User className="h-4 w-4 shrink-0" aria-hidden="true" />;
+      return <UiIcon icon={User} size="sm" />;
   }
 }
 
@@ -60,21 +60,15 @@ export function HeroSection({
         <div className="min-w-0">
           {isAdmin ? (
             <div className="mb-2.5">
-              <UiBadge
-                tone="mint"
-                className="inline-flex items-center gap-1.5 !py-1 !px-2.5"
-              >
-                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              <UiBadge tone="mint" size="md">
+                <UiIcon icon={ShieldCheck} size="xs" />
                 <span>Admin</span>
               </UiBadge>
             </div>
           ) : activeInvite ? (
             <div className="mb-2.5">
-              <UiBadge
-                tone="mint"
-                className="inline-flex items-center gap-1.5 font-mono-num !py-1 !px-2.5"
-              >
-                <Ticket className="h-3.5 w-3.5" aria-hidden="true" />
+              <UiBadge tone="mint" size="md" className="font-mono-num">
+                <UiIcon icon={Ticket} size="xs" />
                 <span>
                   Invito: {activeInvite.label} ·{' '}
                   {activeInvite.remainingGenerations}/
@@ -84,17 +78,14 @@ export function HeroSection({
             </div>
           ) : accessSession?.inviteRequired ? (
             <div className="mb-2.5">
-              <UiBadge
-                tone="yellow"
-                className="inline-flex items-center gap-1.5 !py-1 !px-2.5"
-              >
-                <Ticket className="h-3.5 w-3.5" aria-hidden="true" />
+              <UiBadge tone="yellow" size="md">
+                <UiIcon icon={Ticket} size="xs" />
                 <span>{creator.inviteGateTitle}</span>
               </UiBadge>
             </div>
           ) : null}
 
-          <h1 className="text-[clamp(1.85rem,7.8vw,3.5rem)] font-bold leading-[1.03] tracking-[-0.03em]">
+          <h1 className="cs-text-display">
             {hero.titleStart}
             <span className="cs-mk">{hero.titleHighlight}</span>
           </h1>

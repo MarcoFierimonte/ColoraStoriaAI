@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ChangeEvent, ReactNode } from 'react';
+import { Loader2 } from 'lucide-react';
 
 export type UiButtonVariant = 'primary' | 'secondary' | 'mint' | 'yellow';
 export type UiButtonSize = 'default' | 'compact' | 'sm';
@@ -19,17 +20,21 @@ const SIZE_CLASSES: Record<UiButtonSize, string> = {
 export interface UiButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: UiButtonVariant;
   size?: UiButtonSize;
+  loading?: boolean;
   children: ReactNode;
 }
 
 export function UiButton({
   variant = 'primary',
   size = 'default',
+  loading = false,
+  disabled = false,
   className = '',
   type = 'button',
   children,
   ...props
 }: UiButtonProps) {
+  const isDisabled = disabled || loading;
   const classes = [
     'cs-btn',
     VARIANT_CLASSES[variant],
@@ -40,7 +45,22 @@ export function UiButton({
     .join(' ');
 
   return (
-    <button type={type} className={classes} {...props}>
+    <button
+      type={type}
+      disabled={isDisabled}
+      aria-busy={loading ? 'true' : undefined}
+      data-loading={loading ? 'true' : undefined}
+      className={classes}
+      {...props}
+    >
+      {loading ? (
+        <Loader2
+          className="cs-icon cs-spin"
+          data-size="sm"
+          aria-hidden="true"
+          focusable="false"
+        />
+      ) : null}
       {children}
     </button>
   );
@@ -71,7 +91,6 @@ export function UiFileButton({
     'cs-btn',
     VARIANT_CLASSES[variant],
     SIZE_CLASSES[size],
-    disabled ? 'opacity-60 pointer-events-none' : '',
     className,
   ]
     .filter(Boolean)
@@ -87,7 +106,10 @@ export function UiFileButton({
   };
 
   return (
-    <label className={classes}>
+    <label
+      className={classes}
+      data-disabled={disabled ? 'true' : undefined}
+    >
       <input
         id={id}
         type="file"

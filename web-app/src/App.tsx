@@ -28,7 +28,7 @@ import {
   Navbar,
   SiteFooter,
 } from './components/sections';
-import { UiCard } from './components/ui';
+import { UiCard, UiIcon } from './components/ui';
 import { useAuth } from './modules/auth';
 import {
   fetchAccessSessionApi,
@@ -381,9 +381,10 @@ export default function App() {
         <div className="cs-wrap pt-2" role="status">
           <UiCard
             tone="yellow"
-            className="flex items-center gap-2.5 !py-2.5 !px-3.5 text-sm font-bold"
+            padding="compact"
+            className="flex items-center gap-2.5 text-sm font-bold"
           >
-            <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <UiIcon icon={WifiOff} size="sm" />
             <span>
               Sei offline: serve una connessione internet per creare nuove pagine
               o scaricare i PDF.
@@ -396,7 +397,8 @@ export default function App() {
         <div className="cs-wrap pt-2" role="status">
           <UiCard
             tone={inviteBanner.tone}
-            className="flex items-center justify-between gap-3 !py-2.5 !px-3.5 text-sm font-bold"
+            padding="compact"
+            className="flex items-center justify-between gap-3 text-sm font-bold"
           >
             <span>{inviteBanner.text}</span>
             <button
@@ -405,7 +407,7 @@ export default function App() {
               aria-label="Chiudi avviso invito"
               className="rounded-[8px] border-2 border-[var(--cs-border)] bg-white p-1 hover:bg-[var(--cs-bg)] cursor-pointer shrink-0"
             >
-              <X className="h-4 w-4" aria-hidden="true" />
+              <UiIcon icon={X} size="sm" />
             </button>
           </UiCard>
         </div>
@@ -415,7 +417,8 @@ export default function App() {
         <div className="cs-wrap pt-2" role="status">
           <UiCard
             tone="yellow"
-            className="flex items-center justify-between gap-3 !py-2.5 !px-3.5 text-sm font-bold"
+            padding="compact"
+            className="flex items-center justify-between gap-3 text-sm font-bold"
           >
             <span>{authNotice}</span>
             <button
@@ -424,7 +427,7 @@ export default function App() {
               aria-label="Chiudi avviso"
               className="rounded-[8px] border-2 border-[var(--cs-border)] bg-white p-1 hover:bg-[var(--cs-bg)] cursor-pointer shrink-0"
             >
-              <X className="h-4 w-4" aria-hidden="true" />
+              <UiIcon icon={X} size="sm" />
             </button>
           </UiCard>
         </div>

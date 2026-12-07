@@ -6,7 +6,8 @@ Currently operating in **Phase 1 (Private Beta)** for instant single-page genera
 
 ## Repository Layout
 - `AGENTS.md` — Engineering guidelines enforcing Interface vs. Implementation module separation and mandatory Wiki/Requirements maintenance.
-- `docs/REQUIREMENTS.md` — Versioned Product Requirements Wiki in Italian (`v1.21.0`: Phase 1 active specs, `prompts/v4`, Admin `/admin` console, free coloring books & landing example curation, Repo & App Datasets, unified Prompt/Batch Lab telemetry, non-functional security/cost rules, Phase 2 roadmap, and changelog).
+- `DESIGN.md` — Formal neo-brutalist Design System specification (light-only policy, `--cs-*` tokens, WCAG contrast ratios, UI primitives & component state matrix).
+- `docs/REQUIREMENTS.md` — Versioned Product Requirements Wiki in Italian (`v1.24.0`: Phase 1 active specs, formal design system, `prompts/v4`, Admin `/admin` console, free coloring books & landing example curation, anonymous feedback, Repo & App Datasets, unified Prompt/Batch Lab telemetry, non-functional security/cost rules, Phase 2 roadmap, and changelog).
 - `docs/WIKI.md` — Plain-language Italian technical wiki explaining all tools, libraries, security controls, and architectural choices.
 - `shared/` — Cross-stack TypeScript domain contracts (`shared/types/`) and single-source-of-truth limits/modes/themes/ages (`shared/config/`) shared by `backend/` and `web-app/`.
 - `packages/` — Generic, host-app agnostic reusable packages for multi-input Prompt & Batch API evaluation (`packages/prompt-eval-core/`, `packages/prompt-eval-backend/`, `packages/prompt-eval-frontend/`).

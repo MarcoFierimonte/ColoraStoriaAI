@@ -1,12 +1,34 @@
 import { useEffect, useId, useRef } from 'react';
-import { X } from 'lucide-react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  Info,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
+import { UiIcon } from './Icon';
+
+export type UiToastVariant = 'warning' | 'info' | 'success' | 'error';
+
+const VARIANT_ICONS: Record<UiToastVariant, LucideIcon> = {
+  warning: AlertTriangle,
+  info: Info,
+  success: CheckCircle2,
+  error: AlertCircle,
+};
 
 export interface UiToastProps {
   message: string | null;
+  variant?: UiToastVariant;
   onDismiss?: () => void;
 }
 
-export function UiToast({ message, onDismiss }: UiToastProps) {
+export function UiToast({
+  message,
+  variant = 'warning',
+  onDismiss,
+}: UiToastProps) {
   const toastId = useId();
   const popoverRef = useRef<HTMLDivElement>(null);
   const supportsPopover =
@@ -35,19 +57,23 @@ export function UiToast({ message, onDismiss }: UiToastProps) {
     }
   }, [message, supportsPopover]);
 
+  const VariantIcon = VARIANT_ICONS[variant];
+
   return (
     <div role="region" aria-label="Notifiche">
       <div
         ref={popoverRef}
         id={toastId}
         popover="manual"
-        role="status"
-        aria-live="polite"
+        role={variant === 'error' ? 'alert' : 'status'}
+        aria-live={variant === 'error' ? 'assertive' : 'polite'}
+        data-variant={variant}
         hidden={!supportsPopover && !message}
         className={`cs-toast ${
           message ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
       >
+        {message ? <UiIcon icon={VariantIcon} size="sm" /> : null}
         <span>{message ?? ''}</span>
         {message && onDismiss ? (
           <button
@@ -56,9 +82,9 @@ export function UiToast({ message, onDismiss }: UiToastProps) {
             popoverTargetAction="hide"
             onClick={onDismiss}
             aria-label="Chiudi notifica"
-            className="ml-2 inline-grid place-items-center rounded-[6px] border-2 border-[var(--cs-border)] bg-white p-0.5 text-[var(--cs-ink)] cursor-pointer"
+            className="cs-toast-dismiss"
           >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            <UiIcon icon={X} size="xs" />
           </button>
         ) : null}
       </div>

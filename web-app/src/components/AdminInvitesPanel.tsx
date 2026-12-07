@@ -15,7 +15,7 @@ import {
   updateAdminInviteApi,
   type BetaInviteSummary,
 } from '../modules/beta-access';
-import { UiBadge, UiButton, UiCard } from './ui';
+import { UiBadge, UiButton, UiCard, UiIcon, UiInput } from './ui';
 
 function formatShortDate(ms: number | null): string {
   if (!ms) return 'Nessuna scadenza';
@@ -281,51 +281,51 @@ export function AdminInvitesPanel() {
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           <label className="block space-y-1">
             <span className="text-xs font-bold">Nome tester *</span>
-            <input
+            <UiInput
               type="text"
               required
               maxLength={60}
               placeholder="es. Luca"
               value={labelInput}
               onChange={(event) => setLabelInput(event.target.value)}
-              className="w-full rounded-[8px] border-2 border-[var(--cs-border)] bg-white px-2.5 py-2 text-sm font-bold"
             />
           </label>
           <label className="block space-y-1">
             <span className="text-xs font-bold">Codice (opzionale)</span>
-            <input
+            <UiInput
               type="text"
+              mono
               maxLength={32}
               placeholder="Auto (es. BETA-7F2A)"
               value={codeInput}
               onChange={(event) =>
                 setCodeInput(event.target.value.toUpperCase())
               }
-              className="w-full rounded-[8px] border-2 border-[var(--cs-border)] bg-white px-2.5 py-2 text-sm font-mono-num uppercase"
+              className="uppercase font-normal"
             />
           </label>
           <label className="block space-y-1">
             <span className="text-xs font-bold">Max generazioni</span>
-            <input
+            <UiInput
               type="number"
+              mono
               min={1}
               max={1000}
               required
               value={maxInput}
               onChange={(event) => setMaxInput(event.target.value)}
-              className="w-full rounded-[8px] border-2 border-[var(--cs-border)] bg-white px-2.5 py-2 text-sm font-mono-num font-bold"
             />
           </label>
           <label className="block space-y-1">
             <span className="text-xs font-bold">Giorni validità</span>
-            <input
+            <UiInput
               type="number"
+              mono
               min={1}
               max={365}
               placeholder="Nessuna"
               value={daysInput}
               onChange={(event) => setDaysInput(event.target.value)}
-              className="w-full rounded-[8px] border-2 border-[var(--cs-border)] bg-white px-2.5 py-2 text-sm font-mono-num font-bold"
             />
           </label>
         </div>
@@ -333,21 +333,22 @@ export function AdminInvitesPanel() {
         <UiButton
           type="submit"
           size="compact"
-          disabled={isCreating || !labelInput.trim()}
+          loading={isCreating}
+          disabled={!labelInput.trim()}
         >
-          <Plus className="h-4 w-4" aria-hidden="true" />
+          {!isCreating ? <UiIcon icon={Plus} size="sm" /> : null}
           <span>{isCreating ? 'Creazione…' : 'Crea invito'}</span>
         </UiButton>
       </form>
 
       {errorMsg ? (
-        <UiCard tone="danger" className="!p-3 text-sm font-bold" role="alert">
+        <UiCard tone="danger" padding="compact" className="text-sm font-bold" role="alert">
           {errorMsg}
         </UiCard>
       ) : null}
 
       {statusMsg ? (
-        <UiCard tone="mint" className="!p-3 text-sm font-bold" role="status">
+        <UiCard tone="mint" padding="compact" className="text-sm font-bold" role="status">
           {statusMsg}
         </UiCard>
       ) : null}

@@ -23,7 +23,7 @@ import {
   type PrintPdfLayout,
 } from '../../modules/free-books';
 import { SITE_TEMPLATE } from '../../config/siteTemplate';
-import { ModalDialog, UiBadge, UiButton, UiCard, UiChip } from '../ui';
+import { ModalDialog, UiBadge, UiButton, UiCard, UiChip, UiIcon } from '../ui';
 
 const BOOK_COVER_BG: Record<FreeBookAccentTone, string> = {
   yellow: 'bg-[var(--cs-yellow)]',
@@ -296,10 +296,7 @@ export function FreeBooksSection() {
             <div className="flex flex-wrap items-center gap-2">
               <UiBadge tone="mint">100% Gratis · Senza invito</UiBadge>
             </div>
-            <h2
-              id="libri-gratuiti-heading"
-              className="text-[1.8rem] font-bold leading-[1.08] tracking-[-0.02em]"
-            >
+            <h2 id="libri-gratuiti-heading" className="cs-text-h1">
               Libri da colorare gratuiti
             </h2>
             <p className="text-sm sm:text-base text-[var(--cs-ink-muted)] max-w-2xl">
@@ -563,7 +560,8 @@ export function FreeBooksSection() {
                 {downloadError ? (
                   <UiCard
                     tone="danger"
-                    className="!p-3 text-xs font-bold"
+                    padding="compact"
+                    className="text-xs font-bold"
                     role="alert"
                   >
                     {downloadError}
@@ -624,7 +622,7 @@ export function FreeBooksSection() {
                   </p>
                   <UiButton
                     variant="mint"
-                    disabled={downloadingKey === `book:${renderedBook.id}`}
+                    loading={downloadingKey === `book:${renderedBook.id}`}
                     onClick={() =>
                       void triggerDownload(
                         `book:${renderedBook.id}`,
@@ -634,7 +632,9 @@ export function FreeBooksSection() {
                     }
                     className="sm:w-auto sm:min-w-[280px] shrink-0"
                   >
-                    <FileDown className="h-4 w-4" aria-hidden="true" />
+                    {downloadingKey !== `book:${renderedBook.id}` ? (
+                      <UiIcon icon={FileDown} size="sm" />
+                    ) : null}
                     <span>
                       {downloadingKey === `book:${renderedBook.id}`
                         ? 'Preparo il PDF unico…'
@@ -694,7 +694,7 @@ export function FreeBooksSection() {
               <UiButton
                 variant="mint"
                 size="compact"
-                disabled={
+                loading={
                   downloadingKey ===
                   `zoom-pdf:${zoomPage.book.id}:${zoomPage.page.id}`
                 }
@@ -712,7 +712,10 @@ export function FreeBooksSection() {
                   )
                 }
               >
-                <FileDown className="h-4 w-4" aria-hidden="true" />
+                {downloadingKey !==
+                `zoom-pdf:${zoomPage.book.id}:${zoomPage.page.id}` ? (
+                  <UiIcon icon={FileDown} size="sm" />
+                ) : null}
                 <span>
                   {SITE_TEMPLATE.creator.showPdfLayoutSelector
                     ? `Scarica pagina PDF (${zoomPdfLayout})`
@@ -722,7 +725,7 @@ export function FreeBooksSection() {
               <UiButton
                 variant="secondary"
                 size="compact"
-                disabled={
+                loading={
                   downloadingKey ===
                   `zoom-png:${zoomPage.book.id}:${zoomPage.page.id}`
                 }
@@ -737,7 +740,10 @@ export function FreeBooksSection() {
                   )
                 }
               >
-                <Download className="h-4 w-4" aria-hidden="true" />
+                {downloadingKey !==
+                `zoom-png:${zoomPage.book.id}:${zoomPage.page.id}` ? (
+                  <UiIcon icon={Download} size="sm" />
+                ) : null}
                 <span>Scarica pagina PNG</span>
               </UiButton>
             </div>

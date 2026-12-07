@@ -17,16 +17,16 @@ export function UiChip({
   children,
   ...props
 }: UiChipProps) {
-  const classes = [
-    'cs-chip',
-    centered ? '!text-center !px-1 !py-2' : '',
-    className,
-  ]
-    .filter(Boolean)
-    .join(' ');
+  const classes = ['cs-chip', className].filter(Boolean).join(' ');
 
   return (
-    <button type={type} className={classes} aria-pressed={pressed} {...props}>
+    <button
+      type={type}
+      className={classes}
+      aria-pressed={pressed}
+      data-centered={centered ? 'true' : undefined}
+      {...props}
+    >
       <span>{children}</span>
       {subtitle ? (
         <small className="mt-0.5 block text-[0.78rem] font-normal">

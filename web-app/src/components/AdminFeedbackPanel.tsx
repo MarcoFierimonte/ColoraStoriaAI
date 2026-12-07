@@ -14,7 +14,7 @@ import {
   type FeedbackRatingDistribution,
   type UserFeedbackRecord,
 } from '../modules/feedback';
-import { UiBadge, UiButton, UiCard } from './ui';
+import { UiBadge, UiButton, UiCard, UiIcon, UiSelect } from './ui';
 
 type SourceFilter = 'all' | 'post_generation' | 'landing_generic';
 type RatingFilter = 'all' | '5' | '4' | '3' | '2' | '1' | 'unrated';
@@ -290,7 +290,7 @@ export function AdminFeedbackPanel() {
       </div>
 
       {errorMsg ? (
-        <UiCard tone="danger" className="!p-3 text-sm font-bold" role="alert">
+        <UiCard tone="danger" padding="compact" className="text-sm font-bold" role="alert">
           {errorMsg}
         </UiCard>
       ) : null}
@@ -407,12 +407,12 @@ export function AdminFeedbackPanel() {
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           <label className="block space-y-1">
             <span className="text-xs font-bold">Origine</span>
-            <select
+            <UiSelect
+              controlSize="sm"
               value={sourceFilter}
               onChange={(event) =>
                 setSourceFilter(event.target.value as SourceFilter)
               }
-              className="w-full rounded-[8px] border-2 border-[var(--cs-border)] bg-white px-2.5 py-2 text-xs font-bold"
             >
               <option value="all">Tutte ({items.length})</option>
               <option value="post_generation">
@@ -421,17 +421,17 @@ export function AdminFeedbackPanel() {
               <option value="landing_generic">
                 Landing generico ({summary.landingGenericCount})
               </option>
-            </select>
+            </UiSelect>
           </label>
 
           <label className="block space-y-1">
             <span className="text-xs font-bold">Voto foto</span>
-            <select
+            <UiSelect
+              controlSize="sm"
               value={ratingFilter}
               onChange={(event) =>
                 setRatingFilter(event.target.value as RatingFilter)
               }
-              className="w-full rounded-[8px] border-2 border-[var(--cs-border)] bg-white px-2.5 py-2 text-xs font-bold"
             >
               <option value="all">Tutti i voti</option>
               <option value="5">5 stelle</option>
@@ -440,22 +440,22 @@ export function AdminFeedbackPanel() {
               <option value="2">2 stelle</option>
               <option value="1">1 stella</option>
               <option value="unrated">Senza voto</option>
-            </select>
+            </UiSelect>
           </label>
 
           <label className="block space-y-1">
             <span className="text-xs font-bold">Modalità generazione</span>
-            <select
+            <UiSelect
+              controlSize="sm"
               value={modeFilter}
               onChange={(event) =>
                 setModeFilter(event.target.value as ModeFilter)
               }
-              className="w-full rounded-[8px] border-2 border-[var(--cs-border)] bg-white px-2.5 py-2 text-xs font-bold"
             >
               <option value="all">Tutte le modalità</option>
               <option value="fedele">Fedele</option>
               <option value="creativa">Creativa</option>
-            </select>
+            </UiSelect>
           </label>
 
           <div className="flex items-end pb-1">

@@ -12,7 +12,7 @@ import {
   type FeedbackSource,
   type SubmitFeedbackResponse,
 } from '../modules/feedback';
-import { UiButton, UiCard } from './ui';
+import { UiButton, UiCard, UiIcon, UiTextarea } from './ui';
 
 const RATING_LABELS: Record<number, string> = {
   1: 'Da migliorare',
@@ -199,11 +199,12 @@ export function FeedbackForm({
 
   if (submittedResponse) {
     return (
-      <UiCard tone="mint" role="status" className="!p-4 space-y-3">
+      <UiCard tone="mint" role="status" className="p-4 space-y-3">
         <div className="flex items-start gap-2.5">
-          <CheckCircle2
-            className="h-5 w-5 shrink-0 text-[var(--cs-ink)] mt-0.5"
-            aria-hidden="true"
+          <UiIcon
+            icon={CheckCircle2}
+            size="md"
+            className="text-[var(--cs-ink)] mt-0.5"
           />
           <div className="space-y-1">
             <p className="text-sm font-bold text-[var(--cs-ink)]">
@@ -310,13 +311,14 @@ export function FeedbackForm({
                       data-filled={filled ? 'true' : undefined}
                       className="cs-rating-option"
                     >
-                      <Star
-                        className={`h-5 w-5 ${
+                      <UiIcon
+                        icon={Star}
+                        size="md"
+                        className={
                           filled
                             ? 'fill-[var(--cs-ink)] text-[var(--cs-ink)]'
                             : 'text-[var(--cs-ink-muted)]'
-                        }`}
-                        aria-hidden="true"
+                        }
                       />
                       <span className="font-mono-num text-xs leading-none">
                         {value}
@@ -350,13 +352,13 @@ export function FeedbackForm({
                 (opzionale)
               </span>
             </label>
-            <textarea
+            <UiTextarea
               ref={photoCommentRef}
               id={photoCommentId}
               name="photoComment"
               maxLength={FEEDBACK_COMMENT_MAX_LENGTH}
               disabled={isSubmitting}
-              aria-invalid={hasPhotoCommentError ? 'true' : 'false'}
+              invalid={hasPhotoCommentError}
               aria-describedby={hasPhotoCommentError ? errorId : undefined}
               placeholder="Linee troppo sottili, dettagli mancanti, somiglianza…"
               value={photoComment}
@@ -364,7 +366,6 @@ export function FeedbackForm({
                 setPhotoComment(event.target.value);
                 clearValidationError();
               }}
-              className="cs-input cs-textarea-autogrow"
             />
           </div>
 
@@ -378,13 +379,13 @@ export function FeedbackForm({
                 (opzionale)
               </span>
             </label>
-            <textarea
+            <UiTextarea
               ref={generalTextareaRef}
               id={generalId}
               name="generalFeedback"
               maxLength={FEEDBACK_GENERAL_MAX_LENGTH}
               disabled={isSubmitting}
-              aria-invalid={hasGeneralError ? 'true' : 'false'}
+              invalid={hasGeneralError}
               aria-describedby={
                 hasGeneralError
                   ? `${generalCountId} ${errorId}`
@@ -396,7 +397,6 @@ export function FeedbackForm({
                 setGeneralFeedback(event.target.value);
                 clearValidationError();
               }}
-              className="cs-input cs-textarea-autogrow"
             />
             <p
               id={generalCountId}
@@ -417,7 +417,7 @@ export function FeedbackForm({
               *
             </span>
           </label>
-          <textarea
+          <UiTextarea
             ref={generalTextareaRef}
             id={generalId}
             name="generalFeedback"
@@ -425,7 +425,7 @@ export function FeedbackForm({
             autoFocus={autoFocusFirstField}
             maxLength={FEEDBACK_GENERAL_MAX_LENGTH}
             disabled={isSubmitting}
-            aria-invalid={hasGeneralError ? 'true' : 'false'}
+            invalid={hasGeneralError}
             aria-describedby={
               hasGeneralError
                 ? `${generalCountId} ${errorId}`
@@ -437,7 +437,6 @@ export function FeedbackForm({
               setGeneralFeedback(event.target.value);
               clearValidationError();
             }}
-            className="cs-input cs-textarea-autogrow"
           />
           <p
             id={generalCountId}
@@ -452,7 +451,8 @@ export function FeedbackForm({
         <UiCard
           id={errorId}
           tone="danger"
-          className="!p-3 text-xs sm:text-sm font-bold"
+          padding="compact"
+          className="text-xs sm:text-sm font-bold"
           role="alert"
         >
           {errorMsg}
@@ -480,9 +480,9 @@ export function FeedbackForm({
             type="submit"
             variant="yellow"
             size="compact"
-            disabled={isSubmitting}
+            loading={isSubmitting}
           >
-            <Send className="h-4 w-4" aria-hidden="true" />
+            {!isSubmitting ? <UiIcon icon={Send} size="sm" /> : null}
             <span>{isSubmitting ? 'Invio…' : 'Invia feedback'}</span>
           </UiButton>
         </div>

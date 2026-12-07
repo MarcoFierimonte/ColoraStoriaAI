@@ -59,6 +59,9 @@ import {
   UiCard,
   UiChip,
   UiFileButton,
+  UiIcon,
+  UiInput,
+  UiSelect,
 } from '../ui';
 
 const RIGHTS_STORAGE_KEY = 'cs_rights_ack';
@@ -788,7 +791,7 @@ export function CreatorSection({
             id={headingId}
             ref={headingRef}
             tabIndex={-1}
-            className="text-[1.8rem] font-bold leading-[1.08] tracking-[-0.02em] focus:outline-none focus-visible:outline-[3px] focus-visible:outline-[var(--cs-pink-strong)] focus-visible:outline-offset-2 rounded-[6px]"
+            className="cs-text-h1 focus:outline-none focus-visible:outline-[3px] focus-visible:outline-[var(--cs-pink-strong)] focus-visible:outline-offset-2 rounded-[6px]"
           >
             {result ? creator.titleReady : creator.titleCreate}
           </h2>
@@ -826,7 +829,8 @@ export function CreatorSection({
           {statusBanner ? (
             <UiCard
               tone="mint"
-              className="!p-2.5 text-xs font-bold"
+              padding="compact"
+              className="text-xs font-bold"
               role="status"
             >
               {statusBanner}
@@ -836,11 +840,8 @@ export function CreatorSection({
           {isInviteGated ? (
             <UiCard className="max-w-[560px] space-y-3">
               <div className="space-y-1.5">
-                <UiBadge
-                  tone="yellow"
-                  className="inline-flex items-center gap-1.5"
-                >
-                  <Ticket className="h-3.5 w-3.5" aria-hidden="true" />
+                <UiBadge tone="yellow">
+                  <UiIcon icon={Ticket} size="xs" />
                   <span>Beta privata</span>
                 </UiBadge>
                 <p className="text-base font-bold text-[var(--cs-ink)]">
@@ -849,7 +850,7 @@ export function CreatorSection({
               </div>
               {accessSession?.invite &&
               accessSession.invite.remainingGenerations === 0 ? (
-                <UiCard tone="yellow" className="!p-3 text-sm font-bold">
+                <UiCard tone="yellow" padding="compact" className="text-sm font-bold">
                   {creator.inviteExhaustedPrefix} «{accessSession.invite.label}»
                   ({accessSession.invite.usedGenerations}/
                   {accessSession.invite.maxGenerations}).{' '}
@@ -873,12 +874,14 @@ export function CreatorSection({
                   <span className="text-xs font-bold uppercase tracking-wide">
                     {creator.inviteInputLabel}
                   </span>
-                  <input
+                  <UiInput
                     id="creator-invite-code"
                     name="inviteCode"
                     type="text"
+                    controlSize="lg"
+                    mono
+                    invalid={Boolean(inviteError)}
                     required
-                    aria-invalid={inviteError ? 'true' : undefined}
                     aria-describedby={
                       inviteError ? 'creator-invite-error' : undefined
                     }
@@ -896,7 +899,7 @@ export function CreatorSection({
                       }
                       setInviteCodeInput(event.target.value.toUpperCase());
                     }}
-                    className="w-full rounded-[10px] border-[3px] border-[var(--cs-border)] bg-white px-3 py-2.5 text-base font-mono-num font-bold uppercase"
+                    className="uppercase"
                   />
                 </label>
 
@@ -904,14 +907,15 @@ export function CreatorSection({
                   <UiCard
                     id="creator-invite-error"
                     tone="danger"
-                    className="!p-3 text-sm font-bold"
+                    padding="compact"
+                    className="text-sm font-bold"
                     role="alert"
                   >
                     {inviteError}
                   </UiCard>
                 ) : null}
 
-                <UiButton type="submit" disabled={isRedeemingInvite}>
+                <UiButton type="submit" loading={isRedeemingInvite}>
                   {isRedeemingInvite
                     ? creator.inviteUnlockingCta
                     : creator.inviteUnlockCta}
@@ -949,7 +953,8 @@ export function CreatorSection({
               {errorBanner ? (
                 <UiCard
                   tone="danger"
-                  className="!p-3 text-sm font-bold"
+                  padding="compact"
+                  className="text-sm font-bold"
                   role="alert"
                 >
                   {errorBanner}
@@ -985,10 +990,7 @@ export function CreatorSection({
                 />
                 <span className="cs-dropzone-inner sm:py-7 sm:px-5">
                   <span className="inline-grid h-12 w-12 place-items-center rounded-[12px] border-[3px] border-[var(--cs-border)] bg-[var(--cs-yellow)] shadow-[3px_3px_0_var(--cs-border)]">
-                    <Camera
-                      className="h-6 w-6 text-[var(--cs-ink)]"
-                      aria-hidden="true"
-                    />
+                    <UiIcon icon={Camera} size="lg" />
                   </span>
                   <span className="text-base sm:text-lg font-bold text-[var(--cs-ink)]">
                     {creator.emptyCanvasLabel}
@@ -1007,7 +1009,7 @@ export function CreatorSection({
           ) : (
             /* Inline 2-column desktop / stacked mobile studio + post-generation feedback */
             <div className="space-y-4">
-              <UiCard className="!p-4 sm:!p-6">
+              <UiCard padding="relaxed">
               <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(250px,330px)_1fr] md:gap-7 md:items-start">
                 {/* Left column: A4 Preview + Native progress bar during generation */}
                 <div className="space-y-2.5">
@@ -1028,7 +1030,7 @@ export function CreatorSection({
                     className={`relative mx-auto aspect-[1/1.414] ${
                       result
                         ? 'w-full max-w-[320px] md:max-w-none'
-                        : 'h-[30dvh] min-h-[210px] max-h-[320px] md:h-auto md:max-h-none md:w-full'
+                        : 'cs-sheet-preview-idle'
                     } border-[3px] border-[var(--cs-border)] bg-[var(--cs-surface)] shadow-[5px_5px_0_var(--cs-border)] overflow-hidden ${
                       isGenerating ? 'cs-sheet-loading' : ''
                     }`}
@@ -1062,17 +1064,17 @@ export function CreatorSection({
                         className="flex items-center justify-between gap-2 text-xs font-bold text-[var(--cs-ink)]"
                       >
                         <span className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--cs-border)] bg-[var(--cs-yellow)] px-1.5 py-0.5">
-                          <Camera className="h-3 w-3" />
+                          <UiIcon icon={Camera} size="xs" className="h-3 w-3" />
                           <span>1</span>
                         </span>
                         <span className="h-0.5 flex-1 bg-[var(--cs-border)]/25" />
                         <span className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--cs-border)] bg-[var(--cs-mint)] px-1.5 py-0.5">
-                          <Sparkles className="h-3 w-3" />
+                          <UiIcon icon={Sparkles} size="xs" className="h-3 w-3" />
                           <span>2</span>
                         </span>
                         <span className="h-0.5 flex-1 bg-[var(--cs-border)]/25" />
                         <span className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--cs-border)] bg-[var(--cs-surface)] px-1.5 py-0.5">
-                          <FileDown className="h-3 w-3" />
+                          <UiIcon icon={FileDown} size="xs" className="h-3 w-3" />
                           <span>3</span>
                         </span>
                       </div>
@@ -1153,7 +1155,8 @@ export function CreatorSection({
                     {pdfNotice ? (
                       <UiCard
                         tone="mint"
-                        className="!p-3 text-sm font-bold"
+                        padding="compact"
+                        className="text-sm font-bold"
                         role="status"
                       >
                         {pdfNotice}
@@ -1163,7 +1166,8 @@ export function CreatorSection({
                     {pdfError ? (
                       <UiCard
                         tone="danger"
-                        className="!p-3 text-sm font-bold"
+                        padding="compact"
+                        className="text-sm font-bold"
                         role="alert"
                       >
                         {pdfError}
@@ -1176,13 +1180,13 @@ export function CreatorSection({
                           <UiButton
                             variant="mint"
                             size="sm"
-                            disabled={isExportingPdf || isSharingPdf}
+                            loading={isExportingPdf}
+                            disabled={isSharingPdf}
                             onClick={() => void handleDownloadPdf()}
                           >
-                            <FileDown
-                              className="h-4 w-4 shrink-0"
-                              aria-hidden="true"
-                            />
+                            {!isExportingPdf ? (
+                              <UiIcon icon={FileDown} size="sm" />
+                            ) : null}
                             <span>
                               {isExportingPdf
                                 ? creator.exportingPdfCta
@@ -1193,13 +1197,16 @@ export function CreatorSection({
                             <UiButton
                               variant="secondary"
                               size="sm"
-                              disabled={isExportingPdf || isSharingPdf}
+                              loading={isSharingPdf}
+                              disabled={isExportingPdf}
                               onClick={() => void handleSharePdf()}
                               aria-label="Condividi PDF"
                               title="Condividi PDF"
                               className="shrink-0 px-2.5"
                             >
-                              <Share2 className="h-4 w-4" aria-hidden="true" />
+                              {!isSharingPdf ? (
+                                <UiIcon icon={Share2} size="sm" />
+                              ) : null}
                             </UiButton>
                           ) : null}
                         </div>
@@ -1251,7 +1258,7 @@ export function CreatorSection({
                     className="space-y-3"
                   >
                     {photo?.qualityWarning ? (
-                      <UiCard tone="yellow" className="!p-3 text-xs font-bold">
+                      <UiCard tone="yellow" padding="compact" className="text-xs font-bold">
                         {photo.qualityWarning}
                       </UiCard>
                     ) : null}
@@ -1291,7 +1298,7 @@ export function CreatorSection({
                                   aria-pressed={selected}
                                   disabled={isGenerating}
                                   onClick={() => setThemeId(theme.id)}
-                                  className="cs-chip flex items-center gap-2 !p-2"
+                                  className="cs-chip flex items-center gap-2 p-2"
                                 >
                                   <span className="h-10 w-14 shrink-0 overflow-hidden rounded-[6px] border-2 border-[var(--cs-border)] bg-white">
                                     {theme.renderIllustration('h-full w-full')}
@@ -1345,12 +1352,9 @@ export function CreatorSection({
                     ) : null}
 
                     {isAdmin ? (
-                      <UiCard tone="sky" className="!p-3 space-y-2.5">
+                      <UiCard tone="sky" padding="compact" className="space-y-2.5">
                         <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider">
-                          <SlidersHorizontal
-                            className="h-3.5 w-3.5"
-                            aria-hidden="true"
-                          />
+                          <UiIcon icon={SlidersHorizontal} size="xs" />
                           <span>Controlli Admin</span>
                         </div>
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -1358,12 +1362,12 @@ export function CreatorSection({
                             <span className="text-xs font-bold">
                               Versione prompt
                             </span>
-                            <select
+                            <UiSelect
+                              controlSize="sm"
                               value={selectedPromptVersion}
                               onChange={(event) =>
                                 setSelectedPromptVersion(event.target.value)
                               }
-                              className="w-full rounded-[8px] border-2 border-[var(--cs-border)] bg-white px-2.5 py-1.5 text-xs font-bold"
                             >
                               {promptVersions.map((version) => (
                                 <option key={version} value={version}>
@@ -1373,20 +1377,20 @@ export function CreatorSection({
                                     : ''}
                                 </option>
                               ))}
-                            </select>
+                            </UiSelect>
                           </label>
                           <label className="block space-y-1">
                             <span className="text-xs font-bold">
                               Provider AI
                             </span>
-                            <select
+                            <UiSelect
+                              controlSize="sm"
                               value={selectedProviderId}
                               onChange={(event) =>
                                 setSelectedProviderId(
                                   event.target.value as ProviderId
                                 )
                               }
-                              className="w-full rounded-[8px] border-2 border-[var(--cs-border)] bg-white px-2.5 py-1.5 text-xs font-bold"
                             >
                               {providers.map((provider) => (
                                 <option
@@ -1398,7 +1402,7 @@ export function CreatorSection({
                                   {!provider.configured ? ' (non config.)' : ''}
                                 </option>
                               ))}
-                            </select>
+                            </UiSelect>
                           </label>
                         </div>
                       </UiCard>
@@ -1434,7 +1438,8 @@ export function CreatorSection({
                     {errorBanner ? (
                       <UiCard
                         tone="danger"
-                        className="!p-3 space-y-2"
+                        padding="compact"
+                        className="space-y-2"
                         role="alert"
                       >
                         <p className="text-sm font-bold">{errorBanner}</p>
@@ -1451,17 +1456,19 @@ export function CreatorSection({
                               >
                                 {copiedError ? (
                                   <>
-                                    <Check
+                                    <UiIcon
+                                      icon={Check}
+                                      size="xs"
                                       className="h-3 w-3"
-                                      aria-hidden="true"
                                     />
                                     <span>Copiato</span>
                                   </>
                                 ) : (
                                   <>
-                                    <Copy
+                                    <UiIcon
+                                      icon={Copy}
+                                      size="xs"
                                       className="h-3 w-3"
-                                      aria-hidden="true"
                                     />
                                     <span>Copia</span>
                                   </>
@@ -1508,9 +1515,8 @@ export function CreatorSection({
 
                     <UiButton
                       type="submit"
-                      disabled={
-                        !acceptedRights || isGenerating || isValidatingPhoto
-                      }
+                      loading={isGenerating}
+                      disabled={!acceptedRights || isValidatingPhoto}
                     >
                       {isGenerating ? creator.generatingCta : creator.generateCta}
                     </UiButton>
@@ -1520,7 +1526,7 @@ export function CreatorSection({
             </UiCard>
 
             {result ? (
-              <UiCard className="!p-4 sm:!p-6 space-y-4">
+              <UiCard padding="relaxed" className="space-y-4">
                 <div className="space-y-1">
                   <UiBadge tone="yellow">{feedback.postGenBadge}</UiBadge>
                   <h3

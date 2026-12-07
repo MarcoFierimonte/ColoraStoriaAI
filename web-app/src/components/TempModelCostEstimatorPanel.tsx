@@ -276,7 +276,7 @@ export function TempModelCostEstimatorPanel({
   return (
     <section
       aria-label="Stima comparativa temporanea su altri modelli"
-      className="cs-card !border-dashed !bg-[var(--cs-surface)] space-y-4"
+      className="cs-card border-dashed bg-[var(--cs-surface)] space-y-4"
     >
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="space-y-1">

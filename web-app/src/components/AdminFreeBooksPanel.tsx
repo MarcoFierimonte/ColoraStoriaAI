@@ -37,7 +37,16 @@ import {
   type LandingExampleAdminDto,
 } from '../modules/free-books';
 import { validateSinglePhotoFile } from '../modules/media-validation';
-import { UiButton, UiCard, UiChip, UiFileButton } from './ui';
+import {
+  UiButton,
+  UiCard,
+  UiChip,
+  UiFileButton,
+  UiInput,
+  UiSelect,
+  UiTabs,
+  type UiTabItem,
+} from './ui';
 
 type PanelTab = 'images' | 'examples' | 'books';
 type Destination = 'example' | 'book';
@@ -478,30 +487,34 @@ export function AdminFreeBooksPanel() {
     );
   }
 
+  const subtabItems = useMemo<UiTabItem<PanelTab>[]>(
+    () => [
+      { id: 'images', label: 'Immagini disponibili', icon: ImagePlus },
+      {
+        id: 'examples',
+        label: `Esempi Landing (${examples.length})`,
+        icon: LayoutGrid,
+      },
+      {
+        id: 'books',
+        label: `Libri Gratuiti (${books.length})`,
+        icon: BookOpen,
+      },
+    ],
+    [books.length, examples.length]
+  );
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="cs-admin-subtabs" role="tablist" aria-label="Contenuti gratuiti">
-          {(
-            [
-              ['images', 'Immagini disponibili', ImagePlus],
-              ['examples', `Esempi Landing (${examples.length})`, LayoutGrid],
-              ['books', `Libri Gratuiti (${books.length})`, BookOpen],
-            ] as const
-          ).map(([id, label, Icon]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              onClick={() => setTab(id)}
-              className="cs-admin-subtab"
-            >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{label}</span>
-            </button>
-          ))}
-        </div>
+        <UiTabs
+          items={subtabItems}
+          activeId={tab}
+          onChange={setTab}
+          ariaLabel="Contenuti gratuiti"
+          idPrefix="free-books-tab"
+          activationMode="automatic"
+        />
         <UiButton
           variant="secondary"
           size="compact"
@@ -514,12 +527,12 @@ export function AdminFreeBooksPanel() {
       </div>
 
       {status ? (
-        <UiCard tone="mint" className="!p-3 text-sm font-bold" role="status">
+        <UiCard tone="mint" padding="compact" className="text-sm font-bold" role="status">
           {status}
         </UiCard>
       ) : null}
       {error ? (
-        <UiCard tone="danger" className="!p-3 text-sm font-bold" role="alert">
+        <UiCard tone="danger" padding="compact" className="text-sm font-bold" role="alert">
           {error}
         </UiCard>
       ) : null}
@@ -621,8 +634,7 @@ export function AdminFreeBooksPanel() {
                       <span className="text-xs font-bold uppercase text-[var(--cs-ink-muted)]">
                         Libro
                       </span>
-                      <select
-                        className="cs-input w-full"
+                      <UiSelect
                         value={targetBookId}
                         onChange={(e) => setTargetBookId(e.target.value)}
                       >
@@ -636,11 +648,10 @@ export function AdminFreeBooksPanel() {
                           </option>
                         ))}
                         <option value={NEW_BOOK_VALUE}>+ Nuovo libro…</option>
-                      </select>
+                      </UiSelect>
                     </label>
                     {targetBookId === NEW_BOOK_VALUE ? (
-                      <input
-                        className="cs-input w-full"
+                      <UiInput
                         placeholder="Nome del nuovo libro (es. Dinosauri)"
                         maxLength={80}
                         value={inlineBookTitle}
@@ -735,8 +746,8 @@ export function AdminFreeBooksPanel() {
                 </div>
                 {genMode === 'creativa' ? (
                   <div className="flex flex-wrap gap-2">
-                    <select
-                      className="cs-input"
+                    <UiSelect
+                      className="w-auto"
                       aria-label="Tema"
                       value={genTheme}
                       onChange={(e) => setGenTheme(e.target.value as ThemeId)}
@@ -746,9 +757,9 @@ export function AdminFreeBooksPanel() {
                           {t.name}
                         </option>
                       ))}
-                    </select>
-                    <select
-                      className="cs-input"
+                    </UiSelect>
+                    <UiSelect
+                      className="w-auto"
                       aria-label="Fascia d’età"
                       value={genAge}
                       onChange={(e) =>
@@ -760,7 +771,7 @@ export function AdminFreeBooksPanel() {
                           {a.label} anni
                         </option>
                       ))}
-                    </select>
+                    </UiSelect>
                   </div>
                 ) : null}
                 <UiButton
@@ -830,7 +841,8 @@ export function AdminFreeBooksPanel() {
               {examples.map((ex, index) => (
                 <UiCard
                   key={ex.id}
-                  className={`space-y-3 !p-3 ${ex.published ? '' : 'opacity-60'}`}
+                  padding="compact"
+                  className={`space-y-3 ${ex.published ? '' : 'opacity-60'}`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-mono-num text-sm font-bold">#{index + 1}</span>
@@ -953,15 +965,13 @@ export function AdminFreeBooksPanel() {
 
           {showNewBook ? (
             <UiCard className="space-y-2">
-              <input
-                className="cs-input w-full"
+              <UiInput
                 placeholder="Titolo libro (es. Dinosauri)"
                 maxLength={80}
                 value={newBookTitle}
                 onChange={(e) => setNewBookTitle(e.target.value)}
               />
-              <input
-                className="cs-input w-full"
+              <UiInput
                 placeholder="Descrizione breve (facoltativa)"
                 maxLength={200}
                 value={newBookDesc}

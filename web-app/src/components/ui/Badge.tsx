@@ -8,6 +8,8 @@ export type UiBadgeTone =
   | 'blue'
   | 'white';
 
+export type UiBadgeSize = 'default' | 'md';
+
 const TONE_CLASSES: Record<UiBadgeTone, string> = {
   yellow: '',
   mint: 'cs-badge-mint',
@@ -19,11 +21,13 @@ const TONE_CLASSES: Record<UiBadgeTone, string> = {
 
 export interface UiBadgeProps extends HTMLAttributes<HTMLSpanElement> {
   tone?: UiBadgeTone;
+  size?: UiBadgeSize;
   children: ReactNode;
 }
 
 export function UiBadge({
   tone = 'yellow',
+  size = 'default',
   className = '',
   children,
   ...props
@@ -33,7 +37,11 @@ export function UiBadge({
     .join(' ');
 
   return (
-    <span className={classes} {...props}>
+    <span
+      className={classes}
+      data-size={size !== 'default' ? size : undefined}
+      {...props}
+    >
       {children}
     </span>
   );

@@ -9,6 +9,7 @@ import {
   MessageSquareText,
   ShieldCheck,
   Ticket,
+  type LucideIcon,
 } from 'lucide-react';
 import {
   ADMIN_BASE_PATH,
@@ -31,7 +32,7 @@ import { AdminFeedbackPanel } from './AdminFeedbackPanel';
 import { AdminFreeBooksPanel } from './AdminFreeBooksPanel';
 import { AdminInvitesPanel } from './AdminInvitesPanel';
 import { AdminTelemetryPanel } from './AdminTelemetryPanel';
-import { UiBadge, UiButton, UiCard } from './ui';
+import { UiBadge, UiButton, UiCard, UiIcon, UiTabs, type UiTabItem } from './ui';
 
 export {
   ADMIN_BASE_PATH,
@@ -41,6 +42,14 @@ export {
   parseAdminRunIdFromSearch,
   parseAdminTabFromSearch,
   type AdminServiceTab,
+};
+
+const ADMIN_TAB_ICONS: Record<AdminServiceTab, LucideIcon> = {
+  'prompt-lab': FlaskConical,
+  'free-books': BookOpen,
+  invites: Ticket,
+  feedback: MessageSquareText,
+  telemetry: BarChart3,
 };
 
 export interface AdminPageProps {
@@ -86,6 +95,16 @@ export function AdminPage({
   const getFreshToken = useCallback(async (): Promise<string | null> => {
     return (await refreshIdToken(false)) ?? idTokenRef.current;
   }, [refreshIdToken]);
+
+  const tabItems = useMemo<UiTabItem<AdminServiceTab>[]>(
+    () =>
+      ADMIN_TABS.map((tab) => ({
+        id: tab.id,
+        label: tab.shortLabel,
+        icon: ADMIN_TAB_ICONS[tab.id],
+      })),
+    []
+  );
 
   const quickSamples = useMemo<PromptEvalQuickSampleOption[]>(() => {
     const items = SITE_TEMPLATE.examplesGallery.items.filter(
@@ -146,14 +165,14 @@ export function AdminPage({
               onClick={onNavigateHome}
               className="cs-btn cs-btn-secondary cs-btn-compact inline-flex"
             >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <UiIcon icon={ArrowLeft} size="sm" />
               <span>Torna all’app principale</span>
             </button>
           </div>
 
           <UiCard className="p-6 sm:p-8 space-y-5">
             <div className="inline-flex items-center gap-2 rounded-[10px] border-2 border-[var(--cs-border)] bg-[var(--cs-yellow)] px-3 py-1 text-xs font-bold">
-              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              <UiIcon icon={ShieldCheck} size="sm" />
               <span>Area Riservata · Solo Amministratori</span>
             </div>
 
@@ -172,7 +191,7 @@ export function AdminPage({
             </div>
 
             {user?.email ? (
-              <UiCard tone="danger" className="!p-3 text-xs font-bold space-y-2">
+              <UiCard tone="danger" padding="compact" className="text-xs font-bold space-y-2">
                 <p>
                   L’account connesso ({user.email}) non dispone dei privilegi amministratore.
                 </p>
@@ -190,10 +209,10 @@ export function AdminPage({
               <UiButton
                 variant="mint"
                 size="compact"
-                disabled={isSigningIn}
+                loading={isSigningIn}
                 onClick={() => void signInWithGoogle()}
               >
-                <LogIn className="h-4 w-4" aria-hidden="true" />
+                {!isSigningIn ? <UiIcon icon={LogIn} size="sm" /> : null}
                 <span>
                   {isSigningIn ? 'Accesso in corso…' : 'Accedi con Google (Admin)'}
                 </span>
@@ -210,7 +229,7 @@ export function AdminPage({
       aria-labelledby="admin-console-title"
       className="py-6 sm:py-8"
     >
-      <div className="mx-auto max-w-[1220px] px-4 space-y-6">
+      <div className="cs-wrap-admin space-y-6">
         {/* Admin Console Header */}
         <div className="cs-card flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
@@ -244,7 +263,7 @@ export function AdminPage({
               size="compact"
               onClick={onNavigateHome}
             >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <UiIcon icon={ArrowLeft} size="sm" />
               <span>App principale</span>
             </UiButton>
             <UiButton
@@ -252,51 +271,21 @@ export function AdminPage({
               size="compact"
               onClick={() => void signOutUser()}
             >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <UiIcon icon={LogOut} size="sm" />
               <span>Esci</span>
             </UiButton>
           </div>
         </div>
 
         {/* Multi-Service Admin Navigation Tabs */}
-        <nav
-          aria-label="Servizi amministratore"
-          role="tablist"
-          className="flex flex-wrap gap-2.5"
-        >
-          {ADMIN_TABS.map((tab) => {
-            const isActive = activeTab === tab.id;
-            const Icon =
-              tab.id === 'prompt-lab'
-                ? FlaskConical
-                : tab.id === 'free-books'
-                  ? BookOpen
-                  : tab.id === 'invites'
-                    ? Ticket
-                    : tab.id === 'feedback'
-                      ? MessageSquareText
-                      : BarChart3;
-            return (
-              <button
-                key={tab.id}
-                id={`admin-tab-${tab.id}`}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                aria-controls={`admin-panel-${tab.id}`}
-                onClick={() => onSelectTab(tab.id)}
-                className={`inline-flex items-center gap-2 rounded-[10px] border-[3px] border-[var(--cs-border)] px-4 py-2.5 text-sm font-bold cursor-pointer transition-all ${
-                  isActive
-                    ? 'bg-[var(--cs-mint)] shadow-none translate-x-[2px] translate-y-[2px]'
-                    : 'bg-white shadow-[4px_4px_0_var(--cs-border)] hover:bg-[var(--cs-yellow)]'
-                }`}
-              >
-                <Icon className="h-4 w-4" aria-hidden="true" />
-                <span>{tab.shortLabel}</span>
-              </button>
-            );
-          })}
-        </nav>
+        <UiTabs
+          items={tabItems}
+          activeId={activeTab}
+          onChange={onSelectTab}
+          ariaLabel="Servizi amministratore"
+          idPrefix="admin-tab"
+          activationMode="manual"
+        />
 
         {/* Active Admin Service Panel */}
         <div

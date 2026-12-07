@@ -250,7 +250,8 @@ export function AdminTelemetryPanel({
 
       <section
         aria-label="Storico unificato telemetria App e Laboratorio Prompt"
-        className="cs-card !p-0 overflow-hidden"
+        data-padding="none"
+        className="cs-card overflow-hidden"
       >
         <div className="px-5 py-4 flex flex-wrap items-center justify-between gap-3">
           <button
@@ -391,14 +392,16 @@ export function AdminTelemetryPanel({
             {isLoadingLogs && logs.length === 0 ? (
               <UiCard
                 tone="surface"
-                className="!border-0 !shadow-none px-5 py-6 text-sm font-bold text-[var(--cs-ink)]"
+                elevation="flat"
+                className="border-0 px-5 py-6 text-sm font-bold text-[var(--cs-ink)]"
               >
                 Caricamento log di telemetria in corso…
               </UiCard>
             ) : filteredLogs.length === 0 ? (
               <UiCard
                 tone="surface"
-                className="!border-0 !shadow-none px-5 py-6 text-sm text-[var(--cs-ink-muted)]"
+                elevation="flat"
+                className="border-0 px-5 py-6 text-sm text-[var(--cs-ink-muted)]"
               >
                 Nessun log presente per questo filtro. Avvia un test dall’app principale o dal Laboratorio Prompt per registrare costi e token.
               </UiCard>

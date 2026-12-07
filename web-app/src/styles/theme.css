@@ -2,17 +2,17 @@
   color-scheme: light;
   accent-color: var(--cs-ink);
 
-  /* Brand & surface palette */
+  /* Brand & surface palette (WCAG AA/1.4.11 hardened light-only) */
   --cs-bg: #fff8d9;
   --cs-sky: #e4f3ff;
   --cs-surface: #ffffff;
   --cs-ink: #24284f;
-  --cs-ink-muted: #4b5075;
+  --cs-ink-muted: #454a6d;
   --cs-border: #24284f;
 
   /* Accent colors */
   --cs-pink: #ffa3c4;
-  --cs-pink-strong: #ff6fa3;
+  --cs-pink-strong: #c92a63;
   --cs-blue: #9acfff;
   --cs-mint: #b4f0cb;
   --cs-yellow: #ffe680;
@@ -27,18 +27,72 @@
   --cs-warn-bg: #fff1b8;
 
   /* Neo-brutalist geometry & hard offset shadows */
+  --cs-border-width-thin: 2px;
   --cs-border-width: 3px;
   --cs-radius-sm: 8px;
   --cs-radius-btn: 10px;
   --cs-radius-card: 14px;
   --cs-radius-dialog: 16px;
+  --cs-radius-pill: 999px;
   --cs-shadow-sm: 3px 3px 0 var(--cs-border);
   --cs-shadow-btn: 4px 4px 0 var(--cs-border);
   --cs-shadow-card: 5px 5px 0 var(--cs-border);
   --cs-shadow-dialog: 6px 6px 0 var(--cs-border);
 
-  /* Layout & self-hosted typography */
+  /* Spacing scale (4px base, 1:1 with Tailwind v4) */
+  --cs-space-1: 4px;
+  --cs-space-2: 8px;
+  --cs-space-3: 12px;
+  --cs-space-4: 16px;
+  --cs-space-5: 20px;
+  --cs-space-6: 24px;
+  --cs-space-8: 32px;
+  --cs-space-9: 36px;
+  --cs-space-10: 40px;
+  --cs-space-12: 48px;
+  --cs-space-16: 64px;
+  --cs-space-24: 96px;
+
+  /* Fluid typography scale */
+  --cs-text-display: clamp(1.85rem, 7.8vw, 3.5rem);
+  --cs-text-h1: clamp(1.5rem, 3.2vw, 1.85rem);
+  --cs-text-h2: clamp(1.2rem, 2.2vw, 1.5rem);
+  --cs-text-body: 1rem;
+  --cs-text-sm: 0.875rem;
+  --cs-text-xs: 0.75rem;
+
+  /* Icon sizes */
+  --cs-icon-xs: 14px;
+  --cs-icon-sm: 16px;
+  --cs-icon-md: 20px;
+  --cs-icon-lg: 24px;
+
+  /* Motion */
+  --cs-duration-fast: 80ms;
+  --cs-duration-normal: 160ms;
+  --cs-duration-slow: 300ms;
+  --cs-duration-book: 340ms;
+  --cs-easing-standard: ease;
+  --cs-easing-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Z-index layers (non-top-layer & fallback overlays) */
+  --cs-z-base: 1;
+  --cs-z-table-sticky: 2;
+  --cs-z-sticky-local: 10;
+  --cs-z-book-cover: 20;
+  --cs-z-navbar: 30;
+  --cs-z-popover: 40;
+  --cs-z-toast: 50;
+
+  /* Layout, containers & breakpoints */
   --cs-container-max: 1120px;
+  --cs-container-admin-max: 1220px;
+  --cs-sheet-preview-height: clamp(210px, 30dvh, 320px);
+  --cs-bp-sm: 600px;
+  --cs-bp-md: 900px;
+  --cs-bp-lg: 1200px;
+
+  /* Self-hosted typography stacks */
   --cs-font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --cs-font-display: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --cs-font-mono: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;

@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { MessageSquarePlus } from 'lucide-react';
 import { SITE_TEMPLATE } from '../../config/siteTemplate';
 import { FeedbackForm } from '../FeedbackForm';
-import { ModalDialog, UiBadge, UiButton, UiCard } from '../ui';
+import { ModalDialog, UiBadge, UiButton, UiCard, UiIcon } from '../ui';
 
 /**
  * Landing-page bottom CTA card opening a native modal with the shared anonymous feedback form.
@@ -19,13 +19,13 @@ export function FeedbackCtaSection() {
       aria-labelledby={headingId}
     >
       <div className="cs-wrap">
-        <UiCard className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between !p-5 sm:!p-6">
+        <UiCard
+          padding="relaxed"
+          className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+        >
           <div className="space-y-1.5 max-w-2xl">
             <UiBadge tone="lavender">{feedback.landingBadge}</UiBadge>
-            <h2
-              id={headingId}
-              className="text-[1.45rem] sm:text-[1.7rem] font-bold leading-[1.12] tracking-[-0.02em]"
-            >
+            <h2 id={headingId} className="cs-text-h2">
               {feedback.landingTitle}
             </h2>
             <p className="text-sm sm:text-base text-[var(--cs-ink-muted)]">
@@ -39,7 +39,7 @@ export function FeedbackCtaSection() {
             onClick={() => setOpen(true)}
             className="shrink-0"
           >
-            <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
+            <UiIcon icon={MessageSquarePlus} size="sm" />
             <span>{feedback.landingButtonCta}</span>
           </UiButton>
         </UiCard>
