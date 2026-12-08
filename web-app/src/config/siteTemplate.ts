@@ -284,7 +284,10 @@ export const SITE_TEMPLATE = {
       { id: '8+', label: '8+' },
     ] satisfies AgeTemplateOption[],
     defaultAgeGroup: '3-4' as ColoringAgeGroup,
-    rightsLabel: 'Ho almeno 18 anni e il diritto di usare questa foto.',
+    rightsLabel:
+      'Ho almeno 18 anni, ho il diritto di usare questa foto e il consenso delle persone ritratte (in particolare se ci sono minori).',
+    rightsPrivacyNote:
+      'Le immagini non vengono salvate dall’app: la foto viene usata solo al momento per creare il disegno.',
     generateCta: 'Crea la pagina',
     generatingCta: 'Sto disegnando…',
     showPdfLayoutSelector: false,

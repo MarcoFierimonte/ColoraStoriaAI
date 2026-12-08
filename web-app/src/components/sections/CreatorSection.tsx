@@ -14,6 +14,7 @@ import {
   Copy,
   FileDown,
   Share2,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Ticket,
@@ -1417,23 +1418,42 @@ export function CreatorSection({
                       </div>
                     ) : null}
 
-                    <label
-                      htmlFor="creator-rights-checkbox"
-                      className="flex cursor-pointer items-start gap-2.5 text-[0.92rem]"
+                    <UiCard
+                      tone="sky"
+                      padding="compact"
+                      elevation="flat"
+                      className="space-y-2"
                     >
-                      <input
-                        id="creator-rights-checkbox"
-                        name="acceptedRights"
-                        type="checkbox"
-                        checked={acceptedRights}
-                        disabled={isGenerating}
-                        onChange={(event) =>
-                          handleRightsToggle(event.target.checked)
-                        }
-                        className="m-0 h-6 w-6 flex-none accent-[var(--cs-ink)]"
-                      />
-                      <span>{creator.rightsLabel}</span>
-                    </label>
+                      <label
+                        htmlFor="creator-rights-checkbox"
+                        className="flex cursor-pointer items-start gap-2.5 text-[0.92rem] leading-snug text-[var(--cs-ink)]"
+                      >
+                        <input
+                          id="creator-rights-checkbox"
+                          name="acceptedRights"
+                          type="checkbox"
+                          checked={acceptedRights}
+                          disabled={isGenerating}
+                          aria-describedby="creator-rights-privacy-note"
+                          onChange={(event) =>
+                            handleRightsToggle(event.target.checked)
+                          }
+                          className="mt-0.5 m-0 h-6 w-6 flex-none accent-[var(--cs-ink)]"
+                        />
+                        <span className="font-medium">{creator.rightsLabel}</span>
+                      </label>
+                      <p
+                        id="creator-rights-privacy-note"
+                        className="flex items-start gap-1.5 border-t border-[var(--cs-border)]/15 pt-2 text-xs leading-relaxed text-[var(--cs-ink-muted)]"
+                      >
+                        <UiIcon
+                          icon={ShieldCheck}
+                          size="xs"
+                          className="mt-0.5 shrink-0 text-[var(--cs-ink)]"
+                        />
+                        <span>{creator.rightsPrivacyNote}</span>
+                      </p>
+                    </UiCard>
 
                     {errorBanner ? (
                       <UiCard
