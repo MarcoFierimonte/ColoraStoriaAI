@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import {
   BarChart3,
+  BookMarked,
   BookOpen,
   FlaskConical,
   Home,
@@ -250,6 +251,16 @@ export function SiteFooter({
                   >
                     <UiIcon icon={Share2} size="sm" />
                     <span>Social Pinterest</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      closeAndRun(() => onNavigateAdmin?.('pinterest-guide'))
+                    }
+                    className="cs-menu-item"
+                  >
+                    <UiIcon icon={BookMarked} size="sm" />
+                    <span>Guida Pinterest</span>
                   </button>
                   <button
                     type="button"

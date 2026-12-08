@@ -19,6 +19,7 @@ import { BufferImageValidator } from '../backend/src/modules/media-validation/in
 import { SharpPdfLibGenerator } from '../backend/src/modules/print-pdf/index.ts';
 import { FilesystemPromptRepository } from '../backend/src/modules/prompts/index.ts';
 import {
+  BEFORE_AFTER_DRAWING_BOX,
   DEFAULT_SOCIAL_COPY_MODEL,
   DefaultSocialPostsService,
   GeminiSocialCopyGenerator,
@@ -42,7 +43,10 @@ import type {
   AdminSocialSourcesResponse,
   GenerateSocialCopyResponse,
 } from '../shared/types/index.ts';
-import { parseAdminTabFromSearch } from '../web-app/src/config/adminRoutes.ts';
+import {
+  ADMIN_TABS,
+  parseAdminTabFromSearch,
+} from '../web-app/src/config/adminRoutes.ts';
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '..');
 const EXAMPLES_DIR = path.join(
@@ -154,6 +158,48 @@ test('SharpSocialPinComposer composes 1000x1500 Pins for before_after and free_d
   const fdMeta = await sharp(decodeDataUrlToBuffer(freeDrawing.pinDataUrl)).metadata();
   assert.equal(fdMeta.width, 1000);
   assert.equal(fdMeta.height, 1500);
+
+  // 4. before_after drawing box matches vertical A4 portrait aspect ratio and fills sheet sides
+  assert.ok(
+    BEFORE_AFTER_DRAWING_BOX.height > BEFORE_AFTER_DRAWING_BOX.width,
+    'Expected vertical portrait box for before_after drawing'
+  );
+  const drawingAspect =
+    BEFORE_AFTER_DRAWING_BOX.width / BEFORE_AFTER_DRAWING_BOX.height;
+  assert.ok(
+    drawingAspect >= 0.68 && drawingAspect <= 0.78,
+    `Expected portrait A4 aspect ratio near 0.74, got ${drawingAspect.toFixed(3)}`
+  );
+
+  const grayPortraitDrawing = await makeSamplePngBuffer(600, 800, {
+    r: 60,
+    g: 60,
+    b: 60,
+  });
+  const portraitPin = await composer.composePinterestPin({
+    kind: 'before_after',
+    overlayHeadline: 'Gattino portrait A4',
+    drawingBuffer: grayPortraitDrawing,
+    photoBuffer: photoBuf,
+    brandDomain: 'colorastoria.it',
+  });
+  const { data: rawPixels, info: rawInfo } = await sharp(
+    decodeDataUrlToBuffer(portraitPin.pinDataUrl)
+  )
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  const leftEdgeX = BEFORE_AFTER_DRAWING_BOX.left + 20;
+  const rightEdgeX =
+    BEFORE_AFTER_DRAWING_BOX.left + BEFORE_AFTER_DRAWING_BOX.width - 20;
+  const sampleY = 1000;
+  const leftRed = rawPixels[(sampleY * rawInfo.width + leftEdgeX) * rawInfo.channels];
+  const rightRed =
+    rawPixels[(sampleY * rawInfo.width + rightEdgeX) * rawInfo.channels];
+  assert.ok(
+    leftRed < 180 && rightRed < 180,
+    `Expected portrait drawing to fill A4 box without wide white sidebars (leftR=${leftRed}, rightR=${rightRed})`
+  );
 });
 
 test('GeminiSocialCopyGenerator uses deterministic offline fallback without API key, uses gemini-3.1-flash-lite when configured, and falls back on error', async () => {
@@ -474,6 +520,20 @@ test('Admin /api/admin/social-posts routes enforce auth & privacy, compose 1000x
     );
     assert.equal(patched.overlayHeadline, 'Nuovo titolo sul Pin');
 
+    // 8b. PATCH with recomposePin: true recomposes without changing overlayHeadline
+    const recomposeRes = await fetch(`${base}/${createdBa.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ recomposePin: true }),
+    });
+    assert.equal(recomposeRes.status, 200);
+    const recomposed = (
+      (await recomposeRes.json()) as AdminSocialPostDetailResponse
+    ).post;
+    assert.equal(recomposed.overlayHeadline, 'Nuovo titolo sul Pin');
+    assert.equal(recomposed.pinWidth, 1000);
+    assert.equal(recomposed.pinHeight, 1500);
+
     // Filter by status=published returns only the published post
     const pubListRes = await fetch(`${base}?status=published`);
     assert.equal(pubListRes.status, 200);
@@ -524,6 +584,14 @@ test('SOCIAL_POSTS_STORE env config, adminRoutes ?tab=social, firestore.rules, a
   assert.equal(overrideCfg.socialPostsStoreMode, 'memory');
 
   assert.equal(parseAdminTabFromSearch('?tab=social'), 'social');
+  assert.equal(
+    parseAdminTabFromSearch('?tab=pinterest-guide'),
+    'pinterest-guide'
+  );
+  assert.ok(
+    ADMIN_TABS.some((tab) => tab.id === 'pinterest-guide'),
+    'ADMIN_TABS must include pinterest-guide'
+  );
 
   const rules = fs.readFileSync(path.join(ROOT_DIR, 'firestore.rules'), 'utf8');
   const socialMatch = rules.match(

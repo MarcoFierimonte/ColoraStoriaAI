@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   ArrowLeft,
   BarChart3,
+  BookMarked,
   BookOpen,
   FlaskConical,
   LogIn,
@@ -32,6 +33,7 @@ import {
 import { AdminFeedbackPanel } from './AdminFeedbackPanel';
 import { AdminFreeBooksPanel } from './AdminFreeBooksPanel';
 import { AdminInvitesPanel } from './AdminInvitesPanel';
+import { AdminPinterestGuidePanel } from './AdminPinterestGuidePanel';
 import { AdminSocialPanel } from './AdminSocialPanel';
 import { AdminTelemetryPanel } from './AdminTelemetryPanel';
 import { UiBadge, UiButton, UiCard, UiIcon, UiTabs, type UiTabItem } from './ui';
@@ -50,6 +52,7 @@ const ADMIN_TAB_ICONS: Record<AdminServiceTab, LucideIcon> = {
   'prompt-lab': FlaskConical,
   'free-books': BookOpen,
   social: Share2,
+  'pinterest-guide': BookMarked,
   invites: Ticket,
   feedback: MessageSquareText,
   telemetry: BarChart3,
@@ -308,7 +311,13 @@ export function AdminPage({
           ) : activeTab === 'free-books' ? (
             <AdminFreeBooksPanel />
           ) : activeTab === 'social' ? (
-            <AdminSocialPanel />
+            <AdminSocialPanel
+              onOpenGuide={() => onSelectTab('pinterest-guide')}
+            />
+          ) : activeTab === 'pinterest-guide' ? (
+            <AdminPinterestGuidePanel
+              onOpenSocial={() => onSelectTab('social')}
+            />
           ) : activeTab === 'invites' ? (
             <AdminInvitesPanel />
           ) : activeTab === 'feedback' ? (

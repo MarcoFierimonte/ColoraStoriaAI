@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  BookMarked,
   Check,
   Copy,
   Download,
@@ -141,12 +142,16 @@ function parseKeywordsInput(raw: string): string[] {
   ).slice(0, 8);
 }
 
+export interface AdminSocialPanelProps {
+  onOpenGuide?: () => void;
+}
+
 /**
  * Admin console panel for Scenario #1 (Pinterest End-to-End):
  * prepares 1000x1500 Pins, Gemini SEO copy + deterministic offline fallback,
  * 1-click copy, direct Pinterest composer link, and server-only status history.
  */
-export function AdminSocialPanel() {
+export function AdminSocialPanel({ onOpenGuide }: AdminSocialPanelProps) {
   const { authReady, isAdmin, idToken, refreshIdToken } = useAuth();
   const idTokenRef = useRef<string | null>(idToken);
   idTokenRef.current = idToken;
@@ -547,6 +552,32 @@ export function AdminSocialPanel() {
     }
   };
 
+  const handleRecomposePin = async () => {
+    if (!activePost) return;
+    setBusyAction('recompose');
+    setErrorMsg(null);
+    try {
+      const token = await getToken();
+      const updated = await socialPostsApiClient.updatePost(
+        activePost.id,
+        { recomposePin: true },
+        token
+      );
+      setActivePost(updated);
+      syncEditorFromPost(updated);
+      setPosts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+      showToast('Grafica Pin 1000×1500 aggiornata!', 'success');
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Impossibile ricomporre la grafica del Pin.'
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
   const handleRegenerateCopy = async () => {
     if (!activePost) return;
     setBusyAction('regen');
@@ -754,6 +785,16 @@ export function AdminSocialPanel() {
           <UiBadge tone="mint" className="font-mono-num">
             {counts.published} pubblicati
           </UiBadge>
+          {onOpenGuide ? (
+            <UiButton
+              variant="secondary"
+              size="compact"
+              onClick={onOpenGuide}
+            >
+              <BookMarked className="h-4 w-4" aria-hidden="true" />
+              <span>Guida Pinterest</span>
+            </UiButton>
+          ) : null}
           <UiButton
             variant="secondary"
             size="compact"
@@ -1136,6 +1177,18 @@ export function AdminSocialPanel() {
                     <span>Condividi immagine</span>
                   </UiButton>
                 ) : null}
+
+                <UiButton
+                  variant="secondary"
+                  size="compact"
+                  loading={busyAction === 'recompose'}
+                  disabled={busyAction !== null}
+                  onClick={() => void handleRecomposePin()}
+                  className="w-full"
+                >
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  <span>Ricomponi grafica</span>
+                </UiButton>
 
                 <a
                   href={PINTEREST_CREATE_PIN_URL}

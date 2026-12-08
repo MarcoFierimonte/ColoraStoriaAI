@@ -12,6 +12,7 @@ import {
 } from './implementations/geminiSocialCopyGenerator.ts';
 import { InMemorySocialPostStore } from './implementations/inMemorySocialPostStore.ts';
 import {
+  BEFORE_AFTER_DRAWING_BOX,
   SharpSocialPinComposer,
   escapeSvgXml,
   wrapSvgTextLines,
@@ -54,6 +55,7 @@ export {
 } from './implementations/geminiSocialCopyGenerator.ts';
 export { InMemorySocialPostStore } from './implementations/inMemorySocialPostStore.ts';
 export {
+  BEFORE_AFTER_DRAWING_BOX,
   SharpSocialPinComposer,
   escapeSvgXml,
   wrapSvgTextLines,

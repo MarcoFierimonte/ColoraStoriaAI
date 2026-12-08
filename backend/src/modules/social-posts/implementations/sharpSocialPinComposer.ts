@@ -14,6 +14,13 @@ const MAX_PIN_DATA_URL_CHARS = 680_000;
 const SVG_FONT_FAMILY =
   'DejaVu Sans, Liberation Sans, Noto Sans, Arial, sans-serif';
 
+export const BEFORE_AFTER_DRAWING_BOX = {
+  left: 244,
+  top: 660,
+  width: 512,
+  height: 692,
+} as const;
+
 const COLORS = {
   bg: '#fff8d9',
   surface: '#ffffff',
@@ -104,13 +111,14 @@ function buildHeadlineTspans(
   lines: string[],
   centerX: number,
   firstLineY: number,
-  lineHeight: number
+  lineHeight: number,
+  fontSize = 44
 ): string {
   if (lines.length === 0) return '';
   return lines
     .map((line, index) => {
       const y = firstLineY + index * lineHeight;
-      return `<text x="${centerX}" y="${y}" text-anchor="middle" font-family="${SVG_FONT_FAMILY}" font-size="44" font-weight="800" fill="${COLORS.ink}">${escapeSvgXml(line)}</text>`;
+      return `<text x="${centerX}" y="${y}" text-anchor="middle" font-family="${SVG_FONT_FAMILY}" font-size="${fontSize}" font-weight="800" fill="${COLORS.ink}">${escapeSvgXml(line)}</text>`;
     })
     .join('');
 }
@@ -122,8 +130,9 @@ function buildBeforeAfterBackgroundSvg(params: {
   const headlineMarkup = buildHeadlineTspans(
     params.headlineLines,
     500,
-    params.headlineLines.length > 1 ? 150 : 172,
-    52
+    params.headlineLines.length > 1 ? 122 : 148,
+    46,
+    40
   );
   const footerText = escapeSvgXml(
     `${params.brandDomain} · Trasforma le tue foto in A4`
@@ -131,30 +140,35 @@ function buildBeforeAfterBackgroundSvg(params: {
 
   const svg = `<svg width="${PINTEREST_PIN_WIDTH}" height="${PINTEREST_PIN_HEIGHT}" viewBox="0 0 ${PINTEREST_PIN_WIDTH} ${PINTEREST_PIN_HEIGHT}" xmlns="http://www.w3.org/2000/svg">
   <rect width="${PINTEREST_PIN_WIDTH}" height="${PINTEREST_PIN_HEIGHT}" fill="${COLORS.bg}"/>
-  <circle cx="88" cy="112" r="46" fill="${COLORS.sky}" opacity="0.9"/>
-  <circle cx="916" cy="240" r="54" fill="${COLORS.pink}" opacity="0.35"/>
-  <circle cx="104" cy="1364" r="52" fill="${COLORS.mint}" opacity="0.55"/>
+  <circle cx="88" cy="112" r="44" fill="${COLORS.sky}" opacity="0.95"/>
+  <circle cx="914" cy="244" r="48" fill="${COLORS.pink}" opacity="0.34"/>
+  <circle cx="110" cy="884" r="48" fill="${COLORS.pink}" opacity="0.30"/>
+  <circle cx="892" cy="1080" r="54" fill="${COLORS.sky}" opacity="0.90"/>
+  <circle cx="118" cy="1296" r="42" fill="${COLORS.mint}" opacity="0.55"/>
 
   <!-- Top Pill Badge -->
-  <rect x="318" y="48" width="372" height="50" rx="10" fill="${COLORS.ink}"/>
-  <rect x="314" y="44" width="372" height="50" rx="10" fill="${COLORS.yellow}" stroke="${COLORS.ink}" stroke-width="4"/>
-  <text x="500" y="77" text-anchor="middle" font-family="${SVG_FONT_FAMILY}" font-size="22" font-weight="800" letter-spacing="1.2" fill="${COLORS.ink}">DA FOTO A DISEGNO</text>
+  <rect x="334" y="34" width="340" height="44" rx="10" fill="${COLORS.ink}"/>
+  <rect x="330" y="30" width="340" height="44" rx="10" fill="${COLORS.yellow}" stroke="${COLORS.ink}" stroke-width="4"/>
+  <text x="500" y="59" text-anchor="middle" font-family="${SVG_FONT_FAMILY}" font-size="20" font-weight="800" letter-spacing="1.2" fill="${COLORS.ink}">DA FOTO A DISEGNO</text>
 
   <!-- Main Headline -->
   ${headlineMarkup}
 
   <!-- Top Photo Card Frame -->
-  <rect x="76" y="246" width="860" height="488" rx="18" fill="${COLORS.ink}"/>
-  <rect x="68" y="238" width="860" height="488" rx="18" fill="${COLORS.surface}" stroke="${COLORS.ink}" stroke-width="5"/>
+  <rect x="188" y="200" width="640" height="360" rx="16" fill="${COLORS.ink}"/>
+  <rect x="180" y="192" width="640" height="360" rx="16" fill="${COLORS.surface}" stroke="${COLORS.ink}" stroke-width="5"/>
 
-  <!-- Bottom Drawing Card Frame -->
-  <rect x="76" y="838" width="860" height="496" rx="18" fill="${COLORS.ink}"/>
-  <rect x="68" y="830" width="860" height="496" rx="18" fill="${COLORS.surface}" stroke="${COLORS.ink}" stroke-width="5"/>
+  <!-- Bottom Vertical A4 Sheet Frame (540x720 portrait) -->
+  <g transform="translate(500 1006) rotate(-2.2) translate(-500 -1006)">
+    <rect x="234" y="648" width="540" height="720" rx="16" fill="${COLORS.mint}" stroke="${COLORS.ink}" stroke-width="4.5"/>
+  </g>
+  <rect x="238" y="654" width="540" height="720" rx="16" fill="${COLORS.ink}"/>
+  <rect x="230" y="646" width="540" height="720" rx="16" fill="${COLORS.surface}" stroke="${COLORS.ink}" stroke-width="5"/>
 
   <!-- Footer CTA Pill -->
-  <rect x="116" y="1388" width="776" height="68" rx="14" fill="${COLORS.ink}"/>
-  <rect x="110" y="1382" width="776" height="68" rx="14" fill="${COLORS.sky}" stroke="${COLORS.ink}" stroke-width="4"/>
-  <text x="498" y="1425" text-anchor="middle" font-family="${SVG_FONT_FAMILY}" font-size="26" font-weight="800" fill="${COLORS.ink}">${footerText}</text>
+  <rect x="116" y="1402" width="776" height="66" rx="14" fill="${COLORS.ink}"/>
+  <rect x="110" y="1396" width="776" height="66" rx="14" fill="${COLORS.sky}" stroke="${COLORS.ink}" stroke-width="4"/>
+  <text x="498" y="1438" text-anchor="middle" font-family="${SVG_FONT_FAMILY}" font-size="25" font-weight="800" fill="${COLORS.ink}">${footerText}</text>
 </svg>`;
 
   return Buffer.from(svg, 'utf8');
@@ -163,20 +177,15 @@ function buildBeforeAfterBackgroundSvg(params: {
 function buildBeforeAfterBadgesSvg(): Buffer {
   const svg = `<svg width="${PINTEREST_PIN_WIDTH}" height="${PINTEREST_PIN_HEIGHT}" viewBox="0 0 ${PINTEREST_PIN_WIDTH} ${PINTEREST_PIN_HEIGHT}" xmlns="http://www.w3.org/2000/svg">
   <!-- Corner label on photo -->
-  <rect x="92" y="256" width="234" height="42" rx="9" fill="${COLORS.ink}"/>
-  <rect x="88" y="252" width="234" height="42" rx="9" fill="${COLORS.yellow}" stroke="${COLORS.ink}" stroke-width="3.5"/>
-  <text x="205" y="280" text-anchor="middle" font-family="${SVG_FONT_FAMILY}" font-size="18" font-weight="800" fill="${COLORS.ink}">FOTO ORIGINALE</text>
+  <rect x="202" y="216" width="196" height="36" rx="8" fill="${COLORS.ink}"/>
+  <rect x="198" y="212" width="196" height="36" rx="8" fill="${COLORS.yellow}" stroke="${COLORS.ink}" stroke-width="3.5"/>
+  <text x="296" y="236" text-anchor="middle" font-family="${SVG_FONT_FAMILY}" font-size="16" font-weight="800" fill="${COLORS.ink}">FOTO ORIGINALE</text>
 
   <!-- Center Arrow Divider Pill -->
-  <rect x="278" y="756" width="452" height="54" rx="12" fill="${COLORS.ink}"/>
-  <rect x="272" y="750" width="452" height="54" rx="12" fill="${COLORS.pink}" stroke="${COLORS.ink}" stroke-width="4"/>
-  <text x="484" y="785" text-anchor="middle" font-family="${SVG_FONT_FAMILY}" font-size="23" font-weight="800" fill="${COLORS.ink}">TRASFORMATA IN B/N</text>
-  <path d="M674 765 L674 789 M664 780 L674 791 L684 780" fill="none" stroke="${COLORS.ink}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-
-  <!-- Corner label on drawing -->
-  <rect x="92" y="848" width="224" height="42" rx="9" fill="${COLORS.ink}"/>
-  <rect x="88" y="844" width="224" height="42" rx="9" fill="${COLORS.mint}" stroke="${COLORS.ink}" stroke-width="3.5"/>
-  <text x="200" y="872" text-anchor="middle" font-family="${SVG_FONT_FAMILY}" font-size="18" font-weight="800" fill="${COLORS.ink}">DA COLORARE A4</text>
+  <rect x="284" y="579" width="440" height="48" rx="12" fill="${COLORS.ink}"/>
+  <rect x="278" y="574" width="440" height="48" rx="12" fill="${COLORS.pink}" stroke="${COLORS.ink}" stroke-width="4"/>
+  <text x="478" y="606" text-anchor="middle" font-family="${SVG_FONT_FAMILY}" font-size="22" font-weight="800" fill="${COLORS.ink}">DA COLORARE A4</text>
+  <path d="M642 587 L642 609 M632 600 L642 611 L652 600" fill="none" stroke="${COLORS.ink}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>`;
 
   return Buffer.from(svg, 'utf8');
@@ -278,8 +287,8 @@ export class SharpSocialPinComposer implements SocialPinComposer {
         sharp(input.photoBuffer)
           .rotate()
           .resize({
-            width: 840,
-            height: 468,
+            width: 620,
+            height: 340,
             fit: 'cover',
             position: 'attention',
           })
@@ -289,8 +298,8 @@ export class SharpSocialPinComposer implements SocialPinComposer {
           .flatten({ background: '#ffffff' })
           .grayscale()
           .resize({
-            width: 840,
-            height: 476,
+            width: BEFORE_AFTER_DRAWING_BOX.width,
+            height: BEFORE_AFTER_DRAWING_BOX.height,
             fit: 'contain',
             background: '#ffffff',
           })
@@ -300,8 +309,12 @@ export class SharpSocialPinComposer implements SocialPinComposer {
 
       composedPngBuffer = await sharp(bgPng)
         .composite([
-          { input: photoCard, left: 78, top: 248 },
-          { input: drawingCard, left: 78, top: 840 },
+          { input: photoCard, left: 190, top: 202 },
+          {
+            input: drawingCard,
+            left: BEFORE_AFTER_DRAWING_BOX.left,
+            top: BEFORE_AFTER_DRAWING_BOX.top,
+          },
           { input: badgesPng, left: 0, top: 0 },
         ])
         .png()

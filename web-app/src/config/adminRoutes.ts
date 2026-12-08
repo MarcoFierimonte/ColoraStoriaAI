@@ -2,6 +2,7 @@ export type AdminServiceTab =
   | 'prompt-lab'
   | 'free-books'
   | 'social'
+  | 'pinterest-guide'
   | 'invites'
   | 'feedback'
   | 'telemetry';
@@ -34,6 +35,13 @@ export const ADMIN_TABS: Array<{
     shortLabel: 'Social Pinterest',
     description:
       'Componi Pin verticali 1000×1500 con bozze Titolo/Descrizione SEO pronte per la pubblicazione manuale su Pinterest.',
+  },
+  {
+    id: 'pinterest-guide',
+    label: 'Guida & Tutorial Pinterest',
+    shortLabel: 'Guida Pinterest',
+    description:
+      'Concetti base del marketing su Pinterest, setup profilo Business, regole su dominio/beta e tutorial passo passo per pubblicare i Pin.',
   },
   {
     id: 'invites',
@@ -69,6 +77,7 @@ export function parseAdminTabFromSearch(search: string): AdminServiceTab {
   if (
     raw === 'free-books' ||
     raw === 'social' ||
+    raw === 'pinterest-guide' ||
     raw === 'invites' ||
     raw === 'feedback' ||
     raw === 'telemetry' ||
