@@ -77,7 +77,7 @@ export interface PdfLayoutTemplateOption {
 
 export const SITE_TEMPLATE = {
   brand: {
-    name: 'ColoraStoria',
+    name: 'ColoraRicordi',
     footerTagline: 'Da foto a pagina A4 da colorare pronta per la stampa.',
   },
   hero: {
@@ -317,7 +317,7 @@ export const SITE_TEMPLATE = {
       'Non hai un codice invito o hai finito le generazioni? Puoi scaricare i libri gratuiti qui sotto oppure richiedere un invito.',
     inviteBrowseFreeBooksCta: 'Sfoglia i libri gratuiti',
     inviteRequestEmailCta: 'Richiedi un invito',
-    inviteRequestMailSubject: 'Richiesta invito Beta ColoraStoria',
+    inviteRequestMailSubject: 'Richiesta invito Beta ColoraRicordi',
   },
   feedback: {
     postGenBadge: 'Feedback anonimo',
@@ -326,7 +326,7 @@ export const SITE_TEMPLATE = {
       'Aiutaci a migliorare: dacci un voto veloce o lascia un suggerimento.',
     landingId: 'feedback',
     landingBadge: 'La tua opinione conta',
-    landingTitle: 'Hai un suggerimento per ColoraStoria?',
+    landingTitle: 'Hai un suggerimento per ColoraRicordi?',
     landingSubtitle:
       'Raccontaci cosa ti piace, cosa manca o cosa possiamo migliorare. Il feedback è completamente anonimo.',
     landingButtonCta: 'Lascia un feedback',

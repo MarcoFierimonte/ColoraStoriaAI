@@ -228,9 +228,9 @@ export class SharpPdfLibGenerator implements PrintPdfGenerator {
     );
 
     const pdfDoc = await PDFDocument.create();
-    pdfDoc.setTitle(`ColoraStoria - Stampa A4 (${input.layout})`);
-    pdfDoc.setCreator('ColoraStoria Print Engine');
-    pdfDoc.setProducer('ColoraStoria');
+    pdfDoc.setTitle(`ColoraRicordi - Stampa A4 (${input.layout})`);
+    pdfDoc.setCreator('ColoraRicordi Print Engine');
+    pdfDoc.setProducer('ColoraRicordi');
 
     const page = pdfDoc.addPage([geometry.pageWidthPt, geometry.pageHeightPt]);
     const embeddedImage = await pdfDoc.embedPng(masteredPng);
@@ -271,7 +271,7 @@ export class SharpPdfLibGenerator implements PrintPdfGenerator {
     const pdfBytes = await pdfDoc.save();
     return {
       pdfBuffer: Buffer.from(pdfBytes),
-      filename: `colorastoria-stampa-${input.layout}.pdf`,
+      filename: `coloraricordi-stampa-${input.layout}.pdf`,
       layout: input.layout,
       pageWidthPt: geometry.pageWidthPt,
       pageHeightPt: geometry.pageHeightPt,
@@ -296,9 +296,9 @@ export class SharpPdfLibGenerator implements PrintPdfGenerator {
     const geometry = getLayoutGeometry('1-up');
     const pdfDoc = await PDFDocument.create();
     const safeTitle = input.bookTitle?.trim() || 'Libro da colorare';
-    pdfDoc.setTitle(`ColoraStoria - ${safeTitle}`);
-    pdfDoc.setCreator('ColoraStoria Print Engine');
-    pdfDoc.setProducer('ColoraStoria');
+    pdfDoc.setTitle(`ColoraRicordi - ${safeTitle}`);
+    pdfDoc.setCreator('ColoraRicordi Print Engine');
+    pdfDoc.setProducer('ColoraRicordi');
 
     for (const pageDataUrl of input.pagesDataUrls) {
       const masteredPng = await this.masterImageForCell(
@@ -330,7 +330,7 @@ export class SharpPdfLibGenerator implements PrintPdfGenerator {
     const pdfBytes = await pdfDoc.save();
     return {
       pdfBuffer: Buffer.from(pdfBytes),
-      filename: `colorastoria-${slug}.pdf`,
+      filename: `coloraricordi-${slug}.pdf`,
       pageCount: input.pagesDataUrls.length,
       pageWidthPt: geometry.pageWidthPt,
       pageHeightPt: geometry.pageHeightPt,

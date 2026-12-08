@@ -87,9 +87,9 @@ export function buildFallbackSocialCopy(
       'Foto trasformata in disegno da colorare A4'
     );
     const seoDescription = clampText(
-      `Guarda come una foto di ${cleanSubject.toLowerCase()} diventa un disegno in bianco e nero pronto da stampare in PDF A4 e colorare${themeLabel ? ` a tema ${themeLabel}` : ''}.${notesHint ? ` Ideale per ${notesHint}.` : ''} Carica la tua foto su ColoraStoria e crea un’attività creativa per bambini in pochi secondi.`,
+      `Guarda come una foto di ${cleanSubject.toLowerCase()} diventa un disegno in bianco e nero pronto da stampare in PDF A4 e colorare${themeLabel ? ` a tema ${themeLabel}` : ''}.${notesHint ? ` Ideale per ${notesHint}.` : ''} Carica la tua foto su ColoraRicordi e crea un’attività creativa per bambini in pochi secondi.`,
       SOCIAL_SEO_DESCRIPTION_MAX_LENGTH,
-      'Trasforma una foto in una pagina da colorare in PDF A4 su ColoraStoria.'
+      'Trasforma una foto in una pagina da colorare in PDF A4 su ColoraRicordi.'
     );
     return {
       overlayHeadline,
@@ -121,9 +121,9 @@ export function buildFallbackSocialCopy(
     'Disegno da colorare gratis A4 PDF'
   );
   const seoDescription = clampText(
-    `Scarica gratis il disegno di ${cleanSubject.toLowerCase()} in formato PDF A4 pronto da stampare e colorare${input.bookTitle ? ` dalla raccolta "${input.bookTitle}"` : ''}.${notesHint ? ` Perfetto per ${notesHint}.` : ''} Linee nitide in bianco e nero per bambini, genitori e maestre su ColoraStoria.`,
+    `Scarica gratis il disegno di ${cleanSubject.toLowerCase()} in formato PDF A4 pronto da stampare e colorare${input.bookTitle ? ` dalla raccolta "${input.bookTitle}"` : ''}.${notesHint ? ` Perfetto per ${notesHint}.` : ''} Linee nitide in bianco e nero per bambini, genitori e maestre su ColoraRicordi.`,
     SOCIAL_SEO_DESCRIPTION_MAX_LENGTH,
-    'Scarica gratis disegni da colorare A4 in PDF su ColoraStoria.'
+    'Scarica gratis disegni da colorare A4 in PDF su ColoraRicordi.'
   );
 
   return {
@@ -182,7 +182,7 @@ export class GeminiSocialCopyGenerator implements SocialCopyGenerator {
     const boardsList = PINTEREST_SEO_BOARDS.map((b) => `- ${b}`).join('\n');
 
     const prompt = [
-      'Sei un esperto SEO Pinterest italiano per ColoraStoria (web app che trasforma foto in pagine da colorare A4 e offre disegni gratuiti da stampare).',
+      'Sei un esperto SEO Pinterest italiano per ColoraRicordi (web app che trasforma foto in pagine da colorare A4 e offre disegni gratuiti da stampare).',
       'Genera un kit copy in italiano naturale, chiaro e orientato alle ricerche di genitori e maestre (niente clickbait, niente promesse false, niente hashtag eccessivi).',
       `Tipo di Pin: ${input.kind === 'before_after' ? 'Prima -> Dopo (foto trasformata in disegno B/N, link a /#crea)' : 'Disegno gratuito da scaricare e stampare A4 (link a /#libri-gratuiti)'}.`,
       `Soggetto: ${input.subjectTitle}.`,

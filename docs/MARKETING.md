@@ -1,4 +1,4 @@
-# ColoraStoria — Strategia di Marketing & Prezzi (Fase 2)
+# ColoraRicordi — Strategia di Marketing & Prezzi (Fase 2)
 
 > **Versione:** `1.2.0`  
 > **Data:** `2026-12-07`  
@@ -10,7 +10,7 @@
 
 ## 1. Posizionamento & Pubblico (in parole semplici)
 
-ColoraStoria si concentra su **foto singole varie da colorare**: trasformare qualsiasi foto personale (animali, giocattoli, mezzi, paesaggi, persone e ricordi di famiglia) in una pagina A4 in bianco e nero pronta da stampare in pochi secondi.
+ColoraRicordi si concentra su **foto singole varie da colorare**: trasformare qualsiasi foto personale (animali, giocattoli, mezzi, paesaggi, persone e ricordi di famiglia) in una pagina A4 in bianco e nero pronta da stampare in pochi secondi.
 
 - **Cosa NON facciamo come priorità:** ci distacchiamo dalla formula affollata dei **libri personalizzati da 20–30 €**. Esistono già tanti servizi di libri illustrati, richiedono all’utente molto tempo per scegliere 15 foto e hanno un prezzo che frena l’acquisto d’impulso.
 - **Cosa offriamo invece:** **immediatezza, varietà ed economicità**. Un’app leggera per avere subito *«quella foto di oggi»* pronta da colorare a casa, spendendo meno di una merenda.
@@ -53,7 +53,7 @@ Queste regole definiscono il modello economico semplice della Fase 2: **costi fi
 Finché il pacchetto massimo costa **`4,90 €`**, **non si comprano annunci a pagamento**. Tutto il traffico deve arrivare da canali organici gratuiti o quasi gratuiti, così ogni vendita lascia un margine reale.
 
 ### Regola 2 — Prerequisiti tecnici prima di aprire al pubblico
-1. **Dominio proprietario (`colorastoria.it` o simile):** unico micro-costo previsto (**~`10–15 €/anno`**), indispensabile al posto dell’URL tecnico di Cloud Run per dare fiducia ai genitori, apparire su Google e verificare il sito su Pinterest.
+1. **Dominio proprietario (`coloraricordi.it` o simile):** unico micro-costo previsto (**~`10–15 €/anno`**), indispensabile al posto dell’URL tecnico di Cloud Run per dare fiducia ai genitori, apparire su Google e verificare il sito su Pinterest.
 2. **Sblocco indicizzazione Google:** aggiornare [`web-app/public/robots.txt`](../web-app/public/robots.txt) consentendo l’indicizzazione delle pagine pubbliche (`Allow: /`) ed escludendo solo `/admin` e `/api`, aggiungere una `sitemap.xml` e collegare **Google Search Console** (100% gratuito, zero cookie).
 3. **Zero cookie di profilazione:** finché non usiamo Pixel pubblicitari o analytics invasivi, il sito resta pulito e leggero (senza bisogno di banner cookie invasivi per tracciamento pubblicitario).
 
@@ -66,7 +66,7 @@ Finché il pacchetto massimo costa **`4,90 €`**, **non si comprano annunci a p
    - **Scenario #1 di partenza — Pinterest:** preparare in `/admin?tab=social` **3 Pin a settimana** (`Sharp` `1000×1500` + Titolo/Descrizione SEO con Gemini) alternando **50% Pin «Disegni gratuiti»** (link `/#libri-gratuiti`) e **50% Pin «Prima → Dopo»** (link `/#crea`), pubblicandoli o programmandoli a mano in ~1 minuto tramite link diretto (zero API OAuth da mantenere, zero tool esterni a pagamento). Seguirà nello Scenario #2 la pubblicazione su **Instagram e Facebook Pagina** (Caroselli `4:5` tramite Meta Business Suite).
    - **Regola privacy ferrea sui social pubblici:** non usare **mai** foto caricate dagli utenti e non mostrare **mai** volti di minori reali; usare esclusivamente foto proprie o con licenza libera di animali, giocattoli, mezzi e paesaggi.
 3. **Passaparola stampato direttamente sui fogli A4:**
-   - Inserire una firma discreta e non invasiva sul bordo inferiore dei PDF gratuiti e delle pagine generate (es. `Creato con ColoraStoria · colorastoria.it`): ogni foglio portato a scuola, dai nonni o a una festa diventa un biglietto da visita a costo zero.
+   - Inserire una firma discreta e non invasiva sul bordo inferiore dei PDF gratuiti e delle pagine generate (es. `Creato con ColoraRicordi · coloraricordi.it`): ogni foglio portato a scuola, dai nonni o a una festa diventa un biglietto da visita a costo zero.
 4. **Email leggera, Community & Micro-creator (0 €):**
    - **Raccolta email al posto del solo `mailto:`:** usare **Resend** (`3.000` email/mese gratis) o **Brevo** (`300` email/giorno gratis) per raccogliere interessati o mandare un promemoria utile (*«Nuovi disegni gratis da stampare + prova l’app»*).
    - **Community mirate senza spam:** condividere le raccolte gratuite (soprattutto su temi stagionali come Natale, Carnevale, Pasqua, Estate) nei gruppi di genitori, maestre e appassionati di animali, portando valore prima di parlare dei pacchetti.

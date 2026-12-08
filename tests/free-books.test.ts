@@ -58,7 +58,7 @@ test('SharpPdfLibGenerator.generateBookPdf builds a multi-page 300 DPI A4 PDF', 
   });
 
   assert.equal(result.pageCount, 4);
-  assert.equal(result.filename, 'colorastoria-disegni-free-a-tema-misto.pdf');
+  assert.equal(result.filename, 'coloraricordi-disegni-free-a-tema-misto.pdf');
   assert.equal(result.pdfBuffer.subarray(0, 5).toString('ascii'), '%PDF-');
 
   const loaded = await PDFDocument.load(result.pdfBuffer);
@@ -128,7 +128,7 @@ test('DefaultFreeBooksService seeds mixed book once, allows public downloads wit
           isAdmin: true,
           hasAdminClaim: true,
           uid: 'admin-1',
-          email: 'admin@colorastoria.it',
+          email: 'admin@coloraricordi.it',
         };
       }
       return {

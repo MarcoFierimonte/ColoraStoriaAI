@@ -265,7 +265,7 @@ export class FetchSocialPostsClient implements SocialPostsApiClient {
     const blob = await response.blob();
     const filename = extractFilenameFromDisposition(
       response.headers.get('content-disposition'),
-      `colorastoria-pinterest-${postId}.jpg`
+      `coloraricordi-pinterest-${postId}.jpg`
     );
     return { blob, filename };
   }
@@ -273,7 +273,7 @@ export class FetchSocialPostsClient implements SocialPostsApiClient {
   async downloadPinImage(
     postId: string,
     idToken: string | null,
-    fallbackFilename = `colorastoria-pinterest-${postId}.jpg`
+    fallbackFilename = `coloraricordi-pinterest-${postId}.jpg`
   ): Promise<void> {
     const { blob, filename } = await this.fetchPinImageBlob(postId, idToken);
     const blobUrl = URL.createObjectURL(blob);

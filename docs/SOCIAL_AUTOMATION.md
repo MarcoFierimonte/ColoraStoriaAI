@@ -1,4 +1,4 @@
-# ColoraStoria — Preparatore Post Social & Distribuzione Organica (Fase 2)
+# ColoraRicordi — Preparatore Post Social & Distribuzione Organica (Fase 2)
 
 > **Versione:** `2.0.0`  
 > **Data:** `2026-12-07`  
@@ -37,8 +37,8 @@ L’obiettivo è massimizzare la qualità e la velocità di pubblicazione sui so
 ## 3. Scenario #1 End-to-End: Pinterest (dall’Admin al clic sul sito)
 
 ### Setup iniziale una tantum (~15 minuti, fuori dal codice)
-1. **Account Pinterest Business (gratis):** creare il profilo Business dedicato a ColoraStoria.
-2. **Rivendicazione sito web:** collegare/verificare il dominio proprietario (es. `colorastoria.it`) tramite meta tag HTML o record DNS (sblocca statistiche complete e attribuzione sul profilo).
+1. **Account Pinterest Business (gratis):** creare il profilo Business dedicato a ColoraRicordi.
+2. **Rivendicazione sito web:** collegare/verificare il dominio proprietario (es. `coloraricordi.it`) tramite meta tag HTML o record DNS (sblocca statistiche complete e attribuzione sul profilo).
 3. **Creare 4–5 bacheche con nomi ricercati dagli utenti (SEO):**
    - `Disegni da colorare gratis A4 (PDF)`
    - `Foto trasformate in disegni da colorare`
@@ -100,13 +100,13 @@ flowchart LR
      - Persistenza di metadati e bozze SEO in `social_posts/{postId}` e degli asset binari/data-URL (Pin master `1000×1500` e anteprima WebP leggera) nella sottocollezione `social_posts/{postId}/assets/{assetId}`, restando ampiamente sotto il limite `1 MB` per documento Firestore.
      - Selezionati da `SOCIAL_POSTS_STORE` in `backend/src/modules/config/envConfig.ts` (`memory` default in `development`, `firestore` default in `production`).
    - `implementations/sharpSocialPinComposer.ts`:
-     - Compone con `sharp` il Pin verticale **`1000×1500` (`2:3`)** + anteprima leggera `.webp` sia per layout **`before_after`** (foto originale sopra, freccia/divisore visivo, disegno B/N sotto, titolo leggibile e firma `colorastoria.it`) sia per **`free_drawing`** (disegno B/N pulito su foglio A4 stilizzato, etichetta `GRATIS · A4 PDF`, titolo e firma `colorastoria.it`).
+     - Compone con `sharp` il Pin verticale **`1000×1500` (`2:3`)** + anteprima leggera `.webp` sia per layout **`before_after`** (foto originale sopra, freccia/divisore visivo, disegno B/N sotto, titolo leggibile e firma `coloraricordi.it`) sia per **`free_drawing`** (disegno B/N pulito su foglio A4 stilizzato, etichetta `GRATIS · A4 PDF`, titolo e firma `coloraricordi.it`).
      - Esegue escape XML sicuro su tutti i testi iniettati in eventuali overlay SVG e non dipende da font di sistema fragili nel container Linux `node:24-slim` (usare family fallback sicuri `sans-serif` o font/SVG verificati in `tests/`).
    - `implementations/geminiSocialCopyGenerator.ts`:
      - Usa `@google/genai` con il modello **`gemini-3.1-flash-lite`** (Free Tier Testo) e schema JSON strutturato per proporre in italiano: `overlayHeadline`, `seoTitle`, `seoDescription`, `suggestedBoard`, `keywords`.
      - Include un **fallback deterministico offline** pulito quando `GEMINI_API_KEY` non è impostata o in test locali, senza mai bloccare la creazione del Pin.
    - `implementations/defaultSocialPostsService.ts`:
-     - Riceve via Constructor DI `FreeBooksService`, `ServerMediaValidator`, `SocialPostStore`, `SocialPinComposer`, `SocialCopyGenerator` e `appBaseUrl` (da `ServerConfig.appBaseUrl` con fallback `https://colorastoria.it`).
+     - Riceve via Constructor DI `FreeBooksService`, `ServerMediaValidator`, `SocialPostStore`, `SocialPinComposer`, `SocialCopyGenerator` e `appBaseUrl` (da `ServerConfig.appBaseUrl` con fallback `https://coloraricordi.it`).
      - Risolve i sorgenti da esempi landing, disegni pronti e pagine dei libri gratuiti (oppure upload in memoria `multer.memoryStorage()`), verifica la conferma privacy esplicita, costruisce i link di destinazione (`/#crea` o `/#libri-gratuiti`), orchestra composizione + copy + salvataggio/aggiornamento/eliminazione.
    - `index.ts`: barrel pubblico e singleton cablato.
 

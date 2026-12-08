@@ -51,7 +51,7 @@ const LegalPage = lazy(() =>
   import('./components/LegalPage').then((m) => ({ default: m.LegalPage }))
 );
 
-const HOME_TITLE = 'ColoraStoria — da foto a pagina da colorare';
+const HOME_TITLE = 'ColoraRicordi — da foto a pagina da colorare';
 
 const CATEGORY_TONES: Record<LandingExampleCategory, CategoryTagItem['tone']> = {
   Animali: 'yellow',
@@ -225,9 +225,9 @@ export default function App() {
 
   useEffect(() => {
     if (route.kind === 'admin') {
-      document.title = 'Console Admin — ColoraStoria';
+      document.title = 'Console Admin — ColoraRicordi';
     } else if (route.kind === 'legal' && route.legalSlug) {
-      document.title = `${LEGAL_ROUTES[route.legalSlug].title} — ColoraStoria`;
+      document.title = `${LEGAL_ROUTES[route.legalSlug].title} — ColoraRicordi`;
     } else {
       document.title = HOME_TITLE;
     }

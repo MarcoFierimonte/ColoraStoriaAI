@@ -1,4 +1,4 @@
-# ColoraStoria Prompts
+# ColoraRicordi Prompts
 
 Versioned prompt library loaded by `backend/src/modules/prompts/` (`FilesystemPromptRepository`).
 

@@ -115,7 +115,7 @@ test('SharpSocialPinComposer composes 1000x1500 Pins for before_after and free_d
         kind: 'before_after',
         overlayHeadline: 'Test senza foto',
         drawingBuffer: drawingBuf,
-        brandDomain: 'colorastoria.it',
+        brandDomain: 'coloraricordi.it',
       }),
     (err: unknown) => err instanceof SocialPostsError && err.statusCode === 400
   );
@@ -126,7 +126,7 @@ test('SharpSocialPinComposer composes 1000x1500 Pins for before_after and free_d
     overlayHeadline: 'Gattino <Carino> & "Magico" \'A4\'',
     drawingBuffer: drawingBuf,
     photoBuffer: photoBuf,
-    brandDomain: 'colorastoria.it',
+    brandDomain: 'coloraricordi.it',
   });
   assert.equal(beforeAfter.pinWidth, PINTEREST_PIN_WIDTH);
   assert.equal(beforeAfter.pinHeight, PINTEREST_PIN_HEIGHT);
@@ -151,7 +151,7 @@ test('SharpSocialPinComposer composes 1000x1500 Pins for before_after and free_d
     kind: 'free_drawing',
     overlayHeadline: 'Unicorno gratis da colorare A4',
     drawingBuffer: drawingBuf,
-    brandDomain: 'colorastoria.it',
+    brandDomain: 'coloraricordi.it',
   });
   assert.equal(freeDrawing.pinWidth, 1000);
   assert.equal(freeDrawing.pinHeight, 1500);
@@ -181,7 +181,7 @@ test('SharpSocialPinComposer composes 1000x1500 Pins for before_after and free_d
     overlayHeadline: 'Gattino portrait A4',
     drawingBuffer: grayPortraitDrawing,
     photoBuffer: photoBuf,
-    brandDomain: 'colorastoria.it',
+    brandDomain: 'coloraricordi.it',
   });
   const { data: rawPixels, info: rawInfo } = await sharp(
     decodeDataUrlToBuffer(portraitPin.pinDataUrl)
@@ -208,7 +208,7 @@ test('GeminiSocialCopyGenerator uses deterministic offline fallback without API 
   const baCopy = await offlineGenerator.generatePinterestCopy({
     kind: 'before_after',
     subjectTitle: 'Gattino',
-    destinationUrl: 'https://colorastoria.it/#crea',
+    destinationUrl: 'https://coloraricordi.it/#crea',
     categoryLabel: 'Animali',
     mode: 'creativa',
     themeId: 'unicorni',
@@ -225,7 +225,7 @@ test('GeminiSocialCopyGenerator uses deterministic offline fallback without API 
   const fdCopy = buildFallbackSocialCopy({
     kind: 'free_drawing',
     subjectTitle: 'Cagnolino',
-    destinationUrl: 'https://colorastoria.it/#libri-gratuiti',
+    destinationUrl: 'https://coloraricordi.it/#libri-gratuiti',
     categoryLabel: 'Animali',
     bookTitle: 'Disegni free a tema misto',
   });
@@ -247,7 +247,7 @@ test('GeminiSocialCopyGenerator uses deterministic offline fallback without API 
                 overlayHeadline: 'Da foto a disegno: Gattino',
                 seoTitle: 'Gattino da colorare A4 da foto reale',
                 seoDescription:
-                  'Trasforma la foto del tuo gatto in una pagina da colorare A4 nitida su ColoraStoria.',
+                  'Trasforma la foto del tuo gatto in una pagina da colorare A4 nitida su ColoraRicordi.',
                 suggestedBoard: 'Foto trasformate in disegni da colorare',
                 keywords: ['gattino da colorare', 'foto in disegno', 'a4 pdf'],
               }),
@@ -260,7 +260,7 @@ test('GeminiSocialCopyGenerator uses deterministic offline fallback without API 
   const geminiResult = await mockGenerator.generatePinterestCopy({
     kind: 'before_after',
     subjectTitle: 'Gattino',
-    destinationUrl: 'https://colorastoria.it/#crea',
+    destinationUrl: 'https://coloraricordi.it/#crea',
   });
   assert.equal(capturedModel, DEFAULT_SOCIAL_COPY_MODEL);
   assert.equal(capturedModel, 'gemini-3.1-flash-lite');
@@ -284,7 +284,7 @@ test('GeminiSocialCopyGenerator uses deterministic offline fallback without API 
   const rescued = await failingGenerator.generatePinterestCopy({
     kind: 'free_drawing',
     subjectTitle: 'Trenino',
-    destinationUrl: 'https://colorastoria.it/#libri-gratuiti',
+    destinationUrl: 'https://coloraricordi.it/#libri-gratuiti',
   });
   assert.equal(rescued.copySource, 'fallback');
   assert.equal(rescued.model, null);
@@ -331,7 +331,7 @@ test('Admin /api/admin/social-posts routes enforce auth & privacy, compose 1000x
     copyGenerator: new GeminiSocialCopyGenerator({ apiKey: '' }),
     freeBooks: freeBooksService,
     mediaValidator: new BufferImageValidator(),
-    appBaseUrl: 'https://colorastoria.it',
+    appBaseUrl: 'https://coloraricordi.it',
     now: () => {
       nowMs += 1000;
       return nowMs;
@@ -358,7 +358,7 @@ test('Admin /api/admin/social-posts routes enforce auth & privacy, compose 1000x
         isAdmin: true,
         hasAdminClaim: true,
         uid: 'admin-1',
-        email: 'admin@colorastoria.it',
+        email: 'admin@coloraricordi.it',
       };
     },
   };
@@ -394,7 +394,7 @@ test('Admin /api/admin/social-posts routes enforce auth & privacy, compose 1000x
     assert.ok(sources.landingExamples.length > 0);
     assert.ok(sources.freeBookPages.length > 0);
     assert.ok(sources.readyDrawings.length > 0);
-    assert.equal(sources.defaultBaseUrl, 'https://colorastoria.it');
+    assert.equal(sources.defaultBaseUrl, 'https://coloraricordi.it');
 
     const catSource = sources.landingExamples.find(
       (item) => item.sourceId === 'landing_example::example_cute_cat::creative'
@@ -432,7 +432,7 @@ test('Admin /api/admin/social-posts routes enforce auth & privacy, compose 1000x
     ).post;
     assert.equal(createdBa.kind, 'before_after');
     assert.equal(createdBa.status, 'ready');
-    assert.equal(createdBa.destinationUrl, 'https://colorastoria.it/#crea');
+    assert.equal(createdBa.destinationUrl, 'https://coloraricordi.it/#crea');
     assert.equal(createdBa.pinWidth, 1000);
     assert.equal(createdBa.pinHeight, 1500);
     assert.ok(createdBa.previewDataUrl?.startsWith('data:image/webp;base64,'));
@@ -468,7 +468,7 @@ test('Admin /api/admin/social-posts routes enforce auth & privacy, compose 1000x
     assert.equal(createdFd.kind, 'free_drawing');
     assert.equal(
       createdFd.destinationUrl,
-      'https://colorastoria.it/#libri-gratuiti'
+      'https://coloraricordi.it/#libri-gratuiti'
     );
 
     // 7. Create custom_upload via multipart/form-data
@@ -495,7 +495,7 @@ test('Admin /api/admin/social-posts routes enforce auth & privacy, compose 1000x
       (await uploadRes.json()) as AdminSocialPostDetailResponse
     ).post;
     assert.equal(uploadedPost.sourceKind, 'custom_upload');
-    assert.equal(uploadedPost.destinationUrl, 'https://colorastoria.it/#crea');
+    assert.equal(uploadedPost.destinationUrl, 'https://coloraricordi.it/#crea');
 
     // 8. PATCH updates SEO fields, recomposes Pin when overlayHeadline changes, and marks published
     const patchRes = await fetch(`${base}/${createdBa.id}`, {

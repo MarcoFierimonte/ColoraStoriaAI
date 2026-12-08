@@ -30,8 +30,8 @@ test('manifest.webmanifest declares stable id, standalone mode, brand colors, an
   };
 
   assert.equal(manifest.id, '/');
-  assert.equal(manifest.name, 'ColoraStoria');
-  assert.equal(manifest.short_name, 'ColoraStoria');
+  assert.equal(manifest.name, 'ColoraRicordi');
+  assert.equal(manifest.short_name, 'ColoraRicordi');
   assert.equal(manifest.start_url, '/');
   assert.equal(manifest.scope, '/');
   assert.equal(manifest.display, 'standalone');
@@ -113,7 +113,7 @@ test('index.html links manifest, apple-touch-icon, and apple-mobile-web-app-titl
   );
   assert.match(
     indexHtml,
-    /<meta\s+name="apple-mobile-web-app-title"\s+content="ColoraStoria"/
+    /<meta\s+name="apple-mobile-web-app-title"\s+content="ColoraRicordi"/
   );
 });
 

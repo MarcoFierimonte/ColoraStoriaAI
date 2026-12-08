@@ -40,8 +40,8 @@ import {
   type StoredSocialPostRecord,
 } from '../socialPosts.interface.ts';
 
-const DEFAULT_PUBLIC_BASE_URL = 'https://colorastoria.it';
-const DEFAULT_BRAND_DOMAIN = 'colorastoria.it';
+const DEFAULT_PUBLIC_BASE_URL = 'https://coloraricordi.it';
+const DEFAULT_BRAND_DOMAIN = 'coloraricordi.it';
 const MAX_SOURCE_ASSET_DATA_URL_CHARS = 580_000;
 
 function normalizeBaseUrl(raw?: string): string {
@@ -101,7 +101,7 @@ function slugifyFilenamePart(raw: string): string {
     .replace(/[^a-z0-9-]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 48);
-  return slug || 'colorastoria-pin';
+  return slug || 'coloraricordi-pin';
 }
 
 function validateHttpUrl(
@@ -988,7 +988,7 @@ export class DefaultSocialPostsService implements SocialPostsService {
     return {
       buffer,
       mimeType: pinAsset?.mimeType ?? 'image/jpeg',
-      filename: `colorastoria-pinterest-${slug}-${post.id}.${ext}`,
+      filename: `coloraricordi-pinterest-${slug}-${post.id}.${ext}`,
     };
   }
 

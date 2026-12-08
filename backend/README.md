@@ -1,4 +1,4 @@
-# ColoraStoria Backend
+# ColoraRicordi Backend
 
 Express 5 + TypeScript API server organized into self-contained modules with separated interfaces (`*.interface.ts`) and implementations (`implementations/`).
 

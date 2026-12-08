@@ -217,7 +217,7 @@ export async function startServer() {
 
   const server = app.listen(config.port, '0.0.0.0', () => {
     console.log(
-      `ColoraStoria server listening on http://0.0.0.0:${config.port} (mode: ${config.isDevelopment ? 'development' : 'production'}, default provider: ${config.defaultProvider})`
+      `ColoraRicordi server listening on http://0.0.0.0:${config.port} (mode: ${config.isDevelopment ? 'development' : 'production'}, default provider: ${config.defaultProvider})`
     );
   });
 

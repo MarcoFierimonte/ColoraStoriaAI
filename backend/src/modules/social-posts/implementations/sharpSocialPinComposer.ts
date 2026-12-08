@@ -260,11 +260,11 @@ export class SharpSocialPinComposer implements SocialPinComposer {
     }
 
     const headlineLines = wrapSvgTextLines(
-      input.overlayHeadline || 'ColoraStoria · Disegno da colorare',
+      input.overlayHeadline || 'ColoraRicordi · Disegno da colorare',
       28,
       2
     );
-    const brandDomain = input.brandDomain.trim() || 'colorastoria.it';
+    const brandDomain = input.brandDomain.trim() || 'coloraricordi.it';
 
     let composedPngBuffer: Buffer;
 

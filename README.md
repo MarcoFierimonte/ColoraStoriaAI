@@ -1,4 +1,4 @@
-# ColoraStoria
+# ColoraRicordi
 
 Web app that turns personal photos into printable coloring-book pages using a server-side, multi-provider AI backend.
 
@@ -53,7 +53,7 @@ Copy `.env.example` or set secrets in Secret Manager / hosting environment:
 - `SOCIAL_POSTS_STORE=firestore` — Admin Social Post Kit persistence adapter (`firestore` production default | `memory` local dev default)
 - `EMAIL_PROVIDER` — Optional free-tier transactional email adapter for Admin Prompt & Batch Lab notifications (`resend` 3,000/mo free, `brevo` 300/day free, or `none`)
 - `RESEND_API_KEY` / `BREVO_API_KEY` — Optional API key for the selected `EMAIL_PROVIDER`
-- `EMAIL_FROM` — Optional sender address for Prompt & Batch Lab result emails (e.g., `ColoraStoria Prompt Lab <onboarding@resend.dev>`)
+- `EMAIL_FROM` — Optional sender address for Prompt & Batch Lab result emails (e.g., `ColoraRicordi Prompt Lab <onboarding@resend.dev>`)
 - `APP_BASE_URL` — Optional public app URL used to build `/admin?tab=prompt-lab&run=<runId>` deep links inside batch result emails
 - `PROMPT_EVAL_CRON_SECRET` — Optional shared secret (`>= 16` chars) authorizing free-tier Cloud Scheduler `POST /api/admin/prompt-eval/poll-pending` requests via `X-Cron-Secret`
 - `PROMPT_EVAL_STORE` — Storage adapter for Admin Prompt & Batch Lab runs (`firestore` free tier by default, or `memory` for local dev without GCP credentials)

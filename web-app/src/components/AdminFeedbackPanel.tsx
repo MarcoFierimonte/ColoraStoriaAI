@@ -239,7 +239,7 @@ export function AdminFeedbackPanel() {
     const csvContent = `\uFEFF${[headers.join(','), ...rows].join('\n')}`;
     triggerFileDownload(
       new Blob([csvContent], { type: 'text/csv;charset=utf-8' }),
-      'colorastoria-feedback-anonimi.csv'
+      'coloraricordi-feedback-anonimi.csv'
     );
   };
 
@@ -256,7 +256,7 @@ export function AdminFeedbackPanel() {
     );
     triggerFileDownload(
       new Blob([jsonContent], { type: 'application/json;charset=utf-8' }),
-      'colorastoria-feedback-anonimi.json'
+      'coloraricordi-feedback-anonimi.json'
     );
   };
 

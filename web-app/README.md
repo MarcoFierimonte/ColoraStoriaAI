@@ -1,4 +1,4 @@
-# ColoraStoria Web App
+# ColoraRicordi Web App
 
 React 19 + TypeScript + Tailwind CSS v4 frontend organized with centralized neo-brutalist design tokens, templateable configuration, reusable UI primitives, and modular interfaces under `src/modules/`.
 

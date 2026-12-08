@@ -1,5 +1,5 @@
 const CACHE_VERSION = '__CS_SW_VERSION__';
-const CACHE_NAME = `colorastoria-shell-${CACHE_VERSION}`;
+const CACHE_NAME = `coloraricordi-shell-${CACHE_VERSION}`;
 const OFFLINE_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_URL,
@@ -25,7 +25,12 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key.startsWith('colorastoria-') && key !== CACHE_NAME)
+            .filter(
+              (key) =>
+                (key.startsWith('coloraricordi-') ||
+                  key.startsWith('colorastoria-')) &&
+                key !== CACHE_NAME
+            )
             .map((key) => caches.delete(key))
         )
       )

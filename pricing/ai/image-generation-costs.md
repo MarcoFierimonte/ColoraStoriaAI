@@ -1,4 +1,4 @@
-# AI Image Generation Cost Estimate — ColoraStoria
+# AI Image Generation Cost Estimate — ColoraRicordi
 
 Compact cost reference for converting uploaded photos into black-and-white coloring pages (`1 photo + theme prompt -> 1 coloring page`), comparing **Standard (real-time)** vs **Batch API (async)**.
 

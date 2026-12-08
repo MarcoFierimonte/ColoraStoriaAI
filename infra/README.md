@@ -1,6 +1,6 @@
-# Infrastructure as Code (IaC) — ColoraStoriaAI
+# Infrastructure as Code (IaC) — ColoraRicordi
 
-Questo modulo Terraform (`infra/`) permette di **ricreare da zero e in modo automatizzato l’intera infrastruttura cloud** di ColoraStoriaAI su Google Cloud Platform e Firebase, garantendo conformità con le policy di sicurezza e i limiti di spesa (Free Tier).
+Questo modulo Terraform (`infra/`) permette di **ricreare da zero e in modo automatizzato l’intera infrastruttura cloud** di ColoraRicordi su Google Cloud Platform e Firebase, garantendo conformità con le policy di sicurezza e i limiti di spesa (Free Tier).
 
 ---
 

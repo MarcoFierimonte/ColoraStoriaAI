@@ -30,7 +30,7 @@ export const LEGAL_ROUTES: Record<
     label: 'Condizioni',
     title: 'Condizioni di Servizio',
     paragraphs: [
-      'ColoraStoria è attualmente in beta privata gratuita: il servizio è fornito così com’è e può essere modificato o sospeso in qualsiasi momento.',
+      'ColoraRicordi è attualmente in beta privata gratuita: il servizio è fornito così com’è e può essere modificato o sospeso in qualsiasi momento.',
       'L’utente dichiara di avere almeno 18 anni e di disporre dei diritti d’uso e del consenso delle persone ritratte nelle foto caricate, in particolare per eventuali minori.',
     ],
   },

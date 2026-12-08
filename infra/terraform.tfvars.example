@@ -1,5 +1,5 @@
 # ==============================================================================
-# ColoraStoriaAI - Esempio di configurazione variabili Terraform
+# ColoraRicordi - Esempio di configurazione variabili Terraform
 # ==============================================================================
 # Copia questo file in `terraform.tfvars` e compila con i tuoi valori:
 #   cp terraform.tfvars.example terraform.tfvars
@@ -32,7 +32,7 @@ turnstile_secret_key = ""
 # ID del database Firestore ((default) per istanze standard)
 firestore_database_id = "(default)"
 
-# Dominio personalizzato opzionale (es. "colorastoria.com") per i domini autorizzati Auth
+# Dominio personalizzato opzionale (es. "coloraricordi.it") per i domini autorizzati Auth
 custom_domain = ""
 
 # Credenziali OAuth 2.0 Web Client opzionali per Google Sign-In via Terraform.

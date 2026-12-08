@@ -1,6 +1,6 @@
 ---
 version: "1.0.0"
-name: ColoraStoriaAI
+name: ColoraRicordi
 colorScheme: light-only
 description: "Neo-brutalist design system for an AI-powered coloring book generator. Warm cream canvas, deep navy ink, pastel surfaces, 3px borders, and hard offset shadows. Light-only by design with Forced Colors support."
 fonts:
@@ -9,7 +9,7 @@ fonts:
   mono: "DM Mono"
 ---
 
-# ColoraStoriaAI Design System
+# ColoraRicordi Design System
 
 Single source of truth for visual tokens, component primitives, accessibility guarantees, and UI patterns across `web-app/`.
 
@@ -17,7 +17,7 @@ Single source of truth for visual tokens, component primitives, accessibility gu
 
 ## 1. Visual Identity & Light-Only Policy
 
-ColoraStoriaAI targets families and printable black-and-white A4 coloring sheets (`#000000` line art on `#ffffff` paper). Its tactile **neo-brutalist** aesthetic pairs a warm cream canvas (`#fff8d9`), deep navy ink (`#24284f`), crisp `3px` borders, and hard offset drop shadows (`3px`–`6px`, zero blur).
+ColoraRicordi targets families and printable black-and-white A4 coloring sheets (`#000000` line art on `#ffffff` paper). Its tactile **neo-brutalist** aesthetic pairs a warm cream canvas (`#fff8d9`), deep navy ink (`#24284f`), crisp `3px` borders, and hard offset drop shadows (`3px`–`6px`, zero blur).
 
 ### Light-Only Strategy
 - **Explicit declaration:** `<meta name="color-scheme" content="light" />` in [web-app/index.html](web-app/index.html) and `color-scheme: light;` on `:root` in [web-app/src/styles/theme.css](web-app/src/styles/theme.css) instruct the browser to keep scrollbars, native form controls, and UA surfaces in light mode even when the user's OS prefers dark mode.

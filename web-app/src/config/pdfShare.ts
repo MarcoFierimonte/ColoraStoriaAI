@@ -60,7 +60,7 @@ export function canSharePdfFiles(nav?: ShareNavigatorLike): boolean {
     return false;
   }
   try {
-    const probe = new File(['%PDF-1.4'], 'colorastoria.pdf', {
+    const probe = new File(['%PDF-1.4'], 'coloraricordi.pdf', {
       type: 'application/pdf',
     });
     return Boolean(targetNav.canShare({ files: [probe] }));

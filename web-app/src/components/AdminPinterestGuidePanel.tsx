@@ -27,7 +27,7 @@ import {
   type UiToastVariant,
 } from './ui';
 
-const PROFILE_NAME_SUGGESTION = 'ColoraStoria · Disegni da colorare';
+const PROFILE_NAME_SUGGESTION = 'ColoraRicordi · Disegni da colorare';
 const PROFILE_BIO_SUGGESTION =
   'Trasforma le tue foto in disegni da colorare A4 in pochi secondi + disegni gratis in PDF per bambini';
 
@@ -129,7 +129,7 @@ export function AdminPinterestGuidePanel({
             <UiBadge tone="white">Costo 0 € · Organico</UiBadge>
           </div>
           <h3 className="text-lg sm:text-xl font-bold text-[var(--cs-ink)]">
-            Tutorial &amp; Guida Pinterest per ColoraStoria
+            Tutorial &amp; Guida Pinterest per ColoraRicordi
           </h3>
           <p className="text-xs sm:text-sm text-[var(--cs-ink-muted)] max-w-3xl">
             Tutto quello che serve per usare Pinterest anche senza averlo mai
@@ -259,14 +259,14 @@ export function AdminPinterestGuidePanel({
             <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
             <div>
               <p className="font-bold">
-                1. Dominio proprio (colorastoria.it) al posto dell’URL{' '}
+                1. Dominio proprio (coloraricordi.it) al posto dell’URL{' '}
                 <code className="font-mono-num">*.run.app</code>
               </p>
               <p className="text-[var(--cs-ink-muted)]">
                 Un indirizzo tecnico come{' '}
                 <code className="font-mono-num">...-ew.a.run.app</code> riduce
                 la fiducia dei genitori, stona con la firma{' '}
-                <code className="font-mono-num">colorastoria.it</code> stampata
+                <code className="font-mono-num">coloraricordi.it</code> stampata
                 sul Pin, impedisce la rivendicazione ufficiale del sito e resta
                 bloccato nei Pin salvati da altri utenti anche dopo un cambio
                 dominio. Un dominio <code className="font-mono-num">.it</code>{' '}
@@ -401,8 +401,8 @@ export function AdminPinterestGuidePanel({
             <p className="text-[var(--cs-ink-muted)]">
               Su Pinterest vai in{' '}
               <em>Impostazioni → Account rivendicati → Siti web</em> e verifica{' '}
-              <code className="font-mono-num">colorastoria.it</code> con il tag
-              HTML o il record DNS (mostra il nome ColoraStoria su tutti i Pin e
+              <code className="font-mono-num">coloraricordi.it</code> con il tag
+              HTML o il record DNS (mostra il nome ColoraRicordi su tutti i Pin e
               sblocca le statistiche di dominio).
             </p>
           </li>

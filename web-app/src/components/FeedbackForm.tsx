@@ -209,7 +209,7 @@ export function FeedbackForm({
           <div className="space-y-1">
             <p className="text-sm font-bold text-[var(--cs-ink)]">
               Grazie per il tuo feedback anonimo! Ci aiuterà a migliorare
-              ColoraStoria.
+              ColoraRicordi.
             </p>
             <p className="text-xs text-[var(--cs-ink-muted)]">
               Nessun dato personale o immagine è stato salvato.
@@ -431,7 +431,7 @@ export function FeedbackForm({
                 ? `${generalCountId} ${errorId}`
                 : generalCountId
             }
-            placeholder="Cosa ti piace di ColoraStoria? Cosa miglioreresti o vorresti vedere?"
+            placeholder="Cosa ti piace di ColoraRicordi? Cosa miglioreresti o vorresti vedere?"
             value={generalFeedback}
             onChange={(event) => {
               setGeneralFeedback(event.target.value);

@@ -774,7 +774,7 @@ export class DefaultFreeBooksService implements FreeBooksService {
     });
     return {
       ...generated,
-      filename: `colorastoria-${book.slug}-pagina-${pageIndex + 1}-${layout}.pdf`,
+      filename: `coloraricordi-${book.slug}-pagina-${pageIndex + 1}-${layout}.pdf`,
     };
   }
 
@@ -812,7 +812,7 @@ export class DefaultFreeBooksService implements FreeBooksService {
 
     return {
       pngBuffer,
-      filename: `colorastoria-${book.slug}-pagina-${pageIndex + 1}.png`,
+      filename: `coloraricordi-${book.slug}-pagina-${pageIndex + 1}.png`,
     };
   }
 

@@ -59,7 +59,7 @@ export class ColoraStoriaPromptCatalogResolver implements PromptCatalogResolver 
     return [
       {
         id: COLORASTORIA_CATALOG_ID,
-        label: 'Combinazioni ColoraStoria',
+        label: 'Combinazioni ColoraRicordi',
         description:
           'Prompt ufficiali versionati (Fedele alla foto oppure Creativa con tema ed età).',
         supportedModalities: ['image'],

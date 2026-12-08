@@ -65,7 +65,7 @@ variable "firestore_database_id" {
 }
 
 variable "custom_domain" {
-  description = "Optional custom domain name for the frontend (e.g. colorastoria.com) to allowlist in Firebase Auth."
+  description = "Optional custom domain name for the frontend (e.g. coloraricordi.it) to allowlist in Firebase Auth."
   type        = string
   default     = ""
 }

@@ -70,8 +70,8 @@ test('sharePdfFile invokes navigator.share synchronously when PDF blob is cached
       loadCalled = true;
       return cachedBlob;
     },
-    filename: 'colorastoria-stampa-a4.pdf',
-    title: 'ColoraStoria',
+    filename: 'coloraricordi-stampa-a4.pdf',
+    title: 'ColoraRicordi',
     nav,
   });
 
@@ -98,8 +98,8 @@ test('sharePdfFile returns needs_retry_gesture without calling share when userAc
   const result = await sharePdfFile({
     cachedBlob: null,
     loadBlob: async () => loadedBlob,
-    filename: 'colorastoria-stampa-a4.pdf',
-    title: 'ColoraStoria',
+    filename: 'coloraricordi-stampa-a4.pdf',
+    title: 'ColoraRicordi',
     nav,
   });
 
@@ -124,8 +124,8 @@ test('sharePdfFile catches NotAllowedError user gesture failure on uncached path
   const result = await sharePdfFile({
     cachedBlob: null,
     loadBlob: async () => loadedBlob,
-    filename: 'colorastoria-stampa-a4.pdf',
-    title: 'ColoraStoria',
+    filename: 'coloraricordi-stampa-a4.pdf',
+    title: 'ColoraRicordi',
     nav,
   });
 
@@ -146,8 +146,8 @@ test('sharePdfFile falls back to download if cached synchronous share still hits
   const result = await sharePdfFile({
     cachedBlob,
     loadBlob: async () => cachedBlob,
-    filename: 'colorastoria-stampa-a4.pdf',
-    title: 'ColoraStoria',
+    filename: 'coloraricordi-stampa-a4.pdf',
+    title: 'ColoraRicordi',
     nav,
   });
 
@@ -161,8 +161,8 @@ test('sharePdfFile returns cancelled on AbortError and rethrows loadBlob errors'
   const cancelled = await sharePdfFile({
     cachedBlob,
     loadBlob: async () => cachedBlob,
-    filename: 'colorastoria-stampa-a4.pdf',
-    title: 'ColoraStoria',
+    filename: 'coloraricordi-stampa-a4.pdf',
+    title: 'ColoraRicordi',
     nav: {
       canShare: () => true,
       share: async () => {
@@ -185,8 +185,8 @@ test('sharePdfFile returns cancelled on AbortError and rethrows loadBlob errors'
         loadBlob: async () => {
           throw new Error('Server PDF non disponibile');
         },
-        filename: 'colorastoria-stampa-a4.pdf',
-        title: 'ColoraStoria',
+        filename: 'coloraricordi-stampa-a4.pdf',
+        title: 'ColoraRicordi',
         nav: {
           canShare: () => true,
           share: async () => {},

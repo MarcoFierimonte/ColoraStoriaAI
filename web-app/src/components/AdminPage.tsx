@@ -189,7 +189,7 @@ export function AdminPage({
                 tabIndex={-1}
                 className="text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[var(--cs-ink)] focus:outline-none"
               >
-                Console Admin ColoraStoria
+                Console Admin ColoraRicordi
               </h1>
               <p className="text-sm text-[var(--cs-ink-muted)] leading-relaxed">
                 Questa pagina ospita il Laboratorio Prompt &amp; Batch API, la gestione degli inviti beta e la telemetria costi. Accedi con un account Google autorizzato.

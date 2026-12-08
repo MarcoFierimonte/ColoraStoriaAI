@@ -110,7 +110,7 @@ function normalizePostRecord(
     suggestedBoard: String(raw.suggestedBoard ?? ''),
     keywords,
     destinationUrl: String(raw.destinationUrl ?? ''),
-    brandDomain: String(raw.brandDomain ?? 'colorastoria.it'),
+    brandDomain: String(raw.brandDomain ?? 'coloraricordi.it'),
     privacyConfirmed: Boolean(raw.privacyConfirmed),
     copySource: raw.copySource === 'gemini' ? 'gemini' : 'fallback',
     copyModel:

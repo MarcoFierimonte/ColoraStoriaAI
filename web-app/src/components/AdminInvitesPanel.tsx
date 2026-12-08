@@ -116,7 +116,7 @@ export function AdminInvitesPanel() {
     const expiryPart = invite.expiresAtMs
       ? `\nScadenza: ${formatShortDate(invite.expiresAtMs)}`
       : '';
-    return `Ciao ${invite.label}! Ti invito a provare la beta privata gratuita di ColoraStoria: carica una foto e ottieni la tua pagina da colorare pronta da stampare in PDF A4.\n\nApri il link personale:\n${link}\n\nCodice invito: ${invite.code}\nGenerazioni disponibili: ${invite.remainingGenerations}${expiryPart}`;
+    return `Ciao ${invite.label}! Ti invito a provare la beta privata gratuita di ColoraRicordi: carica una foto e ottieni la tua pagina da colorare pronta da stampare in PDF A4.\n\nApri il link personale:\n${link}\n\nCodice invito: ${invite.code}\nGenerazioni disponibili: ${invite.remainingGenerations}${expiryPart}`;
   };
 
   const copyTextWithFeedback = async (

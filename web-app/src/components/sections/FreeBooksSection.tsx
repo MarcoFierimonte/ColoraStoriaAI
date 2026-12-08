@@ -627,7 +627,7 @@ export function FreeBooksSection() {
                       void triggerDownload(
                         `book:${renderedBook.id}`,
                         freeBooksClient.getBookPdfUrl(renderedBook.id),
-                        `colorastoria-${renderedBook.slug}.pdf`
+                        `coloraricordi-${renderedBook.slug}.pdf`
                       )
                     }
                     className="sm:w-auto sm:min-w-[280px] shrink-0"
@@ -707,8 +707,8 @@ export function FreeBooksSection() {
                       zoomPdfLayout
                     ),
                     SITE_TEMPLATE.creator.showPdfLayoutSelector
-                      ? `colorastoria-${zoomPage.book.slug}-pagina-${zoomPage.index + 1}-${zoomPdfLayout}.pdf`
-                      : `colorastoria-${zoomPage.book.slug}-pagina-${zoomPage.index + 1}.pdf`
+                      ? `coloraricordi-${zoomPage.book.slug}-pagina-${zoomPage.index + 1}-${zoomPdfLayout}.pdf`
+                      : `coloraricordi-${zoomPage.book.slug}-pagina-${zoomPage.index + 1}.pdf`
                   )
                 }
               >
@@ -736,7 +736,7 @@ export function FreeBooksSection() {
                       zoomPage.book.id,
                       zoomPage.page.id
                     ),
-                    `colorastoria-${zoomPage.book.slug}-pagina-${zoomPage.index + 1}.png`
+                    `coloraricordi-${zoomPage.book.slug}-pagina-${zoomPage.index + 1}.png`
                   )
                 }
               >

@@ -25,7 +25,7 @@ test('SharpPdfLibGenerator generates valid 1-up, 2-up, and 4-up A4 print PDFs', 
 
   // 1-up: Portrait A4
   const pdf1 = await generator.generatePdf({ imageDataUrl: dataUrl, layout: '1-up' });
-  assert.equal(pdf1.filename, 'colorastoria-stampa-1-up.pdf');
+  assert.equal(pdf1.filename, 'coloraricordi-stampa-1-up.pdf');
   assert.equal(pdf1.pdfBuffer.subarray(0, 5).toString('ascii'), '%PDF-');
   const doc1 = await PDFDocument.load(pdf1.pdfBuffer);
   assert.equal(doc1.getPageCount(), 1);
@@ -34,7 +34,7 @@ test('SharpPdfLibGenerator generates valid 1-up, 2-up, and 4-up A4 print PDFs', 
 
   // 2-up: Landscape A4 (optimal for two 3:4 portrait pages side-by-side)
   const pdf2 = await generator.generatePdf({ imageDataUrl: dataUrl, layout: '2-up' });
-  assert.equal(pdf2.filename, 'colorastoria-stampa-2-up.pdf');
+  assert.equal(pdf2.filename, 'coloraricordi-stampa-2-up.pdf');
   const doc2 = await PDFDocument.load(pdf2.pdfBuffer);
   assert.equal(doc2.getPageCount(), 1);
   const size2 = doc2.getPage(0).getSize();
@@ -42,7 +42,7 @@ test('SharpPdfLibGenerator generates valid 1-up, 2-up, and 4-up A4 print PDFs', 
 
   // 4-up: Portrait A4 2x2 grid
   const pdf4 = await generator.generatePdf({ imageDataUrl: dataUrl, layout: '4-up' });
-  assert.equal(pdf4.filename, 'colorastoria-stampa-4-up.pdf');
+  assert.equal(pdf4.filename, 'coloraricordi-stampa-4-up.pdf');
   const doc4 = await PDFDocument.load(pdf4.pdfBuffer);
   assert.equal(doc4.getPageCount(), 1);
   const size4 = doc4.getPage(0).getSize();

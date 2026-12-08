@@ -111,7 +111,7 @@ async function downloadColoringResultAsPng(result: ColoringGenerationResponse) {
   if (result.outputFormat === 'raster') {
     const link = document.createElement('a');
     link.href = result.imageDataUrl;
-    link.download = 'colorastoria-pagina.png';
+    link.download = 'coloraricordi-pagina.png';
     link.click();
     return;
   }
@@ -135,7 +135,7 @@ async function downloadColoringResultAsPng(result: ColoringGenerationResponse) {
     const pngUrl = canvas.toDataURL('image/png');
     const link = document.createElement('a');
     link.href = pngUrl;
-    link.download = 'colorastoria-pagina.png';
+    link.download = 'coloraricordi-pagina.png';
     link.click();
   }
 }
@@ -376,8 +376,8 @@ export function CreatorSection({
 
   const getPdfFilename = (layout: PrintPdfLayout) =>
     creator.showPdfLayoutSelector
-      ? `colorastoria-stampa-${layout}.pdf`
-      : 'colorastoria-stampa-a4.pdf';
+      ? `coloraricordi-stampa-${layout}.pdf`
+      : 'coloraricordi-stampa-a4.pdf';
 
   const resetCreator = () => {
     runCounterRef.current += 1;
