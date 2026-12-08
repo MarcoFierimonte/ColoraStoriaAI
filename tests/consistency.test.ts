@@ -881,18 +881,18 @@ test('landing examples use zero-CLS skeleton before live fetch and per-image bac
   assert.match(forcedColorsBlock, /\.cs-carousel-nav:disabled/);
 });
 
-test('CreatorSection rights consent explains 18+, photo rights, consent of depicted people/minors, and non-storage privacy note', () => {
+test('CreatorSection rights consent explains 18+, photo rights, consent of depicted people, and non-storage/no-AI-training note', () => {
   const siteTemplateSrc = fs.readFileSync(
     path.join(ROOT_DIR, 'web-app', 'src', 'config', 'siteTemplate.ts'),
     'utf8'
   );
   assert.match(
     siteTemplateSrc,
-    /rightsLabel:\s*'Ho almeno 18 anni[^']*diritto di usare[^']*consenso[^']*minori[^']*'/
+    /rightsLabel:\s*'Ho almeno 18 anni[^']*diritto di usare[^']*consenso delle persone ritratte\.?'/
   );
   assert.match(
     siteTemplateSrc,
-    /rightsPrivacyNote:\s*'[^']*non vengono salvate[^']*'/
+    /rightsPrivacyNote:\s*'[^']*non vengono salvate[^']*addestrare[^']*'/
   );
 
   const creatorSrc = fs.readFileSync(
