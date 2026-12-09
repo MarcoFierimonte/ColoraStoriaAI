@@ -78,6 +78,7 @@ resource "google_identity_platform_config" "auth_config" {
       "${var.project_id}.web.app",
       trimprefix(google_cloud_run_v2_service.app.uri, "https://"),
       var.custom_domain != "" ? var.custom_domain : null,
+      var.custom_domain != "" && !startswith(var.custom_domain, "www.") ? "www.${var.custom_domain}" : null,
     ],
     [for u in google_cloud_run_v2_service.app.urls : trimprefix(u, "https://")],
     var.extra_authorized_domains

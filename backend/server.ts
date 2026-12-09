@@ -7,7 +7,10 @@ import express, {
 } from 'express';
 import helmet from 'helmet';
 import { botProtectionVerifier } from './src/modules/bot-protection/index.ts';
-import { getServerConfig } from './src/modules/config/index.ts';
+import {
+  getServerConfig,
+  resolveCanonicalWwwRedirectUrl,
+} from './src/modules/config/index.ts';
 import {
   createColoraStoriaPromptEvalRouter,
   promptEvalService,
@@ -35,6 +38,24 @@ export async function startServer() {
 
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
+
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.path === '/api/health') {
+      next();
+      return;
+    }
+    const redirectUrl = resolveCanonicalWwwRedirectUrl(
+      req.hostname || req.get('host'),
+      req.originalUrl,
+      config.appBaseUrl
+    );
+    if (redirectUrl) {
+      const status = req.method === 'GET' || req.method === 'HEAD' ? 301 : 308;
+      res.redirect(status, redirectUrl);
+      return;
+    }
+    next();
+  });
 
   app.use(
     helmet({

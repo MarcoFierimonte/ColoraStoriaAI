@@ -61,8 +61,11 @@ async function main() {
     console.log(
       `  Exp:   ${invite.expiresAtMs ? new Date(invite.expiresAtMs).toISOString() : 'Never'}`
     );
+    const baseUrl = (
+      process.env.APP_BASE_URL?.trim() || 'https://coloraricordi.it'
+    ).replace(/\/+$/, '');
     console.log(
-      `  Link:  https://colorastoria-ndqkmbrxia-ew.a.run.app/?invite=${invite.code}`
+      `  Link:  ${baseUrl}/?invite=${invite.code}`
     );
     return;
   }

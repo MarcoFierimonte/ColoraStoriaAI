@@ -1,3 +1,4 @@
+import { resolveCanonicalWwwRedirectUrl } from './canonicalRedirect.ts';
 import {
   parseServerConfig,
   type DailyQuotaStoreMode,
@@ -11,6 +12,7 @@ import {
 
 export {
   parseServerConfig,
+  resolveCanonicalWwwRedirectUrl,
   type DailyQuotaStoreMode,
   type EmailProviderId,
   type FeedbackStoreMode,

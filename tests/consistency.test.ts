@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { resolveCanonicalWwwRedirectUrl } from '../backend/src/modules/config/index.ts';
 import {
   ALLOWED_AGE_GROUPS,
   ALLOWED_COLORING_MODES,
@@ -732,11 +733,15 @@ test('R1–R5 beta-readiness consistency: legal routes, invite gate & admin QoL,
   );
   assert.match(
     indexHtml,
-    /<link rel="canonical" href="https:\/\/colorastoria-ndqkmbrxia-ew\.a\.run\.app\/"/
+    /<link rel="canonical" href="https:\/\/coloraricordi\.it\/"/
   );
   assert.match(
     indexHtml,
-    /<meta property="og:image" content="https:\/\/colorastoria-ndqkmbrxia-ew\.a\.run\.app\/og-image\.jpg"/
+    /<meta property="og:url" content="https:\/\/coloraricordi\.it\/"/
+  );
+  assert.match(
+    indexHtml,
+    /<meta property="og:image" content="https:\/\/coloraricordi\.it\/og-image\.jpg"/
   );
 
   const firebaseAppSrc = fs.readFileSync(
@@ -794,17 +799,24 @@ test('R1–R5 beta-readiness consistency: legal routes, invite gate & admin QoL,
     'fetchColoringApiClient.ts must not contain legacy "cookie/proxy" copy'
   );
 
-  // R5: infra/cloud_run.tf uses 1Gi memory and does not pass runtime VITE_TURNSTILE_SITE_KEY
+  // R5: infra/cloud_run.tf uses 1Gi memory, declares APP_BASE_URL, and does not pass runtime VITE_TURNSTILE_SITE_KEY
   const cloudRunTf = fs.readFileSync(
     path.join(ROOT_DIR, 'infra', 'cloud_run.tf'),
     'utf8'
   );
   assert.match(cloudRunTf, /memory\s*=\s*"1Gi"/);
+  assert.match(cloudRunTf, /name\s*=\s*"APP_BASE_URL"/);
   assert.equal(
     /name\s*=\s*"VITE_TURNSTILE_SITE_KEY"/.test(cloudRunTf),
     false,
     'infra/cloud_run.tf must not declare runtime env VITE_TURNSTILE_SITE_KEY'
   );
+
+  const firebaseTf = fs.readFileSync(
+    path.join(ROOT_DIR, 'infra', 'firebase.tf'),
+    'utf8'
+  );
+  assert.match(firebaseTf, /www\.\$\{var\.custom_domain\}/);
 });
 
 test('landing examples use zero-CLS skeleton before live fetch and per-image backdrop without bundled-to-live flip', () => {
@@ -909,4 +921,67 @@ test('CreatorSection rights consent explains 18+, photo rights, consent of depic
   assert.match(creatorSrc, /aria-describedby="creator-rights-privacy-note"/);
   assert.match(creatorSrc, /id="creator-rights-privacy-note"/);
   assert.match(creatorSrc, /creator\.rightsPrivacyNote/);
+});
+
+test('resolveCanonicalWwwRedirectUrl redirects www alias to canonical apex and prevents open redirects', () => {
+  assert.equal(
+    resolveCanonicalWwwRedirectUrl(
+      'www.coloraricordi.it',
+      '/privacy?ref=1',
+      'https://coloraricordi.it'
+    ),
+    'https://coloraricordi.it/privacy?ref=1'
+  );
+  assert.equal(
+    resolveCanonicalWwwRedirectUrl(
+      'www.coloraricordi.it:443',
+      '/',
+      'https://coloraricordi.it/'
+    ),
+    'https://coloraricordi.it/'
+  );
+  assert.equal(
+    resolveCanonicalWwwRedirectUrl(
+      'www.coloraricordi.it',
+      '//evil.com/phish',
+      'https://coloraricordi.it'
+    ),
+    'https://coloraricordi.it/'
+  );
+  assert.equal(
+    resolveCanonicalWwwRedirectUrl(
+      'coloraricordi.it',
+      '/privacy',
+      'https://coloraricordi.it'
+    ),
+    null
+  );
+  assert.equal(
+    resolveCanonicalWwwRedirectUrl(
+      'colorastoria-ndqkmbrxia-ew.a.run.app',
+      '/',
+      'https://coloraricordi.it'
+    ),
+    null
+  );
+  assert.equal(
+    resolveCanonicalWwwRedirectUrl(
+      'localhost',
+      '/',
+      'https://coloraricordi.it'
+    ),
+    null
+  );
+  assert.equal(
+    resolveCanonicalWwwRedirectUrl('www.coloraricordi.it', '/', ''),
+    null
+  );
+  assert.equal(
+    resolveCanonicalWwwRedirectUrl(
+      'www.localhost',
+      '/',
+      'http://localhost:3000'
+    ),
+    null
+  );
 });

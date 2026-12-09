@@ -107,6 +107,14 @@ resource "google_cloud_run_v2_service" "app" {
         value = tostring(var.max_daily_generations)
       }
 
+      dynamic "env" {
+        for_each = var.custom_domain != "" ? [1] : []
+        content {
+          name  = "APP_BASE_URL"
+          value = "https://${trimprefix(trimprefix(var.custom_domain, "https://"), "http://")}"
+        }
+      }
+
       # Secrets mounted securely from Secret Manager
       env {
         name = "GEMINI_API_KEY"
