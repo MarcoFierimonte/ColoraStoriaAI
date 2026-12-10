@@ -1,7 +1,7 @@
 # ColoraRicordi — Strategia di Marketing & Prezzi (Fase 2)
 
-> **Versione:** `1.2.0`  
-> **Data:** `2026-12-07`  
+> **Versione:** `1.2.1`  
+> **Data:** `2026-12-10`  
 > **Stato:** **Strategia formalizzata per la Fase 2 (post-beta, pagamenti abilitati — non ancora attiva)**  
 > **Mercato di riferimento:** **Italia**  
 > **Documento collegato:** [`docs/SOCIAL_AUTOMATION.md`](SOCIAL_AUTOMATION.md)
@@ -53,7 +53,7 @@ Queste regole definiscono il modello economico semplice della Fase 2: **costi fi
 Finché il pacchetto massimo costa **`4,90 €`**, **non si comprano annunci a pagamento**. Tutto il traffico deve arrivare da canali organici gratuiti o quasi gratuiti, così ogni vendita lascia un margine reale.
 
 ### Regola 2 — Prerequisiti tecnici prima di aprire al pubblico
-1. **Dominio proprietario (`coloraricordi.it` o simile):** unico micro-costo previsto (**~`10–15 €/anno`**), indispensabile al posto dell’URL tecnico di Cloud Run per dare fiducia ai genitori, apparire su Google e verificare il sito su Pinterest.
+1. **Dominio proprietario (`coloraricordi.it`) — Completato:** registrato su Aruba (`~10–15 €/anno`) e già **attivo in HTTPS** su `https://coloraricordi.it` (con redirect canonico `301` da `www.coloraricordi.it`) tramite **Cloud Run Domain Mapping** gratuito in `europe-west1` e proprietà già verificata in **Google Search Console**, al posto dell’URL tecnico di Cloud Run.
 2. **Sblocco indicizzazione Google:** aggiornare [`web-app/public/robots.txt`](../web-app/public/robots.txt) consentendo l’indicizzazione delle pagine pubbliche (`Allow: /`) ed escludendo solo `/admin` e `/api`, aggiungere una `sitemap.xml` e collegare **Google Search Console** (100% gratuito, zero cookie).
 3. **Zero cookie di profilazione:** finché non usiamo Pixel pubblicitari o analytics invasivi, il sito resta pulito e leggero (senza bisogno di banner cookie invasivi per tracciamento pubblicitario).
 

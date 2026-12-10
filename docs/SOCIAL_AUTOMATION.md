@@ -38,7 +38,7 @@ L’obiettivo è massimizzare la qualità e la velocità di pubblicazione sui so
 
 ### Setup iniziale una tantum (~15 minuti, fuori dal codice)
 1. **Account Pinterest Business (gratis):** creare il profilo Business dedicato a ColoraRicordi.
-2. **Rivendicazione sito web:** collegare/verificare il dominio proprietario (es. `coloraricordi.it`) tramite meta tag HTML o record DNS (sblocca statistiche complete e attribuzione sul profilo).
+2. **Rivendicazione sito web:** collegare/verificare il dominio proprietario `coloraricordi.it` *(già attivo in HTTPS)* tramite meta tag HTML o record DNS su Aruba (sblocca statistiche complete e attribuzione sul profilo).
 3. **Creare 4–5 bacheche con nomi ricercati dagli utenti (SEO):**
    - `Disegni da colorare gratis A4 (PDF)`
    - `Foto trasformate in disegni da colorare`

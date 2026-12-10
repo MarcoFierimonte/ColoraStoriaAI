@@ -2,18 +2,18 @@
 
 Web app that turns personal photos into printable coloring-book pages using a server-side, multi-provider AI backend.
 
-Currently operating in **Phase 1 (Private Beta)** for instant single-page generation and print-ready A4 PDF export, gated by personal invite codes and per-user quotas. See [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) for the versioned product specification and Phase 2 roadmap.
+Currently operating in **Phase 1 (Private Beta)** live at **`https://coloraricordi.it`** (with automatic `301` canonical redirect from `https://www.coloraricordi.it`) for instant single-page generation and print-ready A4 PDF export, gated by personal invite codes and per-user quotas. See [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) for the versioned product specification and Phase 2 roadmap.
 
 ## Repository Layout
 - `AGENTS.md` — Engineering guidelines enforcing Interface vs. Implementation module separation and mandatory Wiki/Requirements maintenance.
 - `DESIGN.md` — Formal neo-brutalist Design System specification (light-only policy, `--cs-*` tokens, WCAG contrast ratios, UI primitives & component state matrix).
-- `docs/REQUIREMENTS.md` — Versioned Product Requirements Wiki in Italian (`v1.29.0`: Phase 1 active specs, formal design system, `prompts/v4`, Admin `/admin` console with Scenario #1 Pinterest Social Post Kit, free coloring books & landing example curation, anonymous feedback, Repo & App Datasets, unified Prompt/Batch Lab telemetry, non-functional security/cost rules, Phase 2 roadmap, and changelog).
+- `docs/REQUIREMENTS.md` — Versioned Product Requirements Wiki in Italian (`v1.32.1`: Phase 1 active specs, formal design system, `prompts/v4`, custom domain `coloraricordi.it`, Admin `/admin` console with Scenario #1 Pinterest Social Post Kit & Pinterest Guide, free coloring books & landing example curation, anonymous feedback, Repo & App Datasets, unified Prompt/Batch Lab telemetry, non-functional security/cost rules, Phase 2 roadmap, and changelog).
 - `docs/MARKETING.md` — Formalized Italian-market Phase 2 marketing & low-cost pricing strategy (`1.90–4.90 EUR` prepaid single-page packs, Stripe Checkout Italy with zero-account server-side credits activated immediately via cookie + email recovery link, 100% free-tier/organic acquisition, and plain-language rationale).
 - `docs/SOCIAL_AUTOMATION.md` — Strategy and Scenario #1 implementation plan for the Admin Social Post Kit (`/admin?tab=social`) supporting assisted manual publishing starting on Pinterest (`Sharp` `1000×1500` Pins, Gemini SEO copy, Firestore server-only `social_posts` tracker, 1-click download/copy + direct links, zero OAuth/cron maintenance).
 - `docs/WIKI.md` — Plain-language Italian technical wiki explaining all tools, libraries, security controls, and architectural choices.
 - `shared/` — Cross-stack TypeScript domain contracts (`shared/types/`) and single-source-of-truth limits/modes/themes/ages (`shared/config/`) shared by `backend/` and `web-app/`.
 - `packages/` — Generic, host-app agnostic reusable packages for multi-input Prompt & Batch API evaluation (`packages/prompt-eval-core/`, `packages/prompt-eval-backend/`, `packages/prompt-eval-frontend/`).
-- `web-app/` — React + TypeScript + Tailwind CSS frontend with a neo-brutalist themeable UI (`theme.css`, `siteTemplate.ts`, `Navbar` burger menu, inline `CreatorSection`), public free coloring books shelf (`#libri-gratuiti`, `FreeBooksSection`), dedicated Admin-Only `/admin` console (`AdminPage` hosting `PromptEvalWorkbench`, `AdminFreeBooksPanel`, `AdminSocialPanel`, `AdminInvitesPanel`, `AdminFeedbackPanel`, and `AdminTelemetryPanel`), domain modules under `web-app/src/modules/`, self-hosted `@fontsource` fonts, and real-URL legal routes (`web-app/README.md`).
+- `web-app/` — React + TypeScript + Tailwind CSS frontend with a neo-brutalist themeable UI (`theme.css`, `siteTemplate.ts`, `Navbar` burger menu, inline `CreatorSection`), public free coloring books shelf (`#libri-gratuiti`, `FreeBooksSection`), dedicated Admin-Only `/admin` console (`AdminPage` hosting `PromptEvalWorkbench`, `AdminFreeBooksPanel`, `AdminSocialPanel`, `AdminPinterestGuidePanel`, `AdminInvitesPanel`, `AdminFeedbackPanel`, and `AdminTelemetryPanel`), domain modules under `web-app/src/modules/`, self-hosted `@fontsource` fonts, and real-URL legal routes (`web-app/README.md`).
 - `backend/` — Express + TypeScript API server with domain modules under `backend/src/modules/` (including `beta-access` invite quotas, `free-books` book PDFs & landing example assets, `social-posts` Pinterest Pin composer & SEO copy, `print-pdf` A4 mastering, and `prompt-eval` Standard/Batch testing) and Zod startup env validation (`backend/README.md`).
 - `tests/` — Native Node test runner suite (`node --test`) verifying upload validation, auth/providers, beta-access quotas/revocation, free books & landing examples, prompt mode/theme/age combinations, Prompt & Batch Lab flows, PDF export, and config/rules consistency.
 - `Dockerfile` & `.dockerignore` — Multi-stage non-root production container (`node:24-slim`).
@@ -54,7 +54,7 @@ Copy `.env.example` or set secrets in Secret Manager / hosting environment:
 - `EMAIL_PROVIDER` — Optional free-tier transactional email adapter for Admin Prompt & Batch Lab notifications (`resend` 3,000/mo free, `brevo` 300/day free, or `none`)
 - `RESEND_API_KEY` / `BREVO_API_KEY` — Optional API key for the selected `EMAIL_PROVIDER`
 - `EMAIL_FROM` — Optional sender address for Prompt & Batch Lab result emails (e.g., `ColoraRicordi Prompt Lab <onboarding@resend.dev>`)
-- `APP_BASE_URL` — Optional public app URL used to build `/admin?tab=prompt-lab&run=<runId>` deep links inside batch result emails
+- `APP_BASE_URL` — Public canonical app URL (e.g. `https://coloraricordi.it`) used for canonical `301`/`308` `www.` → apex redirects in `backend/server.ts`, Pinterest Pin destination links, and `/admin?tab=prompt-lab&run=<runId>` email deep links
 - `PROMPT_EVAL_CRON_SECRET` — Optional shared secret (`>= 16` chars) authorizing free-tier Cloud Scheduler `POST /api/admin/prompt-eval/poll-pending` requests via `X-Cron-Secret`
 - `PROMPT_EVAL_STORE` — Storage adapter for Admin Prompt & Batch Lab runs (`firestore` free tier by default, or `memory` for local dev without GCP credentials)
 
@@ -127,17 +127,19 @@ flowchart LR
 The repository includes full Terraform IaC (`infra/`) and a multi-stage `Dockerfile` (`node:24-slim`, production-only `npm ci --omit=dev`, non-root `USER node`, `PORT=8080`):
 
 1. **Provision with Terraform (`infra/`)**:
-   Configures Cloud Run v2 (`min_instances = 0`, `max_instances = 2`, `concurrency = 10`, `1Gi`), Secret Manager (`GEMINI_API_KEY`, `BETA_SESSION_SECRET`, optional `TURNSTILE_SECRET_KEY`), Firestore Native DB, hardened `firestore.rules`, Firebase Web App, Identity Platform, and least-privilege Service Account. Note that `VITE_TURNSTILE_SITE_KEY` is baked into the frontend bundle at container build time (`Dockerfile` `ARG VITE_TURNSTILE_SITE_KEY`), while `TURNSTILE_SECRET_KEY` and `BOT_PROTECTION_REQUIRED` are configured at Cloud Run runtime. See [infra/README.md](infra/README.md).
-2. **Build & Roll Out Updates**:
+   Configures Cloud Run v2 (`min_instances = 0`, `max_instances = 2`, `concurrency = 10`, `1Gi`, `APP_BASE_URL` derived from `custom_domain`), Secret Manager (`GEMINI_API_KEY`, `BETA_SESSION_SECRET`, optional `TURNSTILE_SECRET_KEY`), Firestore Native DB, hardened `firestore.rules`, Firebase Web App, Identity Platform (`authorized_domains` including `custom_domain` and `www.<custom_domain>`, e.g. `coloraricordi.it`), and least-privilege Service Account. Note that `VITE_TURNSTILE_SITE_KEY` is baked into the frontend bundle at container build time (`Dockerfile` `ARG VITE_TURNSTILE_SITE_KEY`), while `TURNSTILE_SECRET_KEY` and `BOT_PROTECTION_REQUIRED` are configured at Cloud Run runtime. See [infra/README.md](infra/README.md).
+2. **Custom Domain & Managed HTTPS (0 EUR/month)**:
+   `https://coloraricordi.it` and `https://www.coloraricordi.it` are mapped directly to Cloud Run (`europe-west1`) via **Cloud Run Domain Mapping** with Google-managed TLS certificates, Aruba DNS (`4× A` + `4× AAAA` at apex, `CNAME www -> ghs.googlehosted.com.`, plus Google Search Console `TXT`), and Express `301`/`308` canonical redirect from `www.` to apex. See [infra/README.md](infra/README.md).
+3. **Build & Roll Out Updates**:
    ```bash
    IMAGE="europe-west1-docker.pkg.dev/<PROJECT_ID>/colorastoria-repo/colorastoria:latest"
    gcloud builds submit --project="<PROJECT_ID>" --region=europe-west1 --tag="$IMAGE" .
    gcloud run services update colorastoria --project="<PROJECT_ID>" --region=europe-west1 --image="$IMAGE"
    ```
-3. **Seed Invites & Admin Claim**:
+4. **Seed Invites & Admin Claim**:
    ```bash
    npx tsx scripts/manage-invites.ts create --label "Marco" --code MARCO-BETA --max 50
    npx tsx scripts/set-admin-claim.ts admin@yourdomain.com
    ```
-4. **GCP Console Safety Defaults**:
+5. **GCP Console Safety Defaults**:
    Keep billing budget alerts configured, restrict `GEMINI_API_KEY` solely to *Generative Language API*, and restrict the public Firebase Web API key to your Cloud Run / custom domains.

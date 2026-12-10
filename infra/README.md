@@ -21,12 +21,16 @@ Questo modulo Terraform (`infra/`) permette di **ricreare da zero e in modo auto
 5. **Autenticazione (Firebase Auth / Identity Platform)**:
    - Registrazione Web App Firebase.
    - Provider Google Sign-In attivo per l’area riservata Admin.
-   - Domini autorizzati configurati automaticamente (`localhost`, domini Firebase, Cloud Run e dominio personalizzato).
+   - Domini autorizzati configurati automaticamente (`localhost`, domini Firebase, Cloud Run e sia `custom_domain` sia `www.<custom_domain>`, es. `coloraricordi.it` / `www.coloraricordi.it`). Valorizzando `custom_domain`, `cloud_run.tf` imposta anche la variabile runtime `APP_BASE_URL=https://<custom_domain>` su Cloud Run.
 6. **IAM & Sicurezza Minima**:
    - Service Account dedicato per il runtime Cloud Run con soli permessi di lettura segreti, accesso datastore (`roles/datastore.user`) e scrittura log.
 7. **Tetto Giornaliero, Alerting, Budget & Spend Cap (`monitoring.tf`)**:
    - Variabile runtime `MAX_DAILY_GENERATIONS` (default `50`/giorno `Europe/Rome`) su Cloud Run appoggiata su Firestore (`daily_generation_quotas`).
    - Notification channel email + policy Cloud Monitoring su risposte HTTP `5xx` di Cloud Run, Budget mensile su tutti i servizi (`monthly_budget_eur`, default `20` EUR, con avvisi a 50%/80%/100% corrente e 100% previsto) e **Spend Cap bloccante** sulla Gemini API (`gemini_spend_cap_eur`, default `20` EUR su `services/AEFD-7695-64FA`, sincronizzato via `infra/scripts/sync-spend-cap.mjs` su `billingbudgets.googleapis.com/v1` perché il provider Terraform `google` non espone ancora il blocco `spend_cap` e GCP limita gli Spend Cap nativi a un singolo servizio idoneo per budget).
+8. **Dominio Personalizzato & HTTPS Automatico (`coloraricordi.it`)**:
+   - Il dominio `coloraricordi.it` e `www.coloraricordi.it` (registrato su Aruba) è collegato al servizio Cloud Run `colorastoria` (`europe-west1`) tramite **Cloud Run Domain Mapping** (`0 €/mese`, certificati TLS gestiti e rinnovati automaticamente da Google).
+   - **DNS Aruba configurati:** verifica proprietà Google Search Console (`TXT` su `@`), `4` record `A` + `4` record `AAAA` su `@`, `CNAME www → ghs.googlehosted.com.`, con redirect canonico `301`/`308` da `www.coloraricordi.it` → `https://coloraricordi.it` gestito in Express (`backend/server.ts` / `canonicalRedirect.ts`).
+   - *Nota operativa Terraform:* quando esegui `terraform plan`/`apply` dopo un deploy `gcloud` effettuato con digest pinnato (`@sha256:...`), passa sempre `-var="container_image=europe-west1-docker.pkg.dev/.../colorastoria@sha256:..."` (oppure usa un target specifico con `-var="container_image=..."`) per non sovrascrivere la revisione Cloud Run live.
 
 ---
 
@@ -96,8 +100,8 @@ gcloud run services update colorastoria \
 ### 4. Crea i Primi Inviti & Verifica
 1. **Health Check & Gate Inviti**:
    ```bash
-   curl -sS https://<URL_CLOUD_RUN>/api/health          # {"ok":true}
-   curl -sS https://<URL_CLOUD_RUN>/api/access/session  # {"inviteRequired":true,"hasAccess":false,...}
+   curl -4 -sS https://coloraricordi.it/api/health          # {"ok":true}
+   curl -4 -sS https://coloraricordi.it/api/access/session  # {"inviteRequired":true,"hasAccess":false,...}
    ```
 2. **Crea il tuo invito personale da CLI**:
    ```bash
