@@ -4,7 +4,7 @@
 > **Data:** `2026-12-10`  
 > **Stato:** **Strategia formalizzata per la Fase 2 (post-beta, pagamenti abilitati — non ancora attiva)**  
 > **Mercato di riferimento:** **Italia**  
-> **Documento collegato:** [`docs/SOCIAL_AUTOMATION.md`](SOCIAL_AUTOMATION.md)
+> **Documenti collegati:** [`docs/PAYMENTS.md`](PAYMENTS.md) · [`docs/SOCIAL_AUTOMATION.md`](SOCIAL_AUTOMATION.md)
 
 ---
 
