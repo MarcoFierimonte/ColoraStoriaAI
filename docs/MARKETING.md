@@ -1,10 +1,10 @@
 # ColoraRicordi — Strategia di Marketing & Prezzi (Fase 2)
 
-> **Versione:** `1.3.0`  
+> **Versione:** `1.3.1`  
 > **Data:** `2026-12-11`  
 > **Stato:** **Fase 1.5 attiva: Validazione Pubblica Fake Door (`FAKE_DOOR_ENABLED`) + SEO aperta prima dell’attivazione pagamenti Stripe Fase 2**  
 > **Mercato di riferimento:** **Italia**  
-> **Documenti collegati:** [`docs/PAYMENTS.md`](PAYMENTS.md) · [`docs/SOCIAL_AUTOMATION.md`](SOCIAL_AUTOMATION.md)
+> **Documenti collegati:** [`docs/LEGAL.md`](LEGAL.md) · [`docs/PAYMENTS.md`](PAYMENTS.md) · [`docs/SOCIAL_AUTOMATION.md`](SOCIAL_AUTOMATION.md)
 
 ---
 
@@ -39,7 +39,7 @@ Queste regole definiscono il modello economico semplice fino alla Fase 2: **cost
 7. **Controllo costi infrastruttura & AI:**
    - Stack serverless *scale-to-zero* (`Cloud Run`, `Firestore Native`, `Resend` / `Brevo` Free Tier) con costi fissi tecnici `1–5 €/mese`.
    - Modello economico attivo (`gemini-nano-banana-2.1` ~`0,035 €/pagina`), ridimensionamento lato server `<= 1280 px`, `MAX_DAILY_GENERATIONS` e Spend Cap GCP (`infra/monitoring.tf`).
-8. **Prerequisito fiscale prima dell’apertura agli incassi reali:** confrontarsi con un commercialista per l’inquadramento in Italia (Partita IVA / Regime Forfettario / eventuale esonero INPS) solo **dopo** che i dati di `/admin?tab=fake-door` confermeranno un interesse reale sufficiente.
+8. **Prerequisito fiscale prima dell’apertura agli incassi reali:** confrontarsi con un commercialista per l’inquadramento in Italia (**Partita IVA obbligatoria** da esporre in *home page*, scelta Regime Forfettario in franchigia IVA `N2.2` con soglia lavoro dipendente `35.000 €` confermata per il 2026 vs Ordinario IVA `22%`, codice **ATECO 2025**, posizione **INPS** full-time Commercianti vs Gestione Separata `24%`, adempimenti `TD17`/VIES ed esonero corrispettivi B2C) solo **dopo** che i dati di `/admin?tab=fake-door` confermeranno un interesse reale sufficiente. Guida semplice, punti bloccanti, next steps e fonti normative in [`docs/LEGAL.md`](LEGAL.md).
 
 ---
 
@@ -110,8 +110,9 @@ I conti parlano chiaro. Calcolando `~0,045 €/pagina` di AI (costo base `0,035 
 | **Convenienza+** — 12 pag. | **4,90 €** | 0,54 € | 0,32 € *(6,5%)* | **4,04 €** *(82%)* | **3,16 €** *(64%)* |
 
 - A **`0,99 €`**, i soli `0,25 €` fissi di Stripe si mangiano oltre un quarto dell’incasso prima ancora di pagare l’AI.
-- Da **`1,90 €` a `4,90 €`**, invece, resta in tasca il **`78–84%`** dell’incasso (in regime senza IVA) mantenendo il servizio super economico per chi compra.
-- Offrire un **taglio piccolo (`1,90 €`)** toglie ogni paura a chi prova per la prima volta, mentre mettere **`10–12` pagine a `4,90 €`** rende conveniente fare subito il pacchetto più grande.
+- Da **`1,90 €` a `4,90 €`**, invece, resta in tasca il **`78–84%`** dell’incasso (in regime di franchigia IVA Forfettario, prima di imposte e contributi) mantenendo il servizio super economico per chi compra.
+- **Nota IVA in Regime Forfettario (`TD17` & Stripe Tax):** l’IVA `22%` in reverse charge (`TD17`) sui fornitori AI/cloud esteri è indetraibile e aggiunge circa `~0,01 €/pagina` sopra la stima AI di `~0,045 €/pagina` (impatto trascurabile sul margine `78–84%`); le commissioni di pagamento Stripe restano invece esenti IVA (`TD17` natura `N4`, `0 €` IVA da versare) e tenere disattivato **Stripe Tax** evita la fee aggiuntiva dello `0,5%` (vedi [`docs/LEGAL.md`](LEGAL.md)).
+- Offrire un **taglio piccolo (`1,90 €`)** toglie ogni paura a chi prova per la prima volta, mentre mettere **`12` pagine a `4,90 €`** rende conveniente fare subito il pacchetto più grande.
 
 ### Perché NO a Google Ads e Meta Ads?
 Per capire se una pubblicità conviene si guarda il **CAC** (*quanto spendi in annunci per ottenere 1 cliente che paga*):

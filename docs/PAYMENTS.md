@@ -1,10 +1,10 @@
 # ColoraRicordi — Analisi Funzionale Pagamenti & Piano Operativo (Stripe)
 
-> **Versione:** `1.1.0`  
+> **Versione:** `1.1.1`  
 > **Data:** `2026-12-11`  
 > **Stato:** **Fase 1.5 attiva (Validazione pubblica Fake Door prima dell’attivazione Stripe/P.IVA)**  
 > **Mercato di riferimento:** **Italia**  
-> **Documenti collegati:** [`docs/MARKETING.md`](MARKETING.md) · [`docs/REQUIREMENTS.md`](REQUIREMENTS.md)
+> **Documenti collegati:** [`docs/LEGAL.md`](LEGAL.md) · [`docs/MARKETING.md`](MARKETING.md) · [`docs/REQUIREMENTS.md`](REQUIREMENTS.md)
 
 ---
 
@@ -104,7 +104,7 @@ Segna qui le tue preferenze prima di avviare l’implementazione:
 | **Anteprima gratuita con filigrana** | Includerla subito al lancio oppure attivarla in un secondo momento; e **Opzione A** (zero salvataggio) vs **Opzione B** (sblocco diretto) | **Dopo aver stabilizzato i pagamenti**, con **Opzione A** (zero salvataggio foto sul server) | `[ ] Subito` / `[ ] Dopo` |
 | **Servizio email gratuito** | **Resend** (`3.000` email/mese gratis) oppure **Brevo** (`300` email/giorno gratis) | **Resend** (più immediato per email transazionali veloci e recupero crediti) | `[ ] Resend` / `[ ] Brevo` |
 | **Scadenza crediti & politica rimborso** | Crediti senza scadenza oppure validi `12` mesi; rimborso entro `14` giorni se `0` crediti usati | **Senza scadenza** (o `12` mesi per pulizia contabile) + **rimborso garantito entro `14` giorni se `0` crediti usati** (con rinuncia al recesso dalla prima generazione avviata) | `[ ] No scad.` / `[ ] 12 mesi` |
-| **Inquadramento fiscale Italia** | Regime **Forfettario** (niente IVA in fattura/ricevuta) oppure **Ordinario** (IVA 22% inclusa nel prezzo) | Confrontarsi con commercialista solo dopo i risultati della validazione **Fake Door** (verifica esonero INPS se dipendente full-time) | `[ ] Forfettario` / `[ ] Ordinario` |
+| **Inquadramento fiscale Italia** | Regime **Forfettario** (franchigia IVA `N2.2`, soggetto a limite `35.000 €` di lavoro dipendente anno precedente nel 2026) oppure **Ordinario** (IVA `22%` inclusa nel prezzo) | Confrontarsi con commercialista solo dopo i risultati della validazione **Fake Door**, seguendo la guida e le 5 domande in [`docs/LEGAL.md`](LEGAL.md) | `[ ] Forfettario` / `[ ] Ordinario` |
 | **Gestione prezzi su Stripe** | Listino gestito direttamente dall’app (zero passaggi manuali tra prova e reale) oppure prodotti/prezzi creati a mano su Stripe | **Gestito dall’app** a partire da `shared/config/packages.ts` (`Mini 3` / `Standard 6` / `Convenienza 12`) | `[x] App` |
 
 ---
@@ -113,11 +113,13 @@ Segna qui le tue preferenze prima di avviare l’implementazione:
 
 Prima di accettare pagamenti veri con carta su `coloraricordi.it`, vanno completati questi 4 passaggi fuori dal codice:
 
-- [ ] **1. Verifica fiscale col commercialista:** apertura o verifica Partita IVA, codice attività adatto, verifica posizione INPS e conferma su come registrare i corrispettivi/ricevute per vendite digitali B2C in Italia (ed eventuale richiesta fattura).
-- [ ] **2. Attivazione completa account Stripe Italia:** verifica identità, collegamento conto IBAN, impostazione nome visibile sull’estratto conto del cliente (`COLORARICORDI.IT`), abilitazione Apple Pay / Google Pay e ricevute automatiche di Stripe.
+- [ ] **1. Verifica fiscale col commercialista:** apertura Partita IVA, scelta codice **ATECO 2025**, verifica soglia Forfettario (`35.000 €`), posizione **INPS**, gestione `TD17`/VIES e corrispettivi B2C — tutti i dettagli, punti bloccanti, soluzioni e fonti normative sono centralizzati in [`docs/LEGAL.md`](LEGAL.md).
+- [ ] **2. Attivazione completa account Stripe Italia:** verifica identità, collegamento conto IBAN, impostazione nome visibile sull’estratto conto del cliente (`COLORARICORDI.IT`), abilitazione Apple Pay / Google Pay e ricevute automatiche di Stripe (con **Stripe Tax disattivato** se in Regime Forfettario).
 - [ ] **3. Verifica dominio email `coloraricordi.it`:** configurazione dei record DNS sul dominio presso il servizio email scelto (es. indirizzo mittente `ciao@coloraricordi.it`) per avere consegna affidabile in posta in arrivo.
 - [x] **4a. Sblocco SEO iniziale (`robots.txt` + `sitemap.xml`):** completato insieme al rilascio Fake Door su `coloraricordi.it`.
-- [ ] **4b. Aggiornamento pagine legali per vendite reali:** inserimento Partita IVA su *Contatti* / footer, aggiornamento *Privacy* (Stripe) e *Condizioni di vendita*, e ripristino pagina *Diritto di recesso* al momento dell’attivazione Stripe.
+- [ ] **4b. Aggiornamento pagine legali per vendite reali:** inserimento dati titolare e **Partita IVA obbligatoria in home page** / piè di pagina e su *Contatti* (vedi [`docs/LEGAL.md`](LEGAL.md)), aggiornamento *Privacy* (Stripe, invio email e cookie saldo crediti) e *Condizioni di vendita*, e ripristino pagina *Diritto di recesso* con raccolta trasparente del consenso esplicito al checkout prima del consumo immediato dei crediti.
+
+> *Approfondimenti legali, fiscali, punti bloccanti, next steps pratici e fonti normative sono raccolti in [`docs/LEGAL.md`](LEGAL.md).*
 
 ---
 
