@@ -41,6 +41,7 @@ export function AuthProvider({
   const [authReady, setAuthReady] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [hasAdminClaim, setHasAdminClaim] = useState(false);
+  const [betaInvitesEnabled, setBetaInvitesEnabled] = useState(false);
   const [idToken, setIdToken] = useState<string | null>(null);
   const [promptVersions, setPromptVersions] = useState<string[]>([]);
   const [activePromptVersion, setActivePromptVersion] = useState<string | null>(
@@ -55,6 +56,7 @@ export function AuthProvider({
       if (!authUser) {
         setIsAdmin(false);
         setHasAdminClaim(false);
+        setBetaInvitesEnabled(false);
         setIdToken(null);
         setPromptVersions([]);
         setActivePromptVersion(null);
@@ -80,6 +82,7 @@ export function AuthProvider({
         setIdToken(token);
         setIsAdmin(session.isAdmin);
         setHasAdminClaim(claimActive);
+        setBetaInvitesEnabled(Boolean(session.betaInvitesEnabled));
         setPromptVersions(session.promptVersions);
         setActivePromptVersion(session.activePromptVersion);
         setProviders(session.providers);
@@ -107,6 +110,7 @@ export function AuthProvider({
         console.error('[AUTH] syncAdminSession error:', err);
         setIsAdmin(false);
         setHasAdminClaim(false);
+        setBetaInvitesEnabled(false);
         setIdToken(null);
         setPromptVersions([]);
         setActivePromptVersion(null);
@@ -207,6 +211,7 @@ export function AuthProvider({
         authReady,
         isAdmin,
         hasAdminClaim,
+        betaInvitesEnabled,
         idToken,
         promptVersions,
         activePromptVersion,

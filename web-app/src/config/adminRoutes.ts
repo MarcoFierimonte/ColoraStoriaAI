@@ -74,6 +74,14 @@ export const ADMIN_TABS: Array<{
   },
 ];
 
+export function getVisibleAdminTabs(options: {
+  betaInvitesEnabled: boolean;
+}) {
+  return options.betaInvitesEnabled
+    ? ADMIN_TABS
+    : ADMIN_TABS.filter((tab) => tab.id !== 'invites');
+}
+
 export function isAdminPath(pathname: string): boolean {
   const normalized = pathname.replace(/\/+$/, '').toLowerCase();
   return normalized === ADMIN_BASE_PATH;

@@ -56,11 +56,29 @@ test('parseServerConfig validates defaults, --port CLI override, and fails fast 
     /BETA_INVITE_REQUIRED=true in production requires BETA_SESSION_SECRET/
   );
 
+  assert.throws(
+    () =>
+      parseServerConfig({
+        NODE_ENV: 'production',
+        BETA_INVITES_ENABLED: 'true',
+      }),
+    /BETA_INVITES_ENABLED=true in production requires BETA_SESSION_SECRET/
+  );
+
+  const betaDisabledOverride = parseServerConfig({
+    NODE_ENV: 'production',
+    BETA_INVITES_ENABLED: 'false',
+    BETA_INVITE_REQUIRED: 'true',
+  });
+  assert.equal(betaDisabledOverride.betaInvitesEnabled, false);
+  assert.equal(betaDisabledOverride.betaInviteRequired, false);
+
   const betaProd = parseServerConfig({
     NODE_ENV: 'production',
     BETA_INVITE_REQUIRED: 'true',
     BETA_SESSION_SECRET: 'secret-at-least-16-chars-long',
   });
+  assert.equal(betaProd.betaInvitesEnabled, true);
   assert.equal(betaProd.betaInviteRequired, true);
   assert.equal(betaProd.betaSessionSecret, 'secret-at-least-16-chars-long');
   assert.equal(betaProd.maxDailyGenerations, 50);

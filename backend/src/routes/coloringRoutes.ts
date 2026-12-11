@@ -187,6 +187,7 @@ export function createColoringRouter(
   router.get('/access/session', async (req: Request, res: Response) => {
     try {
       const adminCtx = await deps.auth.verifyOptionalRequest(req);
+      const betaInvitesEnabled = betaAccess.isInvitesEnabled();
       const baseSession = await betaAccess.getSession(req, adminCtx.isAdmin);
       const fakeDoorEnabled = Boolean(fakeDoor?.isEnabled());
       const fakeDoorTrial =
@@ -194,17 +195,23 @@ export function createColoringRouter(
 
       let session: AccessSessionResponse = {
         ...baseSession,
+        betaInvitesEnabled,
         fakeDoorEnabled,
         fakeDoorTrial,
       };
 
-      if (fakeDoorEnabled && !adminCtx.isAdmin && baseSession.accessSource !== 'invite') {
+      if (
+        fakeDoorEnabled &&
+        !adminCtx.isAdmin &&
+        (!betaInvitesEnabled || baseSession.accessSource !== 'invite')
+      ) {
         const hasTrialCredits =
           fakeDoorTrial !== null &&
           fakeDoorTrial.status === 'granted' &&
           fakeDoorTrial.remainingGenerations > 0;
         session = {
-          inviteRequired: true,
+          inviteRequired: false,
+          betaInvitesEnabled,
           hasAccess: hasTrialCredits,
           accessSource: hasTrialCredits ? 'fake_door_gift' : 'none',
           invite: null,
@@ -243,6 +250,7 @@ export function createColoringRouter(
         res.setHeader('Cache-Control', 'no-store');
         res.json({
           ...session,
+          betaInvitesEnabled: betaAccess.isInvitesEnabled(),
           fakeDoorEnabled,
           fakeDoorTrial,
         });
@@ -272,6 +280,12 @@ export function createColoringRouter(
         res.status(403).json({ error: 'Accesso riservato agli amministratori.' });
         return;
       }
+      if (!betaAccess.isInvitesEnabled()) {
+        res.status(403).json({
+          error: 'La gestione degli inviti beta è attualmente disattivata.',
+        });
+        return;
+      }
       const invites = await betaAccess.listInvites();
       const payload: AdminInvitesListResponse = { invites };
       res.setHeader('Cache-Control', 'no-store');
@@ -287,6 +301,12 @@ export function createColoringRouter(
       const adminCtx = await deps.auth.verifyOptionalRequest(req);
       if (!adminCtx.isAdmin) {
         res.status(403).json({ error: 'Accesso riservato agli amministratori.' });
+        return;
+      }
+      if (!betaAccess.isInvitesEnabled()) {
+        res.status(403).json({
+          error: 'La gestione degli inviti beta è attualmente disattivata.',
+        });
         return;
       }
       const body = (req.body ?? {}) as Partial<CreateInviteRequest>;
@@ -321,6 +341,12 @@ export function createColoringRouter(
         res.status(403).json({ error: 'Accesso riservato agli amministratori.' });
         return;
       }
+      if (!betaAccess.isInvitesEnabled()) {
+        res.status(403).json({
+          error: 'La gestione degli inviti beta è attualmente disattivata.',
+        });
+        return;
+      }
       const rawCode = Array.isArray(req.params.code)
         ? req.params.code[0]
         : req.params.code;
@@ -345,6 +371,12 @@ export function createColoringRouter(
         res.status(403).json({ error: 'Accesso riservato agli amministratori.' });
         return;
       }
+      if (!betaAccess.isInvitesEnabled()) {
+        res.status(403).json({
+          error: 'La gestione degli inviti beta è attualmente disattivata.',
+        });
+        return;
+      }
       const rawCode = Array.isArray(req.params.code)
         ? req.params.code[0]
         : req.params.code;
@@ -366,6 +398,7 @@ export function createColoringRouter(
       authenticated: adminCtx.authenticated,
       isAdmin: adminCtx.isAdmin,
       hasAdminClaim: Boolean(adminCtx.hasAdminClaim),
+      betaInvitesEnabled: betaAccess.isInvitesEnabled(),
       email: adminCtx.email ?? null,
       uid: adminCtx.uid ?? null,
       promptVersions: adminCtx.isAdmin ? deps.prompts.listVersions() : [],
@@ -446,9 +479,16 @@ export function createColoringRouter(
       try {
         const adminCtx = await deps.auth.verifyOptionalRequest(req);
         req.adminCtx = adminCtx;
+        const betaInvitesEnabled = betaAccess.isInvitesEnabled();
         if (fakeDoor?.isEnabled() && !adminCtx.isAdmin) {
-          const betaSession = await betaAccess.getSession(req, false);
-          if (betaSession.accessSource === 'invite' && betaSession.hasAccess) {
+          const betaSession = betaInvitesEnabled
+            ? await betaAccess.getSession(req, false)
+            : null;
+          if (
+            betaInvitesEnabled &&
+            betaSession?.accessSource === 'invite' &&
+            betaSession.hasAccess
+          ) {
             req.coloringAuthMode = 'invite';
             await betaAccess.assertCanGenerate(req, false);
           } else {
@@ -456,7 +496,11 @@ export function createColoringRouter(
             await fakeDoor.assertCanGenerate(req);
           }
         } else {
-          req.coloringAuthMode = adminCtx.isAdmin ? 'admin' : 'invite';
+          req.coloringAuthMode = adminCtx.isAdmin
+            ? 'admin'
+            : betaInvitesEnabled
+              ? 'invite'
+              : 'open';
           await betaAccess.assertCanGenerate(req, adminCtx.isAdmin);
         }
         if (dailyQuota) {
@@ -666,7 +710,7 @@ export function createColoringRouter(
           : null;
         if (reqWithAdmin.coloringAuthMode === 'fake_door' && fakeDoor) {
           fakeDoorReservation = await fakeDoor.reserveGeneration(req);
-        } else {
+        } else if (reqWithAdmin.coloringAuthMode === 'invite') {
           reservation = await betaAccess.reserveGeneration(req, adminCtx.isAdmin);
         }
 
@@ -826,9 +870,16 @@ export function createColoringRouter(
     async (req: Request, res: Response) => {
       try {
         const adminCtx = await deps.auth.verifyOptionalRequest(req);
+        const betaInvitesEnabled = betaAccess.isInvitesEnabled();
         if (fakeDoor?.isEnabled() && !adminCtx.isAdmin) {
-          const betaSession = await betaAccess.getSession(req, false);
-          if (betaSession.accessSource === 'invite' && betaSession.hasAccess) {
+          const betaSession = betaInvitesEnabled
+            ? await betaAccess.getSession(req, false)
+            : null;
+          if (
+            betaInvitesEnabled &&
+            betaSession?.accessSource === 'invite' &&
+            betaSession.hasAccess
+          ) {
             await betaAccess.assertCanExportPdf(req, false);
           } else {
             await fakeDoor.assertCanExportPdf(req);

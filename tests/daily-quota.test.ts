@@ -161,6 +161,7 @@ test('POST /api/coloring/generate enforces global daily cap pre-upload (HTTP 429
     verifyRequest: async () => ({ verified: true, provider: 'disabled' }),
   };
   const betaAccess: BetaAccessService = {
+    isInvitesEnabled: () => false,
     isInviteRequired: () => false,
     getSession: async () => ({
       inviteRequired: false,

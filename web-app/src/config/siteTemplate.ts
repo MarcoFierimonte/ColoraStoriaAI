@@ -81,7 +81,6 @@ export const SITE_TEMPLATE = {
     footerTagline: 'Da foto a pagina A4 da colorare pronta per la stampa.',
   },
   fakeDoor: {
-    heroPillLabel: 'Beta aperta · 1 pagina gratis in prova',
     heroExhaustedPillLabel: 'Beta in preparazione · Prova completata',
     sectionHeading: 'Scegli il pacchetto di pagine',
     sectionHint: 'Scegli quante pagine generare dalle tue foto: zero abbonamenti.',

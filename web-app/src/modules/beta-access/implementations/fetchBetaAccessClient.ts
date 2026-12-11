@@ -55,6 +55,7 @@ export class FetchBetaAccessClient implements BetaAccessClient {
   ): Promise<AccessSessionResponse> {
     const fallback: AccessSessionResponse = {
       inviteRequired: true,
+      betaInvitesEnabled: false,
       hasAccess: false,
       accessSource: 'none',
       invite: null,

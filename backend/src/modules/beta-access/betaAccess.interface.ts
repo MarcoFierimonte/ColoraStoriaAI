@@ -13,7 +13,8 @@ export type BetaAccessReason =
   | 'expired'
   | 'exhausted'
   | 'conflict'
-  | 'validation';
+  | 'validation'
+  | 'disabled';
 
 export class BetaAccessError extends Error {
   readonly statusCode: number;
@@ -74,6 +75,7 @@ export interface BetaInviteStore {
 }
 
 export interface BetaAccessService {
+  isInvitesEnabled(): boolean;
   isInviteRequired(): boolean;
   getSession(
     req: HttpCookieRequest,

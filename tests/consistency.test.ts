@@ -12,6 +12,7 @@ import {
 } from '../shared/config/index.ts';
 import {
   ADMIN_TABS,
+  getVisibleAdminTabs,
   parseAdminTabFromSearch,
 } from '../web-app/src/config/adminRoutes.ts';
 import { LEGAL_ROUTES } from '../web-app/src/config/legalRoutes.ts';
@@ -1056,5 +1057,58 @@ test('fake-door packages, admin tab, Firestore rules, and blueprint stay aligned
       `firebase-blueprint.json missing firestore path ${fsPath}`
     );
   }
+});
+
+test('Fake Door launch removes top hero beta banner and gates beta invite UI behind betaInvitesEnabled', () => {
+  const hiddenInvitesTabs = getVisibleAdminTabs({ betaInvitesEnabled: false });
+  assert.equal(
+    hiddenInvitesTabs.some((tab) => tab.id === 'invites'),
+    false,
+    'getVisibleAdminTabs({ betaInvitesEnabled: false }) must hide invites tab'
+  );
+  const shownInvitesTabs = getVisibleAdminTabs({ betaInvitesEnabled: true });
+  assert.equal(
+    shownInvitesTabs.some((tab) => tab.id === 'invites'),
+    true,
+    'getVisibleAdminTabs({ betaInvitesEnabled: true }) must include invites tab'
+  );
+
+  const siteTemplateSrc = fs.readFileSync(
+    path.join(ROOT_DIR, 'web-app', 'src', 'config', 'siteTemplate.ts'),
+    'utf8'
+  );
+  assert.equal(
+    siteTemplateSrc.includes('Beta aperta · 1 pagina gratis in prova'),
+    false,
+    'siteTemplate.ts must not contain removed top hero banner copy'
+  );
+  assert.equal(
+    siteTemplateSrc.includes('heroPillLabel'),
+    false,
+    'siteTemplate.ts must remove heroPillLabel'
+  );
+
+  const heroSrc = fs.readFileSync(
+    path.join(ROOT_DIR, 'web-app', 'src', 'components', 'sections', 'HeroSection.tsx'),
+    'utf8'
+  );
+  assert.equal(
+    heroSrc.includes('heroPillLabel'),
+    false,
+    'HeroSection.tsx must not reference heroPillLabel'
+  );
+  assert.match(heroSrc, /betaInvitesEnabled/);
+
+  const footerSrc = fs.readFileSync(
+    path.join(ROOT_DIR, 'web-app', 'src', 'components', 'sections', 'SiteFooter.tsx'),
+    'utf8'
+  );
+  assert.match(footerSrc, /showBetaInvites\s*\?\s*\(/);
+
+  const creatorSrc = fs.readFileSync(
+    path.join(ROOT_DIR, 'web-app', 'src', 'components', 'sections', 'CreatorSection.tsx'),
+    'utf8'
+  );
+  assert.match(creatorSrc, /betaInvitesEnabled[\s\S]*inviteDiscreetLink/);
 });
 

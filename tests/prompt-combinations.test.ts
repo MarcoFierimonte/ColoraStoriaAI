@@ -251,6 +251,7 @@ test('POST /api/coloring/generate strips stray theme in fedele mode and forwards
     verifyRequest: async () => ({ verified: true, provider: 'disabled' }),
   };
   const betaAccess: BetaAccessService = {
+    isInvitesEnabled: () => false,
     isInviteRequired: () => false,
     getSession: async () => ({
       inviteRequired: false,

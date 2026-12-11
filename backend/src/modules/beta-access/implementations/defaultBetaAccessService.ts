@@ -103,8 +103,12 @@ export class DefaultBetaAccessService implements BetaAccessService {
     this.now = now;
   }
 
+  isInvitesEnabled(): boolean {
+    return this.config.betaInvitesEnabled;
+  }
+
   isInviteRequired(): boolean {
-    return this.config.betaInviteRequired;
+    return this.config.betaInvitesEnabled && this.config.betaInviteRequired;
   }
 
   private signToken(payload: SignedCookiePayload): string {
@@ -226,7 +230,10 @@ export class DefaultBetaAccessService implements BetaAccessService {
   }
 
   private isInviteGateActive(): boolean {
-    return this.config.betaInviteRequired || this.config.fakeDoorEnabled;
+    return (
+      this.config.betaInvitesEnabled &&
+      (this.config.betaInviteRequired || this.config.fakeDoorEnabled)
+    );
   }
 
   async getSession(
@@ -235,16 +242,18 @@ export class DefaultBetaAccessService implements BetaAccessService {
   ): Promise<AccessSessionResponse> {
     if (isAdmin) {
       return {
-        inviteRequired: this.isInviteGateActive(),
+        inviteRequired: this.isInviteRequired(),
+        betaInvitesEnabled: this.isInvitesEnabled(),
         hasAccess: true,
         accessSource: 'admin',
         invite: null,
       };
     }
 
-    if (!this.isInviteGateActive()) {
+    if (!this.isInvitesEnabled() || !this.isInviteGateActive()) {
       return {
         inviteRequired: false,
+        betaInvitesEnabled: this.isInvitesEnabled(),
         hasAccess: true,
         accessSource: 'open',
         invite: null,
@@ -255,6 +264,7 @@ export class DefaultBetaAccessService implements BetaAccessService {
     if (!code) {
       return {
         inviteRequired: true,
+        betaInvitesEnabled: true,
         hasAccess: false,
         accessSource: 'none',
         invite: null,
@@ -270,6 +280,7 @@ export class DefaultBetaAccessService implements BetaAccessService {
     ) {
       return {
         inviteRequired: true,
+        betaInvitesEnabled: true,
         hasAccess: false,
         accessSource: 'none',
         invite: null,
@@ -279,6 +290,7 @@ export class DefaultBetaAccessService implements BetaAccessService {
     const quota = toQuota(record);
     return {
       inviteRequired: true,
+      betaInvitesEnabled: true,
       hasAccess: quota.remainingGenerations > 0,
       accessSource: quota.remainingGenerations > 0 ? 'invite' : 'none',
       invite: quota,
@@ -288,6 +300,14 @@ export class DefaultBetaAccessService implements BetaAccessService {
   async redeemCode(
     rawCode: string
   ): Promise<{ session: AccessSessionResponse; setCookieHeader: string }> {
+    if (!this.isInvitesEnabled()) {
+      throw new BetaAccessError(
+        'L’accesso tramite codice invito è attualmente disattivato.',
+        403,
+        'disabled'
+      );
+    }
+
     const code = normalizeCode(rawCode);
     if (!CODE_PATTERN.test(code)) {
       throw new BetaAccessError(
@@ -305,6 +325,7 @@ export class DefaultBetaAccessService implements BetaAccessService {
     return {
       session: {
         inviteRequired: this.isInviteGateActive(),
+        betaInvitesEnabled: true,
         hasAccess: true,
         accessSource: this.isInviteGateActive() ? 'invite' : 'open',
         invite: toQuota(usable),

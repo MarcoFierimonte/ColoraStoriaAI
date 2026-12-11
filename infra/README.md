@@ -10,7 +10,7 @@ Questo modulo Terraform (`infra/`) permette di **ricreare da zero e in modo auto
    - Container Docker full-stack (`Dockerfile` multi-stage non-root `node:24-slim`).
    - Servizio configurato per rimanere nel **Free Tier**: `min_instances = 0` (scale-to-zero, **0 € di costo fisso a riposo**).
    - Tetto di sicurezza anti-costi imprevisti: `max_instances = 2`, `concurrency = 10`, `cpu = 1`, `memory = 1Gi`.
-   - In modalità **Beta Privata su Invito** (`allow_unauthenticated = true` + `beta_invite_required = true`), la landing page è visibile a livello HTTP mentre generazione AI e stampa PDF sono bloccate lato server senza codice invito valido o login Google Admin (`allow_unauthenticated = false` resta disponibile se vuoi chiudere anche l’accesso Cloud Run IAM).
+   - In modalità **Fake Door pubblica** (`allow_unauthenticated = true`, `fake_door_enabled = true`, `beta_invites_enabled = false`, `beta_invite_required = false`) o **Beta Privata su Invito** (`allow_unauthenticated = true`, `beta_invites_enabled = true`, `beta_invite_required = true`), la landing page è visibile a livello HTTP mentre generazione AI e stampa PDF sono gestite lato server (`allow_unauthenticated = false` resta disponibile se vuoi chiudere anche l’accesso Cloud Run IAM).
 2. **Registro Immagini (Artifact Registry)**:
    - Repository Docker dedicato per ospitare le immagini container compilate.
 3. **Gestione Segreti (Cloud Secret Manager)**:
@@ -62,7 +62,9 @@ region                = "europe-west1"
 gemini_api_key        = "AIzaSy..."
 admin_emails          = "tua-email@gmail.com"
 allow_unauthenticated = true
-beta_invite_required  = true
+beta_invites_enabled  = false
+beta_invite_required  = false
+fake_door_enabled     = true
 beta_session_secret   = "<64-hex-chars>"
 ```
 

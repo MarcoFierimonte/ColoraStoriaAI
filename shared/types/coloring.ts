@@ -112,6 +112,7 @@ export interface AdminSessionResponse {
   authenticated: boolean;
   isAdmin: boolean;
   hasAdminClaim?: boolean;
+  betaInvitesEnabled?: boolean;
   email: string | null;
   uid: string | null;
   promptVersions: string[];

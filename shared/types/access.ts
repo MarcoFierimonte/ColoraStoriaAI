@@ -31,6 +31,7 @@ export type AccessSource =
 
 export interface AccessSessionResponse {
   inviteRequired: boolean;
+  betaInvitesEnabled?: boolean;
   hasAccess: boolean;
   accessSource: AccessSource;
   invite: BetaInviteQuota | null;

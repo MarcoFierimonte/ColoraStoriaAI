@@ -105,6 +105,7 @@ export class FetchColoringApiClient implements ColoringApiClient {
       authenticated: false,
       isAdmin: false,
       hasAdminClaim: false,
+      betaInvitesEnabled: false,
       email: null,
       uid: null,
       promptVersions: [],

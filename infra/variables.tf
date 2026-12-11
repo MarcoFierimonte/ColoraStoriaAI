@@ -113,10 +113,16 @@ variable "enable_iap" {
   default     = false
 }
 
-variable "beta_invite_required" {
-  description = "If true, requires a valid personal invite code (or Google Admin session) to generate pages or export PDFs while keeping the landing page public."
+variable "beta_invites_enabled" {
+  description = "Feature flag enabling beta invite-code redemption, invite cookies, and the Admin Invites panel."
   type        = bool
-  default     = true
+  default     = false
+}
+
+variable "beta_invite_required" {
+  description = "If true (and beta_invites_enabled = true), requires a valid personal invite code (or Google Admin session) to generate pages or export PDFs while keeping the landing page public."
+  type        = bool
+  default     = false
 }
 
 variable "beta_session_secret" {

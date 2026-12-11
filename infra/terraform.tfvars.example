@@ -41,10 +41,11 @@ google_oauth_client_id     = ""
 google_oauth_client_secret = ""
 
 # Se false, l'URL Cloud Run è bloccata a livello IAM Google Cloud.
-# Con beta_invite_required = true è consigliato allow_unauthenticated = true
-# così la landing è visibile e solo gli utenti con invito possono generare.
+# Con allow_unauthenticated = true la landing è pubblica; usa fake_door_enabled = true
+# (con beta_invites_enabled = false e beta_invite_required = false) per il lancio Fake Door.
 allow_unauthenticated = true
-beta_invite_required  = true
+beta_invites_enabled  = false
+beta_invite_required  = false
 
 # Segreto casuale (>= 16 caratteri) per firmare i cookie invito in Secret Manager:
 #   openssl rand -hex 32

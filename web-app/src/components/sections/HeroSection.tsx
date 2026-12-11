@@ -54,8 +54,11 @@ export function HeroSection({
   onActiveSlideChange,
 }: HeroSectionProps) {
   const { hero, categories, creator } = SITE_TEMPLATE;
+  const betaInvitesEnabled = Boolean(accessSession?.betaInvitesEnabled);
   const activeInvite =
-    accessSession?.accessSource === 'invite' ? accessSession.invite : null;
+    betaInvitesEnabled && accessSession?.accessSource === 'invite'
+      ? accessSession.invite
+      : null;
 
   return (
     <div className="cs-wrap">
@@ -80,24 +83,15 @@ export function HeroSection({
               </UiBadge>
             </div>
           ) : accessSession?.fakeDoorEnabled ? (
-            <div className="mb-2.5">
-              <UiBadge
-                tone={
-                  accessSession.fakeDoorTrial?.status === 'exhausted'
-                    ? 'yellow'
-                    : 'mint'
-                }
-                size="md"
-              >
-                <UiIcon icon={Sparkles} size="xs" />
-                <span>
-                  {accessSession.fakeDoorTrial?.status === 'exhausted'
-                    ? SITE_TEMPLATE.fakeDoor.heroExhaustedPillLabel
-                    : SITE_TEMPLATE.fakeDoor.heroPillLabel}
-                </span>
-              </UiBadge>
-            </div>
-          ) : accessSession?.inviteRequired ? (
+            accessSession.fakeDoorTrial?.status === 'exhausted' ? (
+              <div className="mb-2.5">
+                <UiBadge tone="yellow" size="md">
+                  <UiIcon icon={Sparkles} size="xs" />
+                  <span>{SITE_TEMPLATE.fakeDoor.heroExhaustedPillLabel}</span>
+                </UiBadge>
+              </div>
+            ) : null
+          ) : betaInvitesEnabled && accessSession?.inviteRequired ? (
             <div className="mb-2.5">
               <UiBadge tone="yellow" size="md">
                 <UiIcon icon={Ticket} size="xs" />

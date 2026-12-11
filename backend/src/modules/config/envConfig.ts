@@ -28,6 +28,7 @@ export interface ServerConfig {
   turnstileSecretKey: string;
   appCheckEnabled: boolean;
   botProtectionRequired: boolean;
+  betaInvitesEnabled: boolean;
   betaInviteRequired: boolean;
   betaSessionSecret: string;
   maxDailyGenerations: number;
@@ -76,6 +77,7 @@ const rawEnvSchema = z.object({
     .optional()
     .default('false'),
   BOT_PROTECTION_REQUIRED: z.enum(['true', 'false', '']).optional().default(''),
+  BETA_INVITES_ENABLED: z.enum(['true', 'false', '']).optional().default(''),
   BETA_INVITE_REQUIRED: z
     .enum(['true', 'false', ''])
     .optional()
@@ -221,7 +223,14 @@ export function parseServerConfig(
   }
 
   const isDevelopment = data.NODE_ENV === 'development';
-  const betaInviteRequired = data.BETA_INVITE_REQUIRED === 'true';
+  const betaInvitesEnabled =
+    data.BETA_INVITES_ENABLED === 'true'
+      ? true
+      : data.BETA_INVITES_ENABLED === 'false'
+        ? false
+        : data.BETA_INVITE_REQUIRED === 'true';
+  const betaInviteRequired =
+    betaInvitesEnabled && data.BETA_INVITE_REQUIRED === 'true';
   const fakeDoorEnabled = data.FAKE_DOOR_ENABLED === 'true';
   let betaSessionSecret = data.BETA_SESSION_SECRET.trim();
 
@@ -231,13 +240,23 @@ export function parseServerConfig(
     );
   }
 
+  if (betaInvitesEnabled && !isDevelopment && betaSessionSecret.length < 16) {
+    throw new Error(
+      'Invalid server environment configuration: BETA_INVITES_ENABLED=true in production requires BETA_SESSION_SECRET (>= 16 chars).'
+    );
+  }
+
   if (fakeDoorEnabled && !isDevelopment && betaSessionSecret.length < 16) {
     throw new Error(
       'Invalid server environment configuration: FAKE_DOOR_ENABLED=true in production requires BETA_SESSION_SECRET (>= 16 chars).'
     );
   }
 
-  if ((betaInviteRequired || fakeDoorEnabled) && isDevelopment && !betaSessionSecret) {
+  if (
+    (betaInvitesEnabled || betaInviteRequired || fakeDoorEnabled) &&
+    isDevelopment &&
+    !betaSessionSecret
+  ) {
     betaSessionSecret = 'dev-only-beta-session-secret-change-me';
   }
 
@@ -301,6 +320,7 @@ export function parseServerConfig(
     turnstileSecretKey,
     appCheckEnabled,
     botProtectionRequired,
+    betaInvitesEnabled,
     betaInviteRequired,
     betaSessionSecret,
     maxDailyGenerations: data.MAX_DAILY_GENERATIONS,

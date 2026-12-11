@@ -807,7 +807,8 @@ export function CreatorSection({
         existingTrial.remainingGenerations > 0
     );
     onAccessSessionChange?.({
-      inviteRequired: accessSession?.inviteRequired ?? true,
+      inviteRequired: accessSession?.inviteRequired ?? false,
+      betaInvitesEnabled: accessSession?.betaInvitesEnabled ?? false,
       hasAccess: hasGift,
       accessSource: hasGift ? 'fake_door_gift' : 'none',
       invite: null,
@@ -869,8 +870,11 @@ export function CreatorSection({
 
   const selectedTheme = BOOK_THEMES.find((item) => item.id === themeId);
   const fakeDoorEnabled = Boolean(accessSession?.fakeDoorEnabled);
+  const betaInvitesEnabled = Boolean(accessSession?.betaInvitesEnabled);
   const activeInvite =
-    accessSession?.accessSource === 'invite' ? accessSession.invite : null;
+    betaInvitesEnabled && accessSession?.accessSource === 'invite'
+      ? accessSession.invite
+      : null;
   const fakeDoorTrial = accessSession?.fakeDoorTrial ?? null;
   const isFakeDoorVisitor = Boolean(
     fakeDoorEnabled && !isAdmin && !activeInvite
@@ -886,7 +890,8 @@ export function CreatorSection({
       (ipLimitExhausted || fakeDoorTrial?.status === 'exhausted')
   );
   const isInviteGated = Boolean(
-    accessSession?.inviteRequired &&
+    betaInvitesEnabled &&
+      accessSession?.inviteRequired &&
       !fakeDoorEnabled &&
       !isAdmin &&
       !accessSession.hasAccess &&
@@ -1097,13 +1102,15 @@ export function CreatorSection({
                 >
                   {creator.inviteBrowseFreeBooksCta}
                 </a>
-                <button
-                  type="button"
-                  onClick={() => setInviteModalOpen(true)}
-                  className="text-xs font-bold text-[var(--cs-ink-muted)] underline underline-offset-2 hover:text-[var(--cs-ink)] cursor-pointer"
-                >
-                  {SITE_TEMPLATE.fakeDoor.inviteDiscreetLink}
-                </button>
+                {betaInvitesEnabled ? (
+                  <button
+                    type="button"
+                    onClick={() => setInviteModalOpen(true)}
+                    className="text-xs font-bold text-[var(--cs-ink-muted)] underline underline-offset-2 hover:text-[var(--cs-ink)] cursor-pointer"
+                  >
+                    {SITE_TEMPLATE.fakeDoor.inviteDiscreetLink}
+                  </button>
+                ) : null}
               </div>
             </UiCard>
           ) : !photo && !result ? (
@@ -1179,7 +1186,7 @@ export function CreatorSection({
                 </span>
               </label>
 
-              {isFakeDoorVisitor ? (
+              {isFakeDoorVisitor && betaInvitesEnabled ? (
                 <div className="flex justify-end">
                   <button
                     type="button"
@@ -1840,13 +1847,13 @@ export function CreatorSection({
       />
 
       <ModalDialog
-        open={inviteModalOpen}
+        open={inviteModalOpen && betaInvitesEnabled}
         title={SITE_TEMPLATE.fakeDoor.inviteModalTitle}
         titleAs="h1"
         closeLabel="Chiudi finestra codice invito"
         onRequestClose={() => setInviteModalOpen(false)}
       >
-        {inviteModalOpen ? (
+        {inviteModalOpen && betaInvitesEnabled ? (
           <div className="px-4 pb-[calc(20px+env(safe-area-inset-bottom,0px))] pt-1 space-y-3">
             <p className="text-xs text-[var(--cs-ink-muted)]">
               {creator.inviteGateHint}

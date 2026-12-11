@@ -18,6 +18,7 @@ import {
   ADMIN_BASE_PATH,
   ADMIN_TABS,
   buildAdminUrl,
+  getVisibleAdminTabs,
   isAdminPath,
   parseAdminRunIdFromSearch,
   parseAdminTabFromSearch,
@@ -83,6 +84,7 @@ export function AdminPage({
     authReady,
     isAdmin,
     hasAdminClaim,
+    betaInvitesEnabled,
     idToken,
     isSigningIn,
     signInWithGoogle,
@@ -101,18 +103,32 @@ export function AdminPage({
     headingRef.current?.focus();
   }, []);
 
+  const visibleTabs = useMemo(
+    () => getVisibleAdminTabs({ betaInvitesEnabled }),
+    [betaInvitesEnabled]
+  );
+
+  const effectiveActiveTab: AdminServiceTab =
+    !betaInvitesEnabled && activeTab === 'invites' ? 'prompt-lab' : activeTab;
+
+  useEffect(() => {
+    if (authReady && isAdmin && !betaInvitesEnabled && activeTab === 'invites') {
+      onSelectTab('prompt-lab');
+    }
+  }, [authReady, isAdmin, betaInvitesEnabled, activeTab, onSelectTab]);
+
   const getFreshToken = useCallback(async (): Promise<string | null> => {
     return (await refreshIdToken(false)) ?? idTokenRef.current;
   }, [refreshIdToken]);
 
   const tabItems = useMemo<UiTabItem<AdminServiceTab>[]>(
     () =>
-      ADMIN_TABS.map((tab) => ({
+      visibleTabs.map((tab) => ({
         id: tab.id,
         label: tab.shortLabel,
         icon: ADMIN_TAB_ICONS[tab.id],
       })),
-    []
+    [visibleTabs]
   );
 
   const quickSamples = useMemo<PromptEvalQuickSampleOption[]>(() => {
@@ -195,7 +211,7 @@ export function AdminPage({
                 Console Admin ColoraRicordi
               </h1>
               <p className="text-sm text-[var(--cs-ink-muted)] leading-relaxed">
-                Questa pagina ospita il Laboratorio Prompt &amp; Batch API, la gestione degli inviti beta e la telemetria costi. Accedi con un account Google autorizzato.
+                Questa pagina ospita gli strumenti amministrativi di ColoraRicordi (Laboratorio Prompt, Libri Free, Social Pinterest, Fake Door, Feedback e Telemetria). Accedi con un account Google autorizzato.
               </p>
             </div>
 
@@ -262,7 +278,7 @@ export function AdminPage({
               Strumenti Amministratore
             </h1>
             <p className="text-xs sm:text-sm text-[var(--cs-ink-muted)]">
-              {ADMIN_TABS.find((t) => t.id === activeTab)?.description}
+              {visibleTabs.find((t) => t.id === effectiveActiveTab)?.description}
             </p>
           </div>
 
@@ -289,7 +305,7 @@ export function AdminPage({
         {/* Multi-Service Admin Navigation Tabs */}
         <UiTabs
           items={tabItems}
-          activeId={activeTab}
+          activeId={effectiveActiveTab}
           onChange={onSelectTab}
           ariaLabel="Servizi amministratore"
           idPrefix="admin-tab"
@@ -298,11 +314,11 @@ export function AdminPage({
 
         {/* Active Admin Service Panel */}
         <div
-          id={`admin-panel-${activeTab}`}
+          id={`admin-panel-${effectiveActiveTab}`}
           role="tabpanel"
-          aria-labelledby={`admin-tab-${activeTab}`}
+          aria-labelledby={`admin-tab-${effectiveActiveTab}`}
         >
-          {activeTab === 'prompt-lab' ? (
+          {effectiveActiveTab === 'prompt-lab' ? (
             <PromptEvalWorkbench
               client={promptEvalApiClient}
               getAuthToken={getFreshToken}
@@ -311,21 +327,21 @@ export function AdminPage({
               onSelectRunId={onSelectRunId}
               quickSamples={quickSamples}
             />
-          ) : activeTab === 'free-books' ? (
+          ) : effectiveActiveTab === 'free-books' ? (
             <AdminFreeBooksPanel />
-          ) : activeTab === 'social' ? (
+          ) : effectiveActiveTab === 'social' ? (
             <AdminSocialPanel
               onOpenGuide={() => onSelectTab('pinterest-guide')}
             />
-          ) : activeTab === 'pinterest-guide' ? (
+          ) : effectiveActiveTab === 'pinterest-guide' ? (
             <AdminPinterestGuidePanel
               onOpenSocial={() => onSelectTab('social')}
             />
-          ) : activeTab === 'invites' ? (
+          ) : effectiveActiveTab === 'invites' && betaInvitesEnabled ? (
             <AdminInvitesPanel />
-          ) : activeTab === 'fake-door' ? (
+          ) : effectiveActiveTab === 'fake-door' ? (
             <AdminFakeDoorPanel />
-          ) : activeTab === 'feedback' ? (
+          ) : effectiveActiveTab === 'feedback' ? (
             <AdminFeedbackPanel />
           ) : (
             <AdminTelemetryPanel latestTelemetry={latestTelemetry} />

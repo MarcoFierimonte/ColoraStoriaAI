@@ -44,8 +44,9 @@ Copy `.env.example` or set secrets in Secret Manager / hosting environment:
 - `GEMINI_MODEL=gemini-nano-banana-2.1` — Default high-quality raster image model (supports likeness across people, pets, toys, and landscapes)
 - `OPENAI_API_KEY` / `OPENAI_MODEL=gpt-image-1` — Optional OpenAI configuration
 - `ADMIN_EMAILS` — Optional comma-separated verified Google emails allowed Admin diagnostics & invite management (empty = none; prefer also setting Firebase custom claim `{ admin: true }` via `scripts/set-admin-claim.ts`)
-- `BETA_INVITE_REQUIRED=false` — Set `true` to gate generation and PDF export behind personal Firestore invite codes (`beta_invites`) while keeping the landing page public
-- `BETA_SESSION_SECRET` — HMAC-SHA256 signing secret (>= 16 chars required in production when `BETA_INVITE_REQUIRED=true`) for `HttpOnly` invite session cookies (`cs_invite`)
+- `BETA_INVITES_ENABLED=false` — Feature flag enabling beta invite-code redemption (`cs_invite`), `/api/admin/invites*`, and the Admin Invites panel (defaults to `true` only when omitted and `BETA_INVITE_REQUIRED=true`)
+- `BETA_INVITE_REQUIRED=false` — Set `true` (with `BETA_INVITES_ENABLED=true`) to gate generation and PDF export behind personal Firestore invite codes (`beta_invites`) while keeping the landing page public
+- `BETA_SESSION_SECRET` — HMAC-SHA256 signing secret (>= 16 chars required in production when `BETA_INVITES_ENABLED=true`, `BETA_INVITE_REQUIRED=true`, or `FAKE_DOOR_ENABLED=true`) for signed `HttpOnly` session cookies (`cs_invite` / `cs_trial`)
 - `TURNSTILE_SECRET_KEY` / `VITE_TURNSTILE_SITE_KEY` — Optional free Cloudflare Turnstile anti-bot keys
 - `APP_CHECK_ENABLED` — Set `true` if using Firebase App Check instead of Turnstile
 - `BOT_PROTECTION_REQUIRED` — Set `true`/`false` to explicitly require or disable anti-bot verification

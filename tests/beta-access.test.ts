@@ -165,3 +165,53 @@ test('DefaultBetaAccessService enforces immediate revocation, expiration, and ad
       (err.reason === 'expired' || err.reason === 'missing')
   );
 });
+
+test('DefaultBetaAccessService disables invite cookies and code redemption when BETA_INVITES_ENABLED=false', async () => {
+  const store = new InMemoryBetaInviteStore();
+  const enabledService = new DefaultBetaAccessService(
+    store,
+    parseServerConfig({
+      NODE_ENV: 'production',
+      BETA_INVITES_ENABLED: 'true',
+      BETA_INVITE_REQUIRED: 'true',
+      BETA_SESSION_SECRET: 'beta-feature-flag-secret-signing-key-2026',
+    })
+  );
+
+  await enabledService.createInvite(
+    { label: 'FlaggedTester', code: 'FLAG-1', maxGenerations: 5 },
+    'admin@example.com'
+  );
+  const { setCookieHeader } = await enabledService.redeemCode('FLAG-1');
+  const inviteCookie = extractCookieHeader(setCookieHeader);
+
+  const disabledService = new DefaultBetaAccessService(
+    store,
+    parseServerConfig({
+      NODE_ENV: 'production',
+      BETA_INVITES_ENABLED: 'false',
+      BETA_INVITE_REQUIRED: 'true',
+      BETA_SESSION_SECRET: 'beta-feature-flag-secret-signing-key-2026',
+    })
+  );
+
+  assert.equal(disabledService.isInvitesEnabled(), false);
+  assert.equal(disabledService.isInviteRequired(), false);
+
+  const session = await disabledService.getSession(
+    { headers: { cookie: inviteCookie } },
+    false
+  );
+  assert.equal(session.betaInvitesEnabled, false);
+  assert.equal(session.inviteRequired, false);
+  assert.equal(session.accessSource, 'open');
+  assert.equal(session.invite, null);
+
+  await assert.rejects(
+    () => disabledService.redeemCode('FLAG-1'),
+    (err: unknown) =>
+      err instanceof BetaAccessError &&
+      err.statusCode === 403 &&
+      err.reason === 'disabled'
+  );
+});

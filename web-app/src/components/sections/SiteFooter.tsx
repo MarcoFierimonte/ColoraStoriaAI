@@ -22,6 +22,7 @@ import { UiIcon } from '../ui';
 export interface SiteFooterProps {
   isSigningIn?: boolean;
   isAdmin: boolean;
+  showBetaInvites?: boolean;
   isOnAdminPage?: boolean;
   userEmail: string | null;
   canInstallApp?: boolean;
@@ -38,6 +39,7 @@ export interface SiteFooterProps {
 export function SiteFooter({
   isSigningIn = false,
   isAdmin,
+  showBetaInvites = false,
   isOnAdminPage = false,
   userEmail,
   canInstallApp = false,
@@ -263,16 +265,18 @@ export function SiteFooter({
                     <UiIcon icon={BookMarked} size="sm" />
                     <span>Guida Pinterest</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      closeAndRun(() => onNavigateAdmin?.('invites'))
-                    }
-                    className="cs-menu-item"
-                  >
-                    <UiIcon icon={Ticket} size="sm" />
-                    <span>Gestione Inviti Beta</span>
-                  </button>
+                  {showBetaInvites ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        closeAndRun(() => onNavigateAdmin?.('invites'))
+                      }
+                      className="cs-menu-item"
+                    >
+                      <UiIcon icon={Ticket} size="sm" />
+                      <span>Gestione Inviti Beta</span>
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     onClick={() =>

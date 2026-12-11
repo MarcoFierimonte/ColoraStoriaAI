@@ -19,6 +19,7 @@ export interface AuthContextValue {
   authReady: boolean;
   isAdmin: boolean;
   hasAdminClaim: boolean;
+  betaInvitesEnabled: boolean;
   idToken: string | null;
   promptVersions: string[];
   activePromptVersion: string | null;

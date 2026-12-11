@@ -244,6 +244,7 @@ export default function App() {
     user,
     authReady,
     isAdmin,
+    betaInvitesEnabled,
     idToken,
     authNotice,
     signOutUser,
@@ -352,7 +353,7 @@ export default function App() {
   }, [authReady, isAdmin, idToken]);
 
   useEffect(() => {
-    if (initialInviteHandledRef.current) return;
+    if (initialInviteHandledRef.current || !accessSession) return;
     initialInviteHandledRef.current = true;
 
     const params = new URLSearchParams(window.location.search);
@@ -363,6 +364,8 @@ export default function App() {
     const remainingSearch = params.toString();
     const cleanUrl = `${window.location.pathname}${remainingSearch ? `?${remainingSearch}` : ''}${window.location.hash}`;
     window.history.replaceState(null, '', cleanUrl);
+
+    if (!accessSession.betaInvitesEnabled) return;
 
     void redeemInviteApi(inviteCode)
       .then((session) => {
@@ -386,7 +389,7 @@ export default function App() {
               : 'Codice invito non valido o scaduto.',
         });
       });
-  }, []);
+  }, [accessSession]);
 
   const navigateToPath = useCallback((url: string, replace = false) => {
     const currentUrl = `${window.location.pathname}${window.location.search}`;
@@ -427,6 +430,7 @@ export default function App() {
     sessionMutationSeqRef.current += 1;
     setAccessSession((prev) => ({
       inviteRequired: prev?.inviteRequired ?? true,
+      betaInvitesEnabled: prev?.betaInvitesEnabled ?? false,
       hasAccess: nextQuota.remainingGenerations > 0,
       accessSource: nextQuota.remainingGenerations > 0 ? 'invite' : 'none',
       invite: nextQuota,
@@ -438,7 +442,8 @@ export default function App() {
   const handleFakeDoorTrialUpdate = (nextTrial: FakeDoorTrialQuota) => {
     sessionMutationSeqRef.current += 1;
     setAccessSession((prev) => ({
-      inviteRequired: prev?.inviteRequired ?? true,
+      inviteRequired: prev?.inviteRequired ?? false,
+      betaInvitesEnabled: prev?.betaInvitesEnabled ?? false,
       hasAccess: nextTrial.remainingGenerations > 0,
       accessSource:
         nextTrial.remainingGenerations > 0 ? 'fake_door_gift' : 'none',
@@ -581,6 +586,7 @@ export default function App() {
 
       <SiteFooter
         isAdmin={isAdmin}
+        showBetaInvites={betaInvitesEnabled}
         isOnAdminPage={route.kind === 'admin'}
         userEmail={user?.email ?? null}
         canInstallApp={pwaInstall.canInstall}

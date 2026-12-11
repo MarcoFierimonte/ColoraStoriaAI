@@ -90,7 +90,8 @@ test('DefaultFakeDoorService enforces disabled state, deduplicates intent cookie
   assert.equal(firstGrant.response.alreadyClaimed, false);
   assert.equal(firstGrant.response.status, 'granted');
   assert.equal(firstGrant.response.trial?.remainingGenerations, 1);
-  assert.equal(firstGrant.response.session.inviteRequired, true);
+  assert.equal(firstGrant.response.session.inviteRequired, false);
+  assert.equal(firstGrant.response.session.betaInvitesEnabled, false);
   assert.equal(firstGrant.response.session.accessSource, 'fake_door_gift');
   assert.match(firstGrant.setCookieHeader, /^cs_trial=/);
   assert.match(firstGrant.setCookieHeader, /HttpOnly/);
@@ -184,6 +185,7 @@ test('Fake door HTTP routes cascade auth, filter honeypots, refund on AI failure
   let providerShouldFail = false;
   const config = parseServerConfig({
     NODE_ENV: 'development',
+    BETA_INVITES_ENABLED: 'true',
     BETA_INVITE_REQUIRED: 'false',
     BETA_SESSION_SECRET: 'http-router-secret-signing-key-2026',
     FAKE_DOOR_ENABLED: 'true',
@@ -331,7 +333,8 @@ test('Fake door HTTP routes cascade auth, filter honeypots, refund on AI failure
     const anonSessionRes = await fetch(`${baseUrl}/api/access/session`);
     const anonSession = (await anonSessionRes.json()) as AccessSessionResponse;
     assert.equal(anonSession.fakeDoorEnabled, true);
-    assert.equal(anonSession.inviteRequired, true);
+    assert.equal(anonSession.betaInvitesEnabled, true);
+    assert.equal(anonSession.inviteRequired, false);
     assert.equal(anonSession.hasAccess, false);
     assert.equal(anonSession.accessSource, 'none');
 
@@ -488,6 +491,144 @@ test('Fake door HTTP routes cascade auth, filter honeypots, refund on AI failure
       }
     );
     assert.equal(delIntentRes.status, 200);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test('When BETA_INVITES_ENABLED=false and FAKE_DOOR_ENABLED=true, invite cookies/redeem/admin routes are disabled', async () => {
+  const enabledConfig = parseServerConfig({
+    NODE_ENV: 'production',
+    BETA_INVITES_ENABLED: 'true',
+    BETA_INVITE_REQUIRED: 'false',
+    BETA_SESSION_SECRET: 'disabled-flag-test-secret-signing-key-2026',
+    FAKE_DOOR_ENABLED: 'true',
+  });
+  const betaStore = new InMemoryBetaInviteStore();
+  const enabledBetaService = new DefaultBetaAccessService(betaStore, enabledConfig);
+  await enabledBetaService.createInvite(
+    { label: 'OldBeta', code: 'OLD-BETA', maxGenerations: 5 },
+    'admin@example.com'
+  );
+  const inviteRedeem = await enabledBetaService.redeemCode('OLD-BETA');
+  const inviteCookie = extractCookiePair(inviteRedeem.setCookieHeader);
+
+  const disabledConfig = parseServerConfig({
+    NODE_ENV: 'production',
+    BETA_INVITES_ENABLED: 'false',
+    BETA_INVITE_REQUIRED: 'true',
+    BETA_SESSION_SECRET: 'disabled-flag-test-secret-signing-key-2026',
+    FAKE_DOOR_ENABLED: 'true',
+  });
+  const betaService = new DefaultBetaAccessService(betaStore, disabledConfig);
+  const fakeDoorService = new DefaultFakeDoorService(
+    new InMemoryFakeDoorStore(),
+    disabledConfig
+  );
+
+  const authStub = {
+    verifyOptionalRequest: async (req: { headers: { authorization?: string | string[] } }) => {
+      if (req.headers.authorization === 'Bearer admin-token') {
+        return {
+          authenticated: true,
+          isAdmin: true,
+          hasAdminClaim: true,
+          uid: 'admin-1',
+          email: 'admin@example.com',
+        };
+      }
+      return { authenticated: false, isAdmin: false };
+    },
+  };
+
+  const app = express();
+  app.use(express.json());
+  app.use(
+    '/api',
+    createColoringRouter({
+      auth: authStub,
+      betaAccess: betaService,
+      fakeDoor: fakeDoorService,
+      prompts: new FilesystemPromptRepository(),
+      botProtection: {
+        isEnforced: () => false,
+        verifyRequest: async () => ({ verified: true, provider: 'disabled' }),
+      },
+      mediaValidator: {
+        validate: () => ({ mimeType: 'image/png', width: 800, height: 800 }),
+        prepareForAi: async (buffer) => ({
+          buffer,
+          mimeType: 'image/png',
+          width: 800,
+          height: 800,
+        }),
+      },
+      providers: {
+        listStatuses: () => [],
+        getProvider: () => {
+          throw new Error('Should not be called');
+        },
+      },
+    })
+  );
+
+  const server = await new Promise<ReturnType<typeof app.listen>>((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+
+  try {
+    const port = (server.address() as AddressInfo).port;
+    const baseUrl = `http://127.0.0.1:${port}`;
+
+    // Existing cs_invite cookie is ignored when BETA_INVITES_ENABLED=false
+    const sessionRes = await fetch(`${baseUrl}/api/access/session`, {
+      headers: { Cookie: inviteCookie },
+    });
+    assert.equal(sessionRes.status, 200);
+    const session = (await sessionRes.json()) as AccessSessionResponse;
+    assert.equal(session.betaInvitesEnabled, false);
+    assert.equal(session.inviteRequired, false);
+    assert.equal(session.accessSource, 'none');
+    assert.equal(session.invite, null);
+    assert.equal(session.fakeDoorEnabled, true);
+
+    // Code redemption is disabled
+    const redeemRes = await fetch(`${baseUrl}/api/access/redeem`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: 'OLD-BETA' }),
+    });
+    assert.equal(redeemRes.status, 403);
+
+    // Admin invites CRUD is disabled even for authenticated admins
+    const adminInvitesRes = await fetch(`${baseUrl}/api/admin/invites`, {
+      headers: { Authorization: 'Bearer admin-token' },
+    });
+    assert.equal(adminInvitesRes.status, 403);
+
+    const adminSessionRes = await fetch(`${baseUrl}/api/admin/session`, {
+      headers: { Authorization: 'Bearer admin-token' },
+    });
+    assert.equal(adminSessionRes.status, 200);
+    const adminSession = (await adminSessionRes.json()) as {
+      betaInvitesEnabled?: boolean;
+    };
+    assert.equal(adminSession.betaInvitesEnabled, false);
+
+    // Generation with only cs_invite cookie fails (403) because invites are disabled
+    const fd = new FormData();
+    fd.set(
+      'photo',
+      new Blob([Buffer.from([0x89, 0x50, 0x4e, 0x47])], { type: 'image/png' }),
+      'sample.png'
+    );
+    fd.set('mode', 'fedele');
+    const genRes = await fetch(`${baseUrl}/api/coloring/generate`, {
+      method: 'POST',
+      headers: { Cookie: inviteCookie },
+      body: fd,
+    });
+    assert.equal(genRes.status, 403);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }

@@ -235,7 +235,9 @@ export class DefaultFakeDoorService implements FakeDoorService {
   private buildSessionPayload(trial: FakeDoorTrialQuota | null): AccessSessionResponse {
     const hasGift = Boolean(trial && trial.remainingGenerations > 0);
     return {
-      inviteRequired: this.config.betaInviteRequired || this.isEnabled(),
+      inviteRequired:
+        this.config.betaInvitesEnabled && this.config.betaInviteRequired,
+      betaInvitesEnabled: this.config.betaInvitesEnabled,
       hasAccess: hasGift,
       accessSource: hasGift ? 'fake_door_gift' : 'none',
       invite: null,

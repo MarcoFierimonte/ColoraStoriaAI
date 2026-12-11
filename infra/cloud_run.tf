@@ -98,6 +98,11 @@ resource "google_cloud_run_v2_service" "app" {
       }
 
       env {
+        name  = "BETA_INVITES_ENABLED"
+        value = var.beta_invites_enabled ? "true" : "false"
+      }
+
+      env {
         name  = "BETA_INVITE_REQUIRED"
         value = var.beta_invite_required ? "true" : "false"
       }

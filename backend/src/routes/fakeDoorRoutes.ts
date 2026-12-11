@@ -78,7 +78,8 @@ export function createPublicFakeDoorRouter(
             status: 'exhausted',
             trial: null,
             session: {
-              inviteRequired: true,
+              inviteRequired: false,
+              betaInvitesEnabled: false,
               hasAccess: false,
               accessSource: 'none',
               invite: null,
