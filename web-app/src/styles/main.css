@@ -338,6 +338,40 @@
     box-shadow: none;
   }
 
+  .cs-studio-callout {
+    border: var(--cs-border-width-thin) solid var(--cs-border);
+    border-radius: var(--cs-radius-btn);
+    background: var(--cs-surface);
+    color: var(--cs-ink);
+    padding: 10px 14px;
+  }
+
+  .cs-studio-callout:where([data-tone='warn']) {
+    background: var(--cs-warn-bg);
+  }
+
+  .cs-studio-callout:where([data-tone='sky']) {
+    background: var(--cs-sky);
+    border-radius: 12px;
+    padding: 14px;
+  }
+
+  @media (min-width: 640px) {
+    .cs-studio-callout:where([data-tone='sky']) {
+      padding: var(--cs-space-4);
+    }
+  }
+
+  .cs-studio-callout:where([data-tone='mint']) {
+    background: color-mix(in oklab, var(--cs-mint) 50%, var(--cs-surface));
+  }
+
+  .cs-studio-callout:where([data-tone='danger']) {
+    background: var(--cs-danger-bg);
+    color: var(--cs-danger-ink);
+    border-color: var(--cs-danger-ink);
+  }
+
   .cs-logo {
     display: inline-block;
     font-weight: 700;

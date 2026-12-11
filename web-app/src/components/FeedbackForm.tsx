@@ -254,7 +254,7 @@ export function FeedbackForm({
       aria-labelledby={headingId}
       noValidate
       onSubmit={(event) => void handleSubmit(event)}
-      className="space-y-4"
+      className="flex flex-col gap-4"
     >
       {/* Anti-spam honeypot hidden from users and assistive tech */}
       <input
@@ -271,7 +271,7 @@ export function FeedbackForm({
       {variant === 'post_generation' ? (
         <>
           <fieldset
-            className="border-0 p-0 m-0 space-y-2"
+            className="min-w-0 border-0 p-0 space-y-2"
             aria-describedby={
               hasRatingError ? `${ratingHintId} ${errorId}` : ratingHintId
             }

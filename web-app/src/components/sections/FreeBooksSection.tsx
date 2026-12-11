@@ -671,7 +671,7 @@ export function FreeBooksSection() {
             </div>
 
             {SITE_TEMPLATE.creator.showPdfLayoutSelector ? (
-              <fieldset className="border-0 p-0 m-0 space-y-1.5">
+              <fieldset className="min-w-0 border-0 p-0 space-y-1.5">
                 <legend className="text-xs font-bold uppercase tracking-wide text-[var(--cs-ink-muted)]">
                   {SITE_TEMPLATE.creator.pdfLayoutLabel}
                 </legend>

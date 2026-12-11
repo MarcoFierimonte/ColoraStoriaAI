@@ -27,9 +27,9 @@ export function UiChip({
       data-centered={centered ? 'true' : undefined}
       {...props}
     >
-      <span>{children}</span>
+      <span className="block">{children}</span>
       {subtitle ? (
-        <small className="mt-0.5 block text-[0.78rem] font-normal">
+        <small className="mt-1 block text-[0.78rem] font-normal leading-snug text-[var(--cs-ink-muted)]">
           {subtitle}
         </small>
       ) : null}

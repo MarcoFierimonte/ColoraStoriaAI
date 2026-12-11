@@ -9,8 +9,10 @@ import {
   type RefObject,
 } from 'react';
 import {
+  AlertTriangle,
   Camera,
   Check,
+  CheckCircle2,
   Copy,
   FileDown,
   Share2,
@@ -18,6 +20,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Ticket,
+  Wand2,
 } from 'lucide-react';
 import {
   buildGenerateColoringRequest,
@@ -1115,14 +1118,18 @@ export function CreatorSection({
           ) : !photo && !result ? (
             <div className="space-y-3.5">
               {hasActiveFakeDoorGift ? (
-                <UiCard
-                  tone="mint"
-                  padding="compact"
-                  className="text-xs sm:text-sm font-bold"
+                <div
+                  className="cs-studio-callout flex items-start gap-2.5 text-xs sm:text-sm font-bold leading-snug"
+                  data-tone="mint"
                   role="status"
                 >
-                  {SITE_TEMPLATE.fakeDoor.alreadyUnlockedNotice}
-                </UiCard>
+                  <UiIcon
+                    icon={CheckCircle2}
+                    size="sm"
+                    className="mt-0.5 shrink-0 text-[var(--cs-ink)]"
+                  />
+                  <span>{SITE_TEMPLATE.fakeDoor.alreadyUnlockedNotice}</span>
+                </div>
               ) : null}
 
               {errorBanner ? (
@@ -1197,9 +1204,9 @@ export function CreatorSection({
             /* Inline 2-column desktop / stacked mobile studio + post-generation feedback */
             <div className="space-y-4">
               <UiCard padding="relaxed">
-              <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(250px,330px)_1fr] md:gap-7 md:items-start">
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(250px,330px)_1fr] md:gap-8 md:items-start">
                 {/* Left column: A4 Preview + Native progress bar during generation */}
-                <div className="space-y-2.5">
+                <div className="space-y-4">
                   <div
                     onDragOver={(event) => {
                       if (!result && !isGenerating && !isValidatingPhoto) {
@@ -1273,7 +1280,7 @@ export function CreatorSection({
                   ) : null}
 
                   {!result && photo ? (
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-2.5">
                       <UiFileButton
                         id="creator-photo-change"
                         variant="secondary"
@@ -1446,40 +1453,69 @@ export function CreatorSection({
                       void handleGenerate();
                     }}
                     aria-labelledby={headingId}
-                    className="space-y-3"
+                    className="flex flex-col gap-5"
                   >
                     {photo?.qualityWarning ? (
-                      <UiCard tone="yellow" padding="compact" className="text-xs font-bold">
-                        {photo.qualityWarning}
-                      </UiCard>
+                      <div
+                        className="cs-studio-callout flex items-start gap-2.5 text-xs sm:text-[0.82rem] font-semibold leading-snug"
+                        data-tone="warn"
+                        role="note"
+                      >
+                        <UiIcon
+                          icon={AlertTriangle}
+                          size="sm"
+                          className="mt-0.5 shrink-0 text-[var(--cs-ink)]"
+                        />
+                        <span>{photo.qualityWarning}</span>
+                      </div>
                     ) : null}
 
-                    <fieldset className="border-0 p-0 m-0">
-                      <legend className="mb-1.5 text-[0.85rem] font-bold">
+                    <fieldset className="min-w-0 border-0 p-0">
+                      <legend className="mb-2.5 text-sm font-bold text-[var(--cs-ink)]">
                         {creator.modeLabel}
                       </legend>
-                      <div className="grid grid-cols-2 gap-2">
-                        {creator.modeOptions.map((option) => (
-                          <UiChip
-                            key={option.id}
-                            pressed={mode === option.id}
-                            subtitle={option.description}
-                            disabled={isGenerating}
-                            onClick={() => setMode(option.id)}
-                          >
-                            {option.label}
-                          </UiChip>
-                        ))}
+                      <div className="grid grid-cols-2 gap-3 sm:gap-3.5 pb-1 pr-1">
+                        {creator.modeOptions.map((option) => {
+                          const selected = mode === option.id;
+                          return (
+                            <UiChip
+                              key={option.id}
+                              pressed={selected}
+                              subtitle={option.description}
+                              disabled={isGenerating}
+                              onClick={() => setMode(option.id)}
+                              className="px-3.5 py-3"
+                            >
+                              <span className="flex items-center justify-between gap-2">
+                                <span className="text-[0.95rem] font-bold leading-tight">
+                                  {option.label}
+                                </span>
+                                <span
+                                  aria-hidden="true"
+                                  className={`inline-grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${
+                                    selected
+                                      ? 'border-[var(--cs-border)] bg-[var(--cs-ink)] text-[var(--cs-surface)]'
+                                      : 'border-[var(--cs-border)]/40 bg-[var(--cs-surface)]'
+                                  }`}
+                                >
+                                  {selected ? (
+                                    <UiIcon icon={Check} size="xs" className="h-3 w-3" />
+                                  ) : null}
+                                </span>
+                              </span>
+                            </UiChip>
+                          );
+                        })}
                       </div>
                     </fieldset>
 
                     {mode === 'creativa' ? (
-                      <div className="space-y-3">
-                        <fieldset className="border-0 p-0 m-0">
-                          <legend className="mb-1.5 text-[0.85rem] font-bold">
+                      <div className="flex flex-col gap-5">
+                        <fieldset className="min-w-0 border-0 p-0">
+                          <legend className="mb-2.5 text-sm font-bold text-[var(--cs-ink)]">
                             {creator.themeLabel}
                           </legend>
-                          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
+                          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 pb-1 pr-1">
                             {BOOK_THEMES.map((theme) => {
                               const selected = themeId === theme.id;
                               return (
@@ -1503,11 +1539,11 @@ export function CreatorSection({
                           </div>
                         </fieldset>
 
-                        <fieldset className="border-0 p-0 m-0">
-                          <legend className="mb-1.5 text-[0.85rem] font-bold">
+                        <fieldset className="min-w-0 border-0 p-0">
+                          <legend className="mb-2.5 text-sm font-bold text-[var(--cs-ink)]">
                             {creator.ageLabel}
                           </legend>
-                          <div className="grid grid-cols-4 gap-2">
+                          <div className="grid grid-cols-4 gap-2.5 sm:gap-3 pb-1 pr-1">
                             {creator.ageOptions.map((ageOption) => {
                               const bars = AGE_COMPLEXITY_BARS[ageOption.id];
                               return (
@@ -1543,7 +1579,12 @@ export function CreatorSection({
                     ) : null}
 
                     {isAdmin ? (
-                      <UiCard tone="sky" padding="compact" className="space-y-2.5">
+                      <UiCard
+                        tone="sky"
+                        padding="compact"
+                        elevation="flat"
+                        className="border-2 rounded-[12px] p-3.5 space-y-3"
+                      >
                         <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider">
                           <UiIcon icon={SlidersHorizontal} size="xs" />
                           <span>Controlli Admin</span>
@@ -1608,12 +1649,7 @@ export function CreatorSection({
                       </div>
                     ) : null}
 
-                    <UiCard
-                      tone="sky"
-                      padding="compact"
-                      elevation="flat"
-                      className="space-y-2"
-                    >
+                    <div className="cs-studio-callout space-y-3" data-tone="sky">
                       <label
                         htmlFor="creator-rights-checkbox"
                         className="flex cursor-pointer items-start gap-2.5 text-[0.92rem] leading-snug text-[var(--cs-ink)]"
@@ -1628,28 +1664,31 @@ export function CreatorSection({
                           onChange={(event) =>
                             handleRightsToggle(event.target.checked)
                           }
-                          className="mt-0.5 m-0 h-6 w-6 flex-none accent-[var(--cs-ink)]"
+                          className="mt-0.5 h-6 w-6 flex-none cursor-pointer rounded-[4px] accent-[var(--cs-ink)] focus-visible:outline-[3px] focus-visible:outline-[var(--cs-pink-strong)] focus-visible:outline-offset-2"
                         />
                         <span className="font-medium">{creator.rightsLabel}</span>
                       </label>
                       <p
                         id="creator-rights-privacy-note"
-                        className="flex items-start gap-1.5 border-t border-[var(--cs-border)]/15 pt-2 text-xs leading-relaxed text-[var(--cs-ink-muted)]"
+                        className="flex items-start gap-2.5 border-t border-[var(--cs-border)]/15 pt-2.5 text-xs leading-relaxed text-[var(--cs-ink-muted)]"
                       >
-                        <UiIcon
-                          icon={ShieldCheck}
-                          size="xs"
-                          className="mt-0.5 shrink-0 text-[var(--cs-ink)]"
-                        />
+                        <span className="flex w-6 shrink-0 justify-center pt-0.5">
+                          <UiIcon
+                            icon={ShieldCheck}
+                            size="xs"
+                            className="text-[var(--cs-ink)]"
+                          />
+                        </span>
                         <span>{creator.rightsPrivacyNote}</span>
                       </p>
-                    </UiCard>
+                    </div>
 
                     {errorBanner ? (
                       <UiCard
                         tone="danger"
                         padding="compact"
-                        className="space-y-2"
+                        elevation="flat"
+                        className="border-2 rounded-[10px] space-y-2"
                         role="alert"
                       >
                         <p className="text-sm font-bold">{errorBanner}</p>
@@ -1724,36 +1763,46 @@ export function CreatorSection({
                     ) : null}
 
                     {isFakeDoorVisitor && !hasActiveFakeDoorGift ? (
-                      <FakeDoorPackagesPicker
-                        selectedPackageId={selectedPackageId}
-                        onSelectPackage={(pkgId) => {
-                          setSelectedPackageId(pkgId);
-                          setFakeDoorIntentError(null);
-                        }}
-                        onClickPay={(pkgId) => void handleFakeDoorPayClick(pkgId)}
-                        canProceed={canFakeDoorProceed}
-                        preconditionReason={fakeDoorPreconditionReason}
-                        isSubmitting={isRecordingFakeDoorIntent}
-                        errorMessage={fakeDoorIntentError}
-                      />
+                      <div className="border-t-2 border-[var(--cs-border)]/15 pt-5">
+                        <FakeDoorPackagesPicker
+                          selectedPackageId={selectedPackageId}
+                          onSelectPackage={(pkgId) => {
+                            setSelectedPackageId(pkgId);
+                            setFakeDoorIntentError(null);
+                          }}
+                          onClickPay={(pkgId) => void handleFakeDoorPayClick(pkgId)}
+                          canProceed={canFakeDoorProceed}
+                          preconditionReason={fakeDoorPreconditionReason}
+                          isSubmitting={isRecordingFakeDoorIntent}
+                          errorMessage={fakeDoorIntentError}
+                        />
+                      </div>
                     ) : (
-                      <div className="space-y-2.5">
+                      <div className="flex flex-col gap-4 border-t-2 border-[var(--cs-border)]/15 pt-5">
                         {hasActiveFakeDoorGift ? (
-                          <UiCard
-                            tone="mint"
-                            padding="compact"
-                            className="text-xs sm:text-sm font-bold"
+                          <div
+                            className="cs-studio-callout flex items-start gap-2.5 text-xs sm:text-sm font-bold leading-snug"
+                            data-tone="mint"
                             role="status"
                           >
-                            {SITE_TEMPLATE.fakeDoor.alreadyUnlockedNotice}
-                          </UiCard>
+                            <UiIcon
+                              icon={CheckCircle2}
+                              size="sm"
+                              className="mt-0.5 shrink-0 text-[var(--cs-ink)]"
+                            />
+                            <span>{SITE_TEMPLATE.fakeDoor.alreadyUnlockedNotice}</span>
+                          </div>
                         ) : null}
                         <UiButton
                           type="submit"
                           loading={isGenerating}
                           disabled={!acceptedRights || isValidatingPhoto}
+                          className="min-h-[54px] text-[1.06rem]"
                         >
-                          {isGenerating ? creator.generatingCta : creator.generateCta}
+                          {!isGenerating ? <UiIcon icon={Wand2} size="sm" /> : null}
+                          <span>
+                            {isGenerating ? creator.generatingCta : creator.generateCta}
+                          </span>
                         </UiButton>
                       </div>
                     )}
