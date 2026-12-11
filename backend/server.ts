@@ -24,6 +24,10 @@ import {
   createAdminFreeBooksRouter,
   createPublicFreeBooksRouter,
 } from './src/routes/freeBooksRoutes.ts';
+import {
+  createAdminFakeDoorRouter,
+  createPublicFakeDoorRouter,
+} from './src/routes/fakeDoorRoutes.ts';
 import { createAdminSocialPostsRouter } from './src/routes/socialPostsRoutes.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -137,8 +141,10 @@ export async function startServer() {
   app.use('/api/admin/free-books', createAdminFreeBooksRouter());
   app.use('/api/admin/feedback', createAdminFeedbackRouter());
   app.use('/api/admin/social-posts', createAdminSocialPostsRouter());
+  app.use('/api/admin/fake-door', createAdminFakeDoorRouter());
   app.use('/api/free-books', createPublicFreeBooksRouter());
   app.use('/api/feedback', createPublicFeedbackRouter());
+  app.use('/api/fake-door', createPublicFakeDoorRouter());
   app.use('/api', createColoringRouter());
   app.use('/api', (_req: Request, res: Response) => {
     res.status(404).json({ error: 'Endpoint non trovato.' });

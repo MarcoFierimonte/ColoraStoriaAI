@@ -107,6 +107,26 @@ resource "google_cloud_run_v2_service" "app" {
         value = tostring(var.max_daily_generations)
       }
 
+      env {
+        name  = "FAKE_DOOR_ENABLED"
+        value = var.fake_door_enabled ? "true" : "false"
+      }
+
+      env {
+        name  = "FAKE_DOOR_STORE"
+        value = var.fake_door_store
+      }
+
+      env {
+        name  = "FAKE_DOOR_TRIAL_COOLDOWN_DAYS"
+        value = tostring(var.fake_door_trial_cooldown_days)
+      }
+
+      env {
+        name  = "FAKE_DOOR_MAX_TRIALS_PER_IP"
+        value = tostring(var.fake_door_max_trials_per_ip)
+      }
+
       dynamic "env" {
         for_each = var.custom_domain != "" ? [1] : []
         content {

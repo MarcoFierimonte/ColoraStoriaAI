@@ -3,6 +3,7 @@ import {
   PawPrint,
   Puzzle,
   ShieldCheck,
+  Sparkles,
   Ticket,
   User,
 } from 'lucide-react';
@@ -75,6 +76,24 @@ export function HeroSection({
                   Invito: {activeInvite.label} ·{' '}
                   {activeInvite.remainingGenerations}/
                   {activeInvite.maxGenerations}
+                </span>
+              </UiBadge>
+            </div>
+          ) : accessSession?.fakeDoorEnabled ? (
+            <div className="mb-2.5">
+              <UiBadge
+                tone={
+                  accessSession.fakeDoorTrial?.status === 'exhausted'
+                    ? 'yellow'
+                    : 'mint'
+                }
+                size="md"
+              >
+                <UiIcon icon={Sparkles} size="xs" />
+                <span>
+                  {accessSession.fakeDoorTrial?.status === 'exhausted'
+                    ? SITE_TEMPLATE.fakeDoor.heroExhaustedPillLabel
+                    : SITE_TEMPLATE.fakeDoor.heroPillLabel}
                 </span>
               </UiBadge>
             </div>

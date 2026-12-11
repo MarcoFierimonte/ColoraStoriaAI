@@ -72,3 +72,22 @@ export {
   type SocialPostStatus,
   type ThemeId,
 } from './limits.ts';
+
+export {
+  CREDIT_PACKAGES,
+  FAKE_DOOR_ADMIN_DEFAULT_LIMIT,
+  FAKE_DOOR_ADMIN_MAX_LIMIT,
+  FAKE_DOOR_CONSENT_VERSION,
+  FAKE_DOOR_DEFAULT_COOLDOWN_DAYS,
+  FAKE_DOOR_DEFAULT_MAX_TRIALS_PER_IP,
+  FAKE_DOOR_PACKAGE_IDS,
+  FAKE_DOOR_TRIAL_MAX_GENERATIONS,
+  FAKE_DOOR_WAITLIST_SOURCES,
+  getCreditPackageById,
+  isFakeDoorPackageId,
+  isFakeDoorWaitlistSource,
+  type CreditPackageOption,
+  type FakeDoorPackageId,
+  type FakeDoorWaitlistSource,
+} from './packages.ts';
+

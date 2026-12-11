@@ -17,6 +17,7 @@ import {
   type ThemeId,
 } from '../config/limits.ts';
 import type { BetaInviteQuota } from './access.ts';
+import type { FakeDoorTrialQuota } from './fakeDoor.ts';
 
 export {
   ALLOWED_AGE_GROUPS,
@@ -128,6 +129,7 @@ export interface ColoringGenerationResponse {
   sceneSummary: string;
   adminTelemetry?: AdminTelemetry;
   inviteQuota?: BetaInviteQuota;
+  fakeDoorTrial?: FakeDoorTrialQuota;
 }
 
 export interface ColoringErrorResponse {

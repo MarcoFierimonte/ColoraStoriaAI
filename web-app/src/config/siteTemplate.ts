@@ -80,6 +80,53 @@ export const SITE_TEMPLATE = {
     name: 'ColoraRicordi',
     footerTagline: 'Da foto a pagina A4 da colorare pronta per la stampa.',
   },
+  fakeDoor: {
+    heroPillLabel: 'Beta aperta · 1 pagina gratis in prova',
+    heroExhaustedPillLabel: 'Beta in preparazione · Prova completata',
+    sectionHeading: 'Scegli il pacchetto di pagine',
+    sectionHint: 'Scegli quante pagine generare dalle tue foto: zero abbonamenti.',
+    mostPopularLabel: 'Più scelto',
+    payButtonPrefix: 'Paga',
+    payButtonSubmitting: 'Apertura prova beta…',
+    preconditionsNote:
+      'Carica prima una foto, controlla le opzioni e spunta la dichiarazione sui diritti qui sopra per abilitare il pagamento.',
+    alreadyUnlockedNotice:
+      'Prova gratuita attiva: ti resta 1 pagina gratis da generare con la tua foto, senza costi.',
+    betaModal: {
+      badge: 'Beta in preparazione',
+      title: 'ColoraRicordi è ancora in beta',
+      lead: 'I pagamenti online non sono ancora attivi perché stiamo aprendo l’attività: non ti è stato addebitato nulla.',
+      giftHighlight:
+        'Per ringraziarti dell’interesse ti regaliamo subito 1 pagina da colorare gratis sulla foto che hai appena caricato, senza email né registrazione.',
+      feedbackHint:
+        'Dopo aver scaricato il disegno, se ti va, lasciaci un breve feedback: ci aiuterà tantissimo a migliorare il servizio.',
+      ctaGenerate: 'Crea ora la mia pagina gratis',
+      ctaDismiss: 'Annulla',
+    },
+    exhaustedCard: {
+      badge: 'Prova gratuita completata',
+      title: 'Hai già utilizzato la tua prova gratuita',
+      body: 'I pacchetti a pagamento non sono ancora attivi. Se vuoi ricevere una sola email quando apriremo gli acquisti, puoi lasciarla qui sotto (facoltativo).',
+    },
+    waitlist: {
+      title: 'Vuoi essere avvisato quando apriamo i pagamenti?',
+      subtitle:
+        'Completamente facoltativo: nessuna newsletter o spam, ti scriviamo una sola volta al lancio.',
+      emailLabel: 'Indirizzo email',
+      emailFormatHint: 'Formato richiesto: nome@dominio.it',
+      emailPlaceholder: 'nome@esempio.it',
+      consentLabel:
+        'Acconsento a ricevere una sola email di notifica quando i pacchetti a pagamento saranno attivi (vedi Privacy).',
+      submitLabel: 'Avvisami al lancio',
+      submittingLabel: 'Salvataggio…',
+      successBanner:
+        'Perfetto! Abbiamo salvato la tua email e ti avviseremo al lancio.',
+      alreadySubscribedBanner:
+        'Questa email è già in lista: ti avviseremo appena apriremo i pagamenti.',
+    },
+    inviteDiscreetLink: 'Hai già un codice invito?',
+    inviteModalTitle: 'Attiva il tuo codice invito',
+  },
   hero: {
     titleStart: 'Una foto, una pagina ',
     titleHighlight: 'da colorare',

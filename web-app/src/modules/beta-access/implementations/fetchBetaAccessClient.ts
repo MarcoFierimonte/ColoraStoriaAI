@@ -58,6 +58,8 @@ export class FetchBetaAccessClient implements BetaAccessClient {
       hasAccess: false,
       accessSource: 'none',
       invite: null,
+      fakeDoorEnabled: false,
+      fakeDoorTrial: null,
     };
 
     try {

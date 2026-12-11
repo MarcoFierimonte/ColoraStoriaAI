@@ -37,12 +37,68 @@ import {
   type BetaInviteQuota,
 } from './modules/beta-access';
 import type { AdminTelemetry } from './modules/coloring-api';
+import type { FakeDoorTrialQuota } from './modules/fake-door';
 import {
   freeBooksClient,
   type LandingExampleCategory,
   type LandingExamplePublicDto,
 } from './modules/free-books';
 import { useOnlineStatus, usePwaInstall } from './modules/pwa';
+
+export interface UtmAttribution {
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  referrerHost?: string;
+}
+
+const UTM_STORAGE_KEY = 'cs_utm_attribution_v1';
+
+function captureUtmAttribution(): UtmAttribution {
+  try {
+    const existingRaw =
+      typeof sessionStorage !== 'undefined'
+        ? sessionStorage.getItem(UTM_STORAGE_KEY)
+        : null;
+    const stored: UtmAttribution = existingRaw
+      ? (JSON.parse(existingRaw) as UtmAttribution)
+      : {};
+
+    const params = new URLSearchParams(window.location.search);
+    const utmSource =
+      params.get('utm_source')?.trim().slice(0, 80) || stored.utmSource;
+    const utmMedium =
+      params.get('utm_medium')?.trim().slice(0, 80) || stored.utmMedium;
+    const utmCampaign =
+      params.get('utm_campaign')?.trim().slice(0, 80) || stored.utmCampaign;
+
+    let referrerHost = stored.referrerHost;
+    if (!referrerHost && document.referrer) {
+      try {
+        const refHost = new URL(document.referrer).hostname.toLowerCase();
+        if (refHost && refHost !== window.location.hostname.toLowerCase()) {
+          referrerHost = refHost.slice(0, 80);
+        }
+      } catch {
+        // Ignore malformed referrer URL
+      }
+    }
+
+    const next: UtmAttribution = {
+      ...(utmSource ? { utmSource } : {}),
+      ...(utmMedium ? { utmMedium } : {}),
+      ...(utmCampaign ? { utmCampaign } : {}),
+      ...(referrerHost ? { referrerHost } : {}),
+    };
+
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem(UTM_STORAGE_KEY, JSON.stringify(next));
+    }
+    return next;
+  } catch {
+    return {};
+  }
+}
 
 const AdminPage = lazy(() =>
   import('./components/AdminPage').then((m) => ({ default: m.AdminPage }))
@@ -195,6 +251,9 @@ export default function App() {
   } = useAuth();
 
   const [route, setRoute] = useState<RouteState>(() => readCurrentRoute());
+  const [utmAttribution] = useState<UtmAttribution>(() =>
+    captureUtmAttribution()
+  );
   const [latestTelemetry, setLatestTelemetry] = useState<AdminTelemetry | null>(
     null
   );
@@ -371,6 +430,21 @@ export default function App() {
       hasAccess: nextQuota.remainingGenerations > 0,
       accessSource: nextQuota.remainingGenerations > 0 ? 'invite' : 'none',
       invite: nextQuota,
+      fakeDoorEnabled: prev?.fakeDoorEnabled ?? false,
+      fakeDoorTrial: prev?.fakeDoorTrial ?? null,
+    }));
+  };
+
+  const handleFakeDoorTrialUpdate = (nextTrial: FakeDoorTrialQuota) => {
+    sessionMutationSeqRef.current += 1;
+    setAccessSession((prev) => ({
+      inviteRequired: prev?.inviteRequired ?? true,
+      hasAccess: nextTrial.remainingGenerations > 0,
+      accessSource:
+        nextTrial.remainingGenerations > 0 ? 'fake_door_gift' : 'none',
+      invite: null,
+      fakeDoorEnabled: prev?.fakeDoorEnabled ?? true,
+      fakeDoorTrial: nextTrial,
     }));
   };
 
@@ -495,6 +569,8 @@ export default function App() {
               accessSession={accessSession}
               onAccessSessionChange={handleAccessSessionChange}
               onInviteQuotaUpdate={handleInviteQuotaUpdate}
+              onFakeDoorTrialUpdate={handleFakeDoorTrialUpdate}
+              utmAttribution={utmAttribution}
               onTelemetryGenerated={setLatestTelemetry}
             />
             <FreeBooksSection />

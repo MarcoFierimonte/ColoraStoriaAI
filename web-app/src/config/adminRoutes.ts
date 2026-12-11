@@ -4,6 +4,7 @@ export type AdminServiceTab =
   | 'social'
   | 'pinterest-guide'
   | 'invites'
+  | 'fake-door'
   | 'feedback'
   | 'telemetry';
 
@@ -51,6 +52,13 @@ export const ADMIN_TABS: Array<{
       'Crea codici personali, gestisci quote di generazioni, scadenze e link rapidi.',
   },
   {
+    id: 'fake-door',
+    label: 'Fake Door & Waitlist',
+    shortLabel: 'Fake Door',
+    description:
+      'Analizza intenti sui pacchetti, prove gratuite da 1 pagina e lista d’attesa email GDPR.',
+  },
+  {
     id: 'feedback',
     label: 'Feedback Utenti (Anonimi)',
     shortLabel: 'Feedback',
@@ -79,6 +87,7 @@ export function parseAdminTabFromSearch(search: string): AdminServiceTab {
     raw === 'social' ||
     raw === 'pinterest-guide' ||
     raw === 'invites' ||
+    raw === 'fake-door' ||
     raw === 'feedback' ||
     raw === 'telemetry' ||
     raw === 'prompt-lab'

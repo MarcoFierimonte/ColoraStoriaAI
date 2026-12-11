@@ -1,3 +1,5 @@
+import type { FakeDoorTrialQuota } from './fakeDoor.ts';
+
 export interface BetaInviteQuota {
   label: string;
   maxGenerations: number;
@@ -20,13 +22,20 @@ export interface BetaInviteSummary {
   lastUsedAtMs: number | null;
 }
 
-export type AccessSource = 'open' | 'admin' | 'invite' | 'none';
+export type AccessSource =
+  | 'open'
+  | 'admin'
+  | 'invite'
+  | 'fake_door_gift'
+  | 'none';
 
 export interface AccessSessionResponse {
   inviteRequired: boolean;
   hasAccess: boolean;
   accessSource: AccessSource;
   invite: BetaInviteQuota | null;
+  fakeDoorEnabled?: boolean;
+  fakeDoorTrial?: FakeDoorTrialQuota | null;
 }
 
 export interface RedeemInviteRequest {

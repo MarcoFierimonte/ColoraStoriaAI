@@ -11,6 +11,7 @@ import {
   Share2,
   ShieldCheck,
   Ticket,
+  TrendingUp,
   type LucideIcon,
 } from 'lucide-react';
 import {
@@ -30,6 +31,7 @@ import {
   PromptEvalWorkbench,
   type PromptEvalQuickSampleOption,
 } from '../modules/prompt-eval';
+import { AdminFakeDoorPanel } from './AdminFakeDoorPanel';
 import { AdminFeedbackPanel } from './AdminFeedbackPanel';
 import { AdminFreeBooksPanel } from './AdminFreeBooksPanel';
 import { AdminInvitesPanel } from './AdminInvitesPanel';
@@ -54,6 +56,7 @@ const ADMIN_TAB_ICONS: Record<AdminServiceTab, LucideIcon> = {
   social: Share2,
   'pinterest-guide': BookMarked,
   invites: Ticket,
+  'fake-door': TrendingUp,
   feedback: MessageSquareText,
   telemetry: BarChart3,
 };
@@ -320,6 +323,8 @@ export function AdminPage({
             />
           ) : activeTab === 'invites' ? (
             <AdminInvitesPanel />
+          ) : activeTab === 'fake-door' ? (
+            <AdminFakeDoorPanel />
           ) : activeTab === 'feedback' ? (
             <AdminFeedbackPanel />
           ) : (

@@ -7,8 +7,13 @@ import {
   ALLOWED_AGE_GROUPS,
   ALLOWED_COLORING_MODES,
   ALLOWED_THEME_IDS,
+  CREDIT_PACKAGES,
   SUPPORTED_PROVIDER_IDS,
 } from '../shared/config/index.ts';
+import {
+  ADMIN_TABS,
+  parseAdminTabFromSearch,
+} from '../web-app/src/config/adminRoutes.ts';
 import { LEGAL_ROUTES } from '../web-app/src/config/legalRoutes.ts';
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '..');
@@ -725,7 +730,17 @@ test('R1–R5 beta-readiness consistency: legal routes, invite gate & admin QoL,
   assert.equal(fs.existsSync(robotsPath), true, 'web-app/public/robots.txt must exist');
   const robotsTxt = fs.readFileSync(robotsPath, 'utf8');
   assert.match(robotsTxt, /User-agent:\s*\*/);
-  assert.match(robotsTxt, /Disallow:\s*\//);
+  assert.match(robotsTxt, /Allow:\s*\//);
+  assert.match(robotsTxt, /Disallow:\s*\/admin/);
+  assert.match(robotsTxt, /Disallow:\s*\/api/);
+  assert.match(robotsTxt, /Sitemap:\s*https:\/\/coloraricordi\.it\/sitemap\.xml/);
+
+  const sitemapPath = path.join(ROOT_DIR, 'web-app', 'public', 'sitemap.xml');
+  assert.equal(fs.existsSync(sitemapPath), true, 'web-app/public/sitemap.xml must exist');
+  const sitemapXml = fs.readFileSync(sitemapPath, 'utf8');
+  assert.match(sitemapXml, /https:\/\/coloraricordi\.it\//);
+  assert.match(sitemapXml, /https:\/\/coloraricordi\.it\/privacy/);
+  assert.match(sitemapXml, /https:\/\/coloraricordi\.it\/condizioni/);
 
   const indexHtml = fs.readFileSync(
     path.join(ROOT_DIR, 'web-app', 'index.html'),
@@ -985,3 +1000,63 @@ test('resolveCanonicalWwwRedirectUrl redirects www alias to canonical apex and p
     null
   );
 });
+
+test('fake-door packages, admin tab, Firestore rules, and blueprint stay aligned', () => {
+  assert.deepEqual(
+    CREDIT_PACKAGES.map((pkg) => ({
+      id: pkg.id,
+      credits: pkg.credits,
+      priceCents: pkg.priceCents,
+    })),
+    [
+      { id: 'mini_3', credits: 3, priceCents: 190 },
+      { id: 'standard_6', credits: 6, priceCents: 290 },
+      { id: 'convenienza_12', credits: 12, priceCents: 490 },
+    ]
+  );
+
+  assert.equal(
+    ADMIN_TABS.some((tab) => tab.id === 'fake-door'),
+    true,
+    'ADMIN_TABS must include fake-door'
+  );
+  assert.equal(parseAdminTabFromSearch('?tab=fake-door'), 'fake-door');
+
+  const rules = fs.readFileSync(path.join(ROOT_DIR, 'firestore.rules'), 'utf8');
+  for (const col of [
+    'fake_door_intents',
+    'fake_door_trials',
+    'waitlist_emails',
+  ]) {
+    assert.match(
+      rules,
+      new RegExp(`match\\s+/${col}/\\{[^}]+\\}\\s*\\{\\s*allow\\s+read,\\s*write:\\s*if\\s+false;`, 's'),
+      `firestore.rules must block client access on /${col}`
+    );
+  }
+
+  const blueprint = JSON.parse(
+    fs.readFileSync(path.join(ROOT_DIR, 'firebase-blueprint.json'), 'utf8')
+  ) as {
+    entities: Record<string, unknown>;
+    firestore: Record<string, unknown>;
+  };
+
+  for (const entity of ['FakeDoorIntent', 'FakeDoorTrial', 'WaitlistEmail']) {
+    assert.ok(
+      blueprint.entities[entity],
+      `firebase-blueprint.json missing entity ${entity}`
+    );
+  }
+  for (const fsPath of [
+    '/fake_door_intents/{intentId}',
+    '/fake_door_trials/{trialId}',
+    '/waitlist_emails/{entryId}',
+  ]) {
+    assert.ok(
+      blueprint.firestore[fsPath],
+      `firebase-blueprint.json missing firestore path ${fsPath}`
+    );
+  }
+});
+

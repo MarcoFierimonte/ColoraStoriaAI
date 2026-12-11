@@ -1,8 +1,8 @@
 # ColoraRicordi — Analisi Funzionale Pagamenti & Piano Operativo (Stripe)
 
-> **Versione:** `1.0.0`  
-> **Data:** `2026-12-10`  
-> **Stato:** **Analisi funzionale e decisioni — Pagamenti non ancora attivi**  
+> **Versione:** `1.1.0`  
+> **Data:** `2026-12-11`  
+> **Stato:** **Fase 1.5 attiva (Validazione pubblica Fake Door prima dell’attivazione Stripe/P.IVA)**  
 > **Mercato di riferimento:** **Italia**  
 > **Documenti collegati:** [`docs/MARKETING.md`](MARKETING.md) · [`docs/REQUIREMENTS.md`](REQUIREMENTS.md)
 
@@ -10,12 +10,12 @@
 
 ## 1. Obiettivo e filosofia
 
-L’obiettivo è introdurre i pagamenti su **ColoraRicordi** in modo semplice, sicuro e coerente con la strategia di prezzo pensata per il mercato italiano:
+L’obiettivo è introdurre i pagamenti su **ColoraRicordi** in modo semplice, sicuro e coerente con la strategia di prezzo pensata per il mercato italiano, validando prima l’interesse reale a costo zero grazie alla modalità **Fake Door** (`FAKE_DOOR_ENABLED=true`):
 
 - **Solo pacchetti prepagati economici (da `1,90 €` a `4,90 €`):** nessuna formula in abbonamento e nessun rinnovo automatico. Il genitore paga solo ciò che usa quando gli serve.
 - **Zero registrazione e zero password:** per un acquisto d’impulso sotto i 5 €, chiedere di creare un account bloccherebbe le vendite. Il cliente paga e inizia subito a generare in pochi secondi.
-- **Costi fissi vicini allo zero:** nessun canone mensile fisso lato pagamenti e infrastruttura pagata solo a consumo effettivo.
-- **Sviluppo in sicurezza senza toccare la beta attiva:** tutto verrà sviluppato dietro un interruttore di attivazione, così potremo provare l’intero flusso in modalità test senza disturbare gli attuali beta tester fino al giorno del lancio reale.
+- **Costi fissi vicini allo zero:** nessun canone mensile fisso lato pagamenti, infrastruttura pagata solo a consumo effettivo e validazione Fake Door gratuita prima di sostenere costi di apertura Partita IVA.
+- **Sviluppo in sicurezza senza toccare la beta attiva:** la validazione pubblica (`FAKE_DOOR_ENABLED`) e la futura integrazione Stripe vivono dietro interruttori dedicati, preservando sempre l’accesso prioritario per Admin e tester con invito `cs_invite`.
 
 ---
 
@@ -25,8 +25,8 @@ L’obiettivo è introdurre i pagamenti su **ColoraRicordi** in modo semplice, s
 - L’utente vede 3 tagli chiari e facili da confrontare nella sezione di creazione:
   - **Mini — `1,90 €`** → `3` crediti *(taglio d’ingresso "prezzo caffè" per provare senza rischi)*.
   - **Standard — `2,90 €`** → `6` crediti.
-  - **Convenienza *(Più scelto)* — `4,90 €`** → `10` o `12` crediti *(da definire nella Sezione 4)*.
-- Prezzi, valuta (`EUR`) e numero di crediti associati a ogni pacchetto sono stabiliti e verificati **esclusivamente dal sito** al momento della creazione del pagamento: nessun visitatore può alterare prezzi o quantità dal proprio browser.
+  - **Convenienza *(Più scelto)* — `4,90 €`** → `12` crediti (`0,41 €/pagina`).
+- Prezzi, valuta (`EUR`) e numero di crediti associati a ogni pacchetto sono definiti in un’unica fonte condivisa (`shared/config/packages.ts`) e verificati **esclusivamente dal server**.
 
 ### 2.2 Esperienza di pagamento con Stripe Checkout
 - Alla scelta del pacchetto, l’utente viene accompagnato sulla pagina di pagamento ufficiale ospitata da **Stripe** in italiano.
@@ -100,12 +100,12 @@ Segna qui le tue preferenze prima di avviare l’implementazione:
 
 | Tema | Opzioni disponibili | Raccomandazione | Scelta |
 | :--- | :--- | :--- | :---: |
-| **Crediti nel pacchetto Convenienza (`4,90 €`)** | `10` pagine (`0,49 €/pag`) oppure `12` pagine (`0,41 €/pag`) | **`10` pagine** all’inizio (margine leggermente più alto, puoi sempre alzare a `12` come promo) | `[ ] 10` / `[ ] 12` |
+| **Crediti nel pacchetto Convenienza (`4,90 €`)** | `10` pagine (`0,49 €/pag`) oppure `12` pagine (`0,41 €/pag`) | Scelta definitiva validata nel listino Fake Door (`shared/config/packages.ts`) | `[x] 12` |
 | **Anteprima gratuita con filigrana** | Includerla subito al lancio oppure attivarla in un secondo momento; e **Opzione A** (zero salvataggio) vs **Opzione B** (sblocco diretto) | **Dopo aver stabilizzato i pagamenti**, con **Opzione A** (zero salvataggio foto sul server) | `[ ] Subito` / `[ ] Dopo` |
 | **Servizio email gratuito** | **Resend** (`3.000` email/mese gratis) oppure **Brevo** (`300` email/giorno gratis) | **Resend** (più immediato per email transazionali veloci e recupero crediti) | `[ ] Resend` / `[ ] Brevo` |
 | **Scadenza crediti & politica rimborso** | Crediti senza scadenza oppure validi `12` mesi; rimborso entro `14` giorni se `0` crediti usati | **Senza scadenza** (o `12` mesi per pulizia contabile) + **rimborso garantito entro `14` giorni se `0` crediti usati** (con rinuncia al recesso dalla prima generazione avviata) | `[ ] No scad.` / `[ ] 12 mesi` |
-| **Inquadramento fiscale Italia** | Regime **Forfettario** (niente IVA in fattura/ricevuta) oppure **Ordinario** (IVA 22% inclusa nel prezzo) | Confrontarsi con commercialista (verifica anche eventuale esonero INPS se lavoro dipendente full-time) | `[ ] Forfettario` / `[ ] Ordinario` |
-| **Gestione prezzi su Stripe** | Listino gestito direttamente dall’app (zero passaggi manuali tra prova e reale) oppure prodotti/prezzi creati a mano su Stripe | **Gestito dall’app** (evita errori di allineamento tra ambiente di prova e ambiente reale) | `[ ] App` / `[ ] Dashboard` |
+| **Inquadramento fiscale Italia** | Regime **Forfettario** (niente IVA in fattura/ricevuta) oppure **Ordinario** (IVA 22% inclusa nel prezzo) | Confrontarsi con commercialista solo dopo i risultati della validazione **Fake Door** (verifica esonero INPS se dipendente full-time) | `[ ] Forfettario` / `[ ] Ordinario` |
+| **Gestione prezzi su Stripe** | Listino gestito direttamente dall’app (zero passaggi manuali tra prova e reale) oppure prodotti/prezzi creati a mano su Stripe | **Gestito dall’app** a partire da `shared/config/packages.ts` (`Mini 3` / `Standard 6` / `Convenienza 12`) | `[x] App` |
 
 ---
 
@@ -116,25 +116,24 @@ Prima di accettare pagamenti veri con carta su `coloraricordi.it`, vanno complet
 - [ ] **1. Verifica fiscale col commercialista:** apertura o verifica Partita IVA, codice attività adatto, verifica posizione INPS e conferma su come registrare i corrispettivi/ricevute per vendite digitali B2C in Italia (ed eventuale richiesta fattura).
 - [ ] **2. Attivazione completa account Stripe Italia:** verifica identità, collegamento conto IBAN, impostazione nome visibile sull’estratto conto del cliente (`COLORARICORDI.IT`), abilitazione Apple Pay / Google Pay e ricevute automatiche di Stripe.
 - [ ] **3. Verifica dominio email `coloraricordi.it`:** configurazione dei record DNS sul dominio presso il servizio email scelto (es. indirizzo mittente `ciao@coloraricordi.it`) per avere consegna affidabile in posta in arrivo.
-- [ ] **4. Aggiornamento pagine legali e visibilità su Google:**
-  - Inserimento dati titolare / Partita IVA su *Contatti* e piè di pagina.
-  - Aggiornamento *Privacy* (inclusione trattamento dati pagamento Stripe, invio email e cookie tecnico del saldo crediti) e *Condizioni di vendita*.
-  - Ripristino pagina dedicata al *Diritto di recesso* (con spiegazione chiara sull’acquisto di contenuti digitali immediati).
-  - Sblocco dell’indicizzazione per i motori di ricerca e collegamento a Google Search Console.
+- [x] **4a. Sblocco SEO iniziale (`robots.txt` + `sitemap.xml`):** completato insieme al rilascio Fake Door su `coloraricordi.it`.
+- [ ] **4b. Aggiornamento pagine legali per vendite reali:** inserimento Partita IVA su *Contatti* / footer, aggiornamento *Privacy* (Stripe) e *Condizioni di vendita*, e ripristino pagina *Diritto di recesso* al momento dell’attivazione Stripe.
 
 ---
 
 ## 6. Prossimi passi (Piano operativo)
 
-Il percorso consigliato procede per piccoli blocchi verificabili, così puoi provare tutto con carte finte prima di aprire al pubblico:
+Il percorso consigliato procede per piccoli blocchi verificabili:
 
-1. **Step 0 — Chiusura decisioni aperte & verifica fiscale**  
-   Scegli le opzioni nella tabella della Sezione 4 (in particolare `10` vs `12` crediti e il servizio email) e avvia il confronto fiscale col commercialista insieme alla verifica dell’account Stripe.
+0. **Step 0 — Validazione Pubblica Fake Door (Attivo in codice)**  
+   Attivare `FAKE_DOOR_ENABLED=true` (via Terraform / Cloud Run), sbloccare traffico organico (Pinterest, `#libri-gratuiti`, Google) e monitorare in `/admin?tab=fake-door` quanti visitatori cliccano **Paga**, quale pacchetto (`3` / `6` / `12`) converte di più e quanti lasciano la propria email in waitlist prima di sostenere i costi di apertura Partita IVA.
+1. **Step 0b — Chiusura decisioni fiscali & setup Stripe**  
+   Al superamento della soglia di interesse nella validazione Fake Door, confermare servizio email, politica scadenza crediti e avviare Partita IVA + verifica Stripe Italia.
 2. **Step 1 — Motore pagamenti e crediti (in modalità prova)**  
    Costruzione della gestione pacchetti, collegamento sicuro con Stripe in modalità test, accredito unico con somma dei riacquisti, rimborso automatico su errore AI e gestione di rimborsi/contestazioni.
 3. **Step 2 — Esperienza d’acquisto utente & pannello Ordini Admin**  
-   Inserimento dei 3 pacchetti nella sezione di creazione delle pagine, rientro immediato sul dispositivo con saldo visibile, flusso *«Recupera i miei crediti»* via email e nuova scheda *Ordini e Vendite* nella Console Admin.
-4. **Step 3 — Email su dominio, testi legali e collaudo completo**  
-   Collegamento dell’indirizzo email verificato su `coloraricordi.it`, aggiornamento delle pagine legali e test completo di tutti gli scenari (acquisto riuscito, chiusura anticipata della scheda, secondo acquisto cumulativo, recupero su altro telefono, rimborso da dashboard Stripe).
+   Sostituzione del flusso Fake Door con pagamento Stripe reale nella sezione di creazione delle pagine, rientro immediato sul dispositivo con saldo visibile, flusso *«Recupera i miei crediti»* via email e nuova scheda *Ordini e Vendite* nella Console Admin.
+4. **Step 3 — Email su dominio, testi legali definitivi e collaudo completo**  
+   Collegamento dell’indirizzo email verificato su `coloraricordi.it`, aggiornamento finale delle pagine legali (con P.IVA e `/recesso`) e test completo di tutti gli scenari.
 5. **Step 4 — Eventuale anteprima gratuita & Go-Live reale**  
-   *(Se scelta)* aggiunta dell’anteprima gratuita con filigrana, attivazione delle chiavi reali Stripe, sblocco indicizzazione Google e primo test reale con pacchetto da `1,90 €` (seguito da rimborso di prova) prima di promuovere su Pinterest e community.
+   *(Se scelta)* aggiunta dell’anteprima gratuita con filigrana, attivazione delle chiavi reali Stripe, notifica email agli iscritti nella waitlist e primo test reale con pacchetto da `1,90 €` (seguito da rimborso di prova).

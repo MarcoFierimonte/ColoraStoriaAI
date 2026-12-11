@@ -225,20 +225,24 @@ export class DefaultBetaAccessService implements BetaAccessService {
     return record;
   }
 
+  private isInviteGateActive(): boolean {
+    return this.config.betaInviteRequired || this.config.fakeDoorEnabled;
+  }
+
   async getSession(
     req: HttpCookieRequest,
     isAdmin: boolean
   ): Promise<AccessSessionResponse> {
     if (isAdmin) {
       return {
-        inviteRequired: this.config.betaInviteRequired,
+        inviteRequired: this.isInviteGateActive(),
         hasAccess: true,
         accessSource: 'admin',
         invite: null,
       };
     }
 
-    if (!this.config.betaInviteRequired) {
+    if (!this.isInviteGateActive()) {
       return {
         inviteRequired: false,
         hasAccess: true,
@@ -300,9 +304,9 @@ export class DefaultBetaAccessService implements BetaAccessService {
 
     return {
       session: {
-        inviteRequired: this.config.betaInviteRequired,
+        inviteRequired: this.isInviteGateActive(),
         hasAccess: true,
-        accessSource: this.config.betaInviteRequired ? 'invite' : 'open',
+        accessSource: this.isInviteGateActive() ? 'invite' : 'open',
         invite: toQuota(usable),
       },
       setCookieHeader: this.config.betaSessionSecret
@@ -315,7 +319,7 @@ export class DefaultBetaAccessService implements BetaAccessService {
     req: HttpCookieRequest,
     isAdmin: boolean
   ): Promise<void> {
-    if (isAdmin || !this.config.betaInviteRequired) {
+    if (isAdmin || !this.isInviteGateActive()) {
       return;
     }
 
@@ -338,7 +342,7 @@ export class DefaultBetaAccessService implements BetaAccessService {
     req: HttpCookieRequest,
     isAdmin: boolean
   ): Promise<void> {
-    if (isAdmin || !this.config.betaInviteRequired) {
+    if (isAdmin || !this.isInviteGateActive()) {
       return;
     }
 
@@ -362,7 +366,7 @@ export class DefaultBetaAccessService implements BetaAccessService {
     req: HttpCookieRequest,
     isAdmin: boolean
   ): Promise<InviteReservation | null> {
-    if (isAdmin || !this.config.betaInviteRequired) {
+    if (isAdmin || !this.isInviteGateActive()) {
       return null;
     }
 

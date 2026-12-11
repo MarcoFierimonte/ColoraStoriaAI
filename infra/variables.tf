@@ -132,6 +132,30 @@ variable "max_daily_generations" {
   default     = 50
 }
 
+variable "fake_door_enabled" {
+  description = "Enable public Fake Door package validation mode with 1 free trial generation and optional waitlist."
+  type        = bool
+  default     = false
+}
+
+variable "fake_door_store" {
+  description = "Persistence backend for fake door intents, trials, and waitlist (firestore or memory)."
+  type        = string
+  default     = "firestore"
+}
+
+variable "fake_door_trial_cooldown_days" {
+  description = "Rolling window in days for IP-based fake door trial caps."
+  type        = number
+  default     = 7
+}
+
+variable "fake_door_max_trials_per_ip" {
+  description = "Maximum fake door free trials granted per HMAC-hashed IP inside the cooldown window."
+  type        = number
+  default     = 2
+}
+
 variable "alert_email" {
   description = "Optional email address receiving Cloud Monitoring 5xx alerts and Billing Budget notifications."
   type        = string

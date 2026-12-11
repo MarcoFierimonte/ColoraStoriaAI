@@ -11,6 +11,7 @@ import {
   Share2,
   Smartphone,
   Ticket,
+  TrendingUp,
   X,
 } from 'lucide-react';
 import type { AdminServiceTab } from '../../config/adminRoutes';
@@ -271,6 +272,16 @@ export function SiteFooter({
                   >
                     <UiIcon icon={Ticket} size="sm" />
                     <span>Gestione Inviti Beta</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      closeAndRun(() => onNavigateAdmin?.('fake-door'))
+                    }
+                    className="cs-menu-item"
+                  >
+                    <UiIcon icon={TrendingUp} size="sm" />
+                    <span>Fake Door &amp; Waitlist</span>
                   </button>
                   <button
                     type="button"

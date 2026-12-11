@@ -72,6 +72,12 @@ import {
   promptRepository,
   type PromptRepository,
 } from '../modules/prompts/index.ts';
+import {
+  FakeDoorError,
+  fakeDoorService,
+  type FakeDoorService,
+  type FakeDoorTrialReservation,
+} from '../modules/fake-door/index.ts';
 
 const ALLOWED_MIME_TYPES = new Set<string>(ACCEPTED_IMAGE_MIME_TYPES);
 
@@ -143,10 +149,12 @@ export interface ColoringRouterDeps {
   betaAccess?: BetaAccessService;
   dailyQuota?: DailyQuotaService;
   telemetryService?: AdminGenerationTelemetryService;
+  fakeDoor?: FakeDoorService;
 }
 
 interface RequestWithAdmin extends Request {
   adminCtx?: AdminAuthContext;
+  coloringAuthMode?: 'admin' | 'invite' | 'fake_door' | 'open';
 }
 
 export function createColoringRouter(
@@ -160,12 +168,14 @@ export function createColoringRouter(
     betaAccess: betaAccessService,
     dailyQuota: dailyQuotaService,
     telemetryService: generationTelemetryService,
+    fakeDoor: fakeDoorService,
   }
 ): Router {
   const router = Router();
   const betaAccess = deps.betaAccess ?? betaAccessService;
   const dailyQuota = deps.dailyQuota;
   const telemetryService = deps.telemetryService;
+  const fakeDoor = deps.fakeDoor;
 
   router.get('/health', (_req: Request, res: Response) => {
     const payload: HealthResponse = {
@@ -177,10 +187,32 @@ export function createColoringRouter(
   router.get('/access/session', async (req: Request, res: Response) => {
     try {
       const adminCtx = await deps.auth.verifyOptionalRequest(req);
-      const session: AccessSessionResponse = await betaAccess.getSession(
-        req,
-        adminCtx.isAdmin
-      );
+      const baseSession = await betaAccess.getSession(req, adminCtx.isAdmin);
+      const fakeDoorEnabled = Boolean(fakeDoor?.isEnabled());
+      const fakeDoorTrial =
+        fakeDoorEnabled && fakeDoor ? await fakeDoor.getTrialSession(req) : null;
+
+      let session: AccessSessionResponse = {
+        ...baseSession,
+        fakeDoorEnabled,
+        fakeDoorTrial,
+      };
+
+      if (fakeDoorEnabled && !adminCtx.isAdmin && baseSession.accessSource !== 'invite') {
+        const hasTrialCredits =
+          fakeDoorTrial !== null &&
+          fakeDoorTrial.status === 'granted' &&
+          fakeDoorTrial.remainingGenerations > 0;
+        session = {
+          inviteRequired: true,
+          hasAccess: hasTrialCredits,
+          accessSource: hasTrialCredits ? 'fake_door_gift' : 'none',
+          invite: null,
+          fakeDoorEnabled: true,
+          fakeDoorTrial,
+        };
+      }
+
       res.setHeader('Cache-Control', 'no-store');
       res.json(session);
     } catch (error) {
@@ -200,11 +232,20 @@ export function createColoringRouter(
           typeof req.body?.code === 'string' ? req.body.code : '';
         const { session, setCookieHeader } =
           await betaAccess.redeemCode(rawCode);
+        const fakeDoorEnabled = Boolean(fakeDoor?.isEnabled());
+        const fakeDoorTrial =
+          fakeDoorEnabled && fakeDoor
+            ? await fakeDoor.getTrialSession(req)
+            : null;
         if (setCookieHeader) {
           res.setHeader('Set-Cookie', setCookieHeader);
         }
         res.setHeader('Cache-Control', 'no-store');
-        res.json(session);
+        res.json({
+          ...session,
+          fakeDoorEnabled,
+          fakeDoorTrial,
+        });
       } catch (error) {
         if (error instanceof BetaAccessError) {
           res.status(error.statusCode).json({ error: error.message });
@@ -405,7 +446,19 @@ export function createColoringRouter(
       try {
         const adminCtx = await deps.auth.verifyOptionalRequest(req);
         req.adminCtx = adminCtx;
-        await betaAccess.assertCanGenerate(req, adminCtx.isAdmin);
+        if (fakeDoor?.isEnabled() && !adminCtx.isAdmin) {
+          const betaSession = await betaAccess.getSession(req, false);
+          if (betaSession.accessSource === 'invite' && betaSession.hasAccess) {
+            req.coloringAuthMode = 'invite';
+            await betaAccess.assertCanGenerate(req, false);
+          } else {
+            req.coloringAuthMode = 'fake_door';
+            await fakeDoor.assertCanGenerate(req);
+          }
+        } else {
+          req.coloringAuthMode = adminCtx.isAdmin ? 'admin' : 'invite';
+          await betaAccess.assertCanGenerate(req, adminCtx.isAdmin);
+        }
         if (dailyQuota) {
           await dailyQuota.assertCanGenerate();
         }
@@ -418,6 +471,10 @@ export function createColoringRouter(
       } catch (err) {
         const isAdminUser = req.adminCtx?.isAdmin === true;
         if (err instanceof BetaAccessError) {
+          res.status(err.statusCode).json({ error: err.message });
+          return;
+        }
+        if (err instanceof FakeDoorError) {
           res.status(err.statusCode).json({ error: err.message });
           return;
         }
@@ -476,10 +533,15 @@ export function createColoringRouter(
       });
     },
     async (req: RequestWithAdmin, res: Response) => {
-      const adminCtx = req.adminCtx ?? { authenticated: false, isAdmin: false };
+      const reqWithAdmin = req as RequestWithAdmin;
+      const adminCtx = reqWithAdmin.adminCtx ?? {
+        authenticated: false,
+        isAdmin: false,
+      };
       const isAdminUser = adminCtx.isAdmin;
       let requestedProviderName: string | undefined;
       let reservation: InviteReservation | null = null;
+      let fakeDoorReservation: FakeDoorTrialReservation | null = null;
       let dailyReservation: DailyQuotaReservation | null = null;
 
       try {
@@ -602,7 +664,11 @@ export function createColoringRouter(
         dailyReservation = dailyQuota
           ? await dailyQuota.reserveGeneration()
           : null;
-        reservation = await betaAccess.reserveGeneration(req, adminCtx.isAdmin);
+        if (reqWithAdmin.coloringAuthMode === 'fake_door' && fakeDoor) {
+          fakeDoorReservation = await fakeDoor.reserveGeneration(req);
+        } else {
+          reservation = await betaAccess.reserveGeneration(req, adminCtx.isAdmin);
+        }
 
         const result = await provider.generateColoringPage({
           imageBuffer: preparedImage.buffer,
@@ -659,6 +725,9 @@ export function createColoringRouter(
           svgMarkup: result.svgMarkup,
           sceneSummary: result.sceneSummary,
           ...(reservation ? { inviteQuota: reservation.inviteQuota } : {}),
+          ...(fakeDoorReservation
+            ? { fakeDoorTrial: fakeDoorReservation.trialQuota }
+            : {}),
           ...(adminTelemetryPayload
             ? { adminTelemetry: adminTelemetryPayload }
             : {}),
@@ -669,6 +738,11 @@ export function createColoringRouter(
         await betaAccess.refundGeneration(reservation).catch((refundErr) => {
           console.error('[BETA_ACCESS] Failed to refund generation quota:', refundErr);
         });
+        if (fakeDoor) {
+          await fakeDoor.refundGeneration(fakeDoorReservation).catch((refundErr) => {
+            console.error('[FAKE_DOOR] Failed to refund trial quota:', refundErr);
+          });
+        }
         if (dailyQuota) {
           await dailyQuota.refundGeneration(dailyReservation).catch((refundErr) => {
             console.error('[DAILY_QUOTA] Failed to refund daily quota:', refundErr);
@@ -676,6 +750,10 @@ export function createColoringRouter(
         }
 
         if (error instanceof BetaAccessError) {
+          res.status(error.statusCode).json({ error: error.message });
+          return;
+        }
+        if (error instanceof FakeDoorError) {
           res.status(error.statusCode).json({ error: error.message });
           return;
         }
@@ -748,7 +826,16 @@ export function createColoringRouter(
     async (req: Request, res: Response) => {
       try {
         const adminCtx = await deps.auth.verifyOptionalRequest(req);
-        await betaAccess.assertCanExportPdf(req, adminCtx.isAdmin);
+        if (fakeDoor?.isEnabled() && !adminCtx.isAdmin) {
+          const betaSession = await betaAccess.getSession(req, false);
+          if (betaSession.accessSource === 'invite' && betaSession.hasAccess) {
+            await betaAccess.assertCanExportPdf(req, false);
+          } else {
+            await fakeDoor.assertCanExportPdf(req);
+          }
+        } else {
+          await betaAccess.assertCanExportPdf(req, adminCtx.isAdmin);
+        }
 
         const rawDataUrl =
           typeof req.body?.imageDataUrl === 'string' ? req.body.imageDataUrl : '';
@@ -784,6 +871,10 @@ export function createColoringRouter(
         res.send(pdfResult.pdfBuffer);
       } catch (error) {
         if (error instanceof BetaAccessError) {
+          res.status(error.statusCode).json({ error: error.message });
+          return;
+        }
+        if (error instanceof FakeDoorError) {
           res.status(error.statusCode).json({ error: error.message });
           return;
         }

@@ -47,14 +47,23 @@ import {
   type ProviderId,
 } from '../../modules/coloring-api';
 import { saveGenerationLog } from '../../modules/database';
+import {
+  fakeDoorApiClient,
+  type FakeDoorPackageId,
+  type FakeDoorTrialQuota,
+} from '../../modules/fake-door';
 import type { FeedbackGenerationContext } from '../../modules/feedback';
 import {
   validateSinglePhotoFile,
   type ValidatedPhoto,
 } from '../../modules/media-validation';
+import { FakeDoorBetaModal } from '../FakeDoorBetaModal';
+import { FakeDoorPackagesPicker } from '../FakeDoorPackagesPicker';
 import { FeedbackForm } from '../FeedbackForm';
 import { TURNSTILE_SITE_KEY, TurnstileWidget } from '../TurnstileWidget';
+import { WaitlistEmailBox } from '../WaitlistEmailBox';
 import {
+  ModalDialog,
   UiBadge,
   UiButton,
   UiCard,
@@ -74,12 +83,21 @@ const AGE_COMPLEXITY_BARS: Record<ColoringAgeGroup, number> = {
   '8+': 4,
 };
 
+export interface CreatorUtmAttribution {
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  referrerHost?: string;
+}
+
 export interface CreatorSectionProps {
   sectionRef?: RefObject<HTMLElement | null>;
   headingRef?: RefObject<HTMLHeadingElement | null>;
   accessSession?: AccessSessionResponse | null;
   onAccessSessionChange?: (session: AccessSessionResponse) => void;
   onInviteQuotaUpdate?: (quota: BetaInviteQuota) => void;
+  onFakeDoorTrialUpdate?: (trial: FakeDoorTrialQuota) => void;
+  utmAttribution?: CreatorUtmAttribution;
   onTelemetryGenerated?: (telemetry: AdminTelemetry | null) => void;
 }
 
@@ -252,6 +270,8 @@ export function CreatorSection({
   accessSession = null,
   onAccessSessionChange,
   onInviteQuotaUpdate,
+  onFakeDoorTrialUpdate,
+  utmAttribution,
   onTelemetryGenerated,
 }: CreatorSectionProps) {
   const { creator, feedback } = SITE_TEMPLATE;
@@ -305,6 +325,17 @@ export function CreatorSection({
   const [inviteCodeInput, setInviteCodeInput] = useState('');
   const [isRedeemingInvite, setIsRedeemingInvite] = useState(false);
   const [inviteError, setInviteError] = useState<string | null>(null);
+
+  const [selectedPackageId, setSelectedPackageId] =
+    useState<FakeDoorPackageId>('convenienza_12');
+  const [fakeDoorModalOpen, setFakeDoorModalOpen] = useState(false);
+  const [isRecordingFakeDoorIntent, setIsRecordingFakeDoorIntent] =
+    useState(false);
+  const [fakeDoorIntentError, setFakeDoorIntentError] = useState<
+    string | null
+  >(null);
+  const [ipLimitExhausted, setIpLimitExhausted] = useState(false);
+  const [inviteModalOpen, setInviteModalOpen] = useState(false);
 
   const photoRef = useRef<ValidatedPhoto | null>(null);
   photoRef.current = photo;
@@ -512,6 +543,9 @@ export function CreatorSection({
       onTelemetryGenerated?.(generated.adminTelemetry ?? null);
       if (generated.inviteQuota) {
         onInviteQuotaUpdate?.(generated.inviteQuota);
+      }
+      if (generated.fakeDoorTrial) {
+        onFakeDoorTrialUpdate?.(generated.fakeDoorTrial);
       }
 
       if (isAdmin && hasAdminClaim && user && generated.adminTelemetry) {
@@ -741,6 +775,8 @@ export function CreatorSection({
     try {
       const session = await redeemInviteApi(trimmed);
       setInviteCodeInput('');
+      setInviteModalOpen(false);
+      setIpLimitExhausted(false);
       onAccessSessionChange?.(session);
       if (session.invite) {
         showStatusNotice(
@@ -761,23 +797,111 @@ export function CreatorSection({
   const handleLogoutInvite = async () => {
     await logoutInviteApi().catch(() => {});
     resetCreator();
+    const existingTrial = accessSession?.fakeDoorTrial ?? null;
+    const hasGift = Boolean(
+      accessSession?.fakeDoorEnabled &&
+        existingTrial &&
+        existingTrial.status === 'granted' &&
+        existingTrial.remainingGenerations > 0
+    );
     onAccessSessionChange?.({
       inviteRequired: accessSession?.inviteRequired ?? true,
-      hasAccess: false,
-      accessSource: 'none',
+      hasAccess: hasGift,
+      accessSource: hasGift ? 'fake_door_gift' : 'none',
       invite: null,
+      fakeDoorEnabled: accessSession?.fakeDoorEnabled ?? false,
+      fakeDoorTrial: existingTrial,
     });
   };
 
+  const handleFakeDoorPayClick = async (packageId: FakeDoorPackageId) => {
+    if (
+      !photo ||
+      !acceptedRights ||
+      isValidatingPhoto ||
+      isGenerating ||
+      isRecordingFakeDoorIntent
+    ) {
+      return;
+    }
+    if (TURNSTILE_SITE_KEY && !isAdmin && !turnstileToken) {
+      setFakeDoorIntentError(
+        'Completa la verifica di sicurezza prima di procedere.'
+      );
+      return;
+    }
+
+    setFakeDoorIntentError(null);
+    setErrorBanner(null);
+    setStatusBanner(null);
+    setIsRecordingFakeDoorIntent(true);
+
+    try {
+      const response = await fakeDoorApiClient.recordIntent({
+        packageId,
+        mode,
+        themeId: mode === 'creativa' ? themeId : undefined,
+        ageGroup: mode === 'creativa' ? ageGroup : undefined,
+        utmSource: utmAttribution?.utmSource,
+        utmMedium: utmAttribution?.utmMedium,
+        utmCampaign: utmAttribution?.utmCampaign,
+        referrerHost: utmAttribution?.referrerHost,
+      });
+      onAccessSessionChange?.(response.session);
+      if (response.trialGranted) {
+        setFakeDoorModalOpen(true);
+      } else {
+        setIpLimitExhausted(true);
+        showStatusNotice(response.message);
+      }
+    } catch (err) {
+      setFakeDoorIntentError(
+        err instanceof Error
+          ? err.message
+          : 'Impossibile attivare la prova gratuita beta in questo momento.'
+      );
+    } finally {
+      setIsRecordingFakeDoorIntent(false);
+    }
+  };
+
   const selectedTheme = BOOK_THEMES.find((item) => item.id === themeId);
+  const fakeDoorEnabled = Boolean(accessSession?.fakeDoorEnabled);
+  const activeInvite =
+    accessSession?.accessSource === 'invite' ? accessSession.invite : null;
+  const fakeDoorTrial = accessSession?.fakeDoorTrial ?? null;
+  const isFakeDoorVisitor = Boolean(
+    fakeDoorEnabled && !isAdmin && !activeInvite
+  );
+  const hasActiveFakeDoorGift = Boolean(
+    isFakeDoorVisitor &&
+      fakeDoorTrial?.status === 'granted' &&
+      fakeDoorTrial.remainingGenerations > 0
+  );
+  const isFakeDoorExhausted = Boolean(
+    isFakeDoorVisitor &&
+      !result &&
+      (ipLimitExhausted || fakeDoorTrial?.status === 'exhausted')
+  );
   const isInviteGated = Boolean(
     accessSession?.inviteRequired &&
+      !fakeDoorEnabled &&
       !isAdmin &&
       !accessSession.hasAccess &&
       !result
   );
-  const activeInvite =
-    accessSession?.accessSource === 'invite' ? accessSession.invite : null;
+  const canFakeDoorProceed = Boolean(
+    photo &&
+      acceptedRights &&
+      !isValidatingPhoto &&
+      !isGenerating &&
+      (!TURNSTILE_SITE_KEY || isAdmin || Boolean(turnstileToken))
+  );
+  const fakeDoorPreconditionReason = !acceptedRights
+    ? 'Spunta prima la dichiarazione sui diritti qui sopra per abilitare il pagamento.'
+    : TURNSTILE_SITE_KEY && !isAdmin && !turnstileToken
+      ? 'Completa la verifica di sicurezza prima di procedere.'
+      : SITE_TEMPLATE.fakeDoor.preconditionsNote;
 
   return (
     <section
@@ -949,8 +1073,58 @@ export function CreatorSection({
                 </p>
               </div>
             </UiCard>
+          ) : isFakeDoorExhausted ? (
+            <UiCard className="max-w-[580px] space-y-4">
+              <div className="space-y-1.5">
+                <UiBadge tone="yellow">
+                  <UiIcon icon={Sparkles} size="xs" />
+                  <span>{SITE_TEMPLATE.fakeDoor.exhaustedCard.badge}</span>
+                </UiBadge>
+                <p className="text-base font-bold text-[var(--cs-ink)]">
+                  {SITE_TEMPLATE.fakeDoor.exhaustedCard.title}
+                </p>
+                <p className="text-sm leading-relaxed text-[var(--cs-ink-muted)]">
+                  {SITE_TEMPLATE.fakeDoor.exhaustedCard.body}
+                </p>
+              </div>
+
+              <WaitlistEmailBox
+                selectedPackageId={
+                  fakeDoorTrial?.selectedPackageId ?? selectedPackageId
+                }
+                source="exhausted"
+                utmSource={utmAttribution?.utmSource}
+              />
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-[var(--cs-border)]/15 pt-3">
+                <a
+                  href="#libri-gratuiti"
+                  className="cs-btn cs-btn-mint cs-btn-compact"
+                >
+                  {creator.inviteBrowseFreeBooksCta}
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setInviteModalOpen(true)}
+                  className="text-xs font-bold text-[var(--cs-ink-muted)] underline underline-offset-2 hover:text-[var(--cs-ink)] cursor-pointer"
+                >
+                  {SITE_TEMPLATE.fakeDoor.inviteDiscreetLink}
+                </button>
+              </div>
+            </UiCard>
           ) : !photo && !result ? (
             <div className="space-y-3.5">
+              {hasActiveFakeDoorGift ? (
+                <UiCard
+                  tone="mint"
+                  padding="compact"
+                  className="text-xs sm:text-sm font-bold"
+                  role="status"
+                >
+                  {SITE_TEMPLATE.fakeDoor.alreadyUnlockedNotice}
+                </UiCard>
+              ) : null}
+
               {errorBanner ? (
                 <UiCard
                   tone="danger"
@@ -1006,6 +1180,18 @@ export function CreatorSection({
                   </span>
                 </span>
               </label>
+
+              {isFakeDoorVisitor ? (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setInviteModalOpen(true)}
+                    className="text-xs font-bold text-[var(--cs-ink-muted)] underline underline-offset-2 hover:text-[var(--cs-ink)] cursor-pointer"
+                  >
+                    {SITE_TEMPLATE.fakeDoor.inviteDiscreetLink}
+                  </button>
+                </div>
+              ) : null}
             </div>
           ) : (
             /* Inline 2-column desktop / stacked mobile studio + post-generation feedback */
@@ -1253,6 +1439,10 @@ export function CreatorSection({
                   <form
                     onSubmit={(event) => {
                       event.preventDefault();
+                      if (isFakeDoorVisitor && !hasActiveFakeDoorGift) {
+                        void handleFakeDoorPayClick(selectedPackageId);
+                        return;
+                      }
                       void handleGenerate();
                     }}
                     aria-labelledby={headingId}
@@ -1533,13 +1723,40 @@ export function CreatorSection({
                       </UiCard>
                     ) : null}
 
-                    <UiButton
-                      type="submit"
-                      loading={isGenerating}
-                      disabled={!acceptedRights || isValidatingPhoto}
-                    >
-                      {isGenerating ? creator.generatingCta : creator.generateCta}
-                    </UiButton>
+                    {isFakeDoorVisitor && !hasActiveFakeDoorGift ? (
+                      <FakeDoorPackagesPicker
+                        selectedPackageId={selectedPackageId}
+                        onSelectPackage={(pkgId) => {
+                          setSelectedPackageId(pkgId);
+                          setFakeDoorIntentError(null);
+                        }}
+                        onClickPay={(pkgId) => void handleFakeDoorPayClick(pkgId)}
+                        canProceed={canFakeDoorProceed}
+                        preconditionReason={fakeDoorPreconditionReason}
+                        isSubmitting={isRecordingFakeDoorIntent}
+                        errorMessage={fakeDoorIntentError}
+                      />
+                    ) : (
+                      <div className="space-y-2.5">
+                        {hasActiveFakeDoorGift ? (
+                          <UiCard
+                            tone="mint"
+                            padding="compact"
+                            className="text-xs sm:text-sm font-bold"
+                            role="status"
+                          >
+                            {SITE_TEMPLATE.fakeDoor.alreadyUnlockedNotice}
+                          </UiCard>
+                        ) : null}
+                        <UiButton
+                          type="submit"
+                          loading={isGenerating}
+                          disabled={!acceptedRights || isValidatingPhoto}
+                        >
+                          {isGenerating ? creator.generatingCta : creator.generateCta}
+                        </UiButton>
+                      </div>
+                    )}
                   </form>
                 )}
               </div>
@@ -1568,10 +1785,101 @@ export function CreatorSection({
                 />
               </UiCard>
             ) : null}
+
+            {result && isFakeDoorVisitor ? (
+              <WaitlistEmailBox
+                selectedPackageId={
+                  fakeDoorTrial?.selectedPackageId ?? selectedPackageId
+                }
+                source="post_generation"
+                utmSource={utmAttribution?.utmSource}
+              />
+            ) : null}
           </div>
           )}
         </div>
       </div>
+
+      <FakeDoorBetaModal
+        open={fakeDoorModalOpen}
+        selectedPackageId={selectedPackageId}
+        utmSource={utmAttribution?.utmSource}
+        onConfirmGenerate={() => {
+          setFakeDoorModalOpen(false);
+          void handleGenerate();
+        }}
+        onRequestClose={() => setFakeDoorModalOpen(false)}
+      />
+
+      <ModalDialog
+        open={inviteModalOpen}
+        title={SITE_TEMPLATE.fakeDoor.inviteModalTitle}
+        titleAs="h1"
+        closeLabel="Chiudi finestra codice invito"
+        onRequestClose={() => setInviteModalOpen(false)}
+      >
+        {inviteModalOpen ? (
+          <div className="px-4 pb-[calc(20px+env(safe-area-inset-bottom,0px))] pt-1 space-y-3">
+            <p className="text-xs text-[var(--cs-ink-muted)]">
+              {creator.inviteGateHint}
+            </p>
+            <form
+              onSubmit={(event) => void handleRedeemInvite(event)}
+              className="space-y-2.5"
+            >
+              <label
+                htmlFor="modal-invite-code"
+                className="block space-y-1 text-left"
+              >
+                <span className="text-xs font-bold uppercase tracking-wide">
+                  {creator.inviteInputLabel}
+                </span>
+                <UiInput
+                  id="modal-invite-code"
+                  name="inviteCode"
+                  type="text"
+                  controlSize="lg"
+                  mono
+                  invalid={Boolean(inviteError)}
+                  required
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  enterKeyHint="done"
+                  placeholder={creator.inviteInputPlaceholder}
+                  value={inviteCodeInput}
+                  disabled={isRedeemingInvite}
+                  onChange={(event) => {
+                    if (inviteError) {
+                      setInviteError(null);
+                    }
+                    setInviteCodeInput(event.target.value.toUpperCase());
+                  }}
+                  className="uppercase"
+                />
+              </label>
+
+              {inviteError ? (
+                <UiCard
+                  tone="danger"
+                  padding="compact"
+                  className="text-sm font-bold"
+                  role="alert"
+                >
+                  {inviteError}
+                </UiCard>
+              ) : null}
+
+              <UiButton type="submit" loading={isRedeemingInvite}>
+                {isRedeemingInvite
+                  ? creator.inviteUnlockingCta
+                  : creator.inviteUnlockCta}
+              </UiButton>
+            </form>
+          </div>
+        ) : null}
+      </ModalDialog>
     </section>
   );
 }

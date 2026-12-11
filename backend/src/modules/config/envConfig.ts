@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import {
+  FAKE_DOOR_DEFAULT_COOLDOWN_DAYS,
+  FAKE_DOOR_DEFAULT_MAX_TRIALS_PER_IP,
   SUPPORTED_PROVIDER_IDS,
   type ProviderId,
 } from '../../../../shared/config/index.ts';
@@ -11,6 +13,7 @@ export type PromptEvalStoreMode = 'firestore' | 'memory';
 export type DailyQuotaStoreMode = 'firestore' | 'memory';
 export type FeedbackStoreMode = 'firestore' | 'memory';
 export type SocialPostsStoreMode = 'firestore' | 'memory';
+export type FakeDoorStoreMode = 'firestore' | 'memory';
 
 export interface ServerConfig {
   port: number;
@@ -31,6 +34,10 @@ export interface ServerConfig {
   dailyQuotaStoreMode: DailyQuotaStoreMode;
   feedbackStoreMode: FeedbackStoreMode;
   socialPostsStoreMode: SocialPostsStoreMode;
+  fakeDoorEnabled: boolean;
+  fakeDoorStoreMode: FakeDoorStoreMode;
+  fakeDoorTrialCooldownDays: number;
+  fakeDoorMaxTrialsPerIp: number;
   emailProvider: EmailProviderId;
   resendApiKey: string;
   brevoApiKey: string;
@@ -94,6 +101,40 @@ const rawEnvSchema = z.object({
     .enum(['firestore', 'memory', ''])
     .optional()
     .default(''),
+  FAKE_DOOR_ENABLED: z
+    .enum(['true', 'false', ''])
+    .optional()
+    .default('false'),
+  FAKE_DOOR_STORE: z
+    .enum(['firestore', 'memory', ''])
+    .optional()
+    .default(''),
+  FAKE_DOOR_TRIAL_COOLDOWN_DAYS: z.preprocess(
+    (val) =>
+      val === undefined || String(val).trim() === ''
+        ? String(FAKE_DOOR_DEFAULT_COOLDOWN_DAYS)
+        : val,
+    z.coerce
+      .number({
+        error: 'FAKE_DOOR_TRIAL_COOLDOWN_DAYS deve essere un numero intero valido.',
+      })
+      .int()
+      .min(1)
+      .max(365)
+  ),
+  FAKE_DOOR_MAX_TRIALS_PER_IP: z.preprocess(
+    (val) =>
+      val === undefined || String(val).trim() === ''
+        ? String(FAKE_DOOR_DEFAULT_MAX_TRIALS_PER_IP)
+        : val,
+    z.coerce
+      .number({
+        error: 'FAKE_DOOR_MAX_TRIALS_PER_IP deve essere un numero intero valido.',
+      })
+      .int()
+      .min(1)
+      .max(20)
+  ),
   EMAIL_PROVIDER: z
     .enum(['none', 'resend', 'brevo', ''])
     .optional()
@@ -181,6 +222,7 @@ export function parseServerConfig(
 
   const isDevelopment = data.NODE_ENV === 'development';
   const betaInviteRequired = data.BETA_INVITE_REQUIRED === 'true';
+  const fakeDoorEnabled = data.FAKE_DOOR_ENABLED === 'true';
   let betaSessionSecret = data.BETA_SESSION_SECRET.trim();
 
   if (betaInviteRequired && !isDevelopment && betaSessionSecret.length < 16) {
@@ -189,7 +231,13 @@ export function parseServerConfig(
     );
   }
 
-  if (betaInviteRequired && isDevelopment && !betaSessionSecret) {
+  if (fakeDoorEnabled && !isDevelopment && betaSessionSecret.length < 16) {
+    throw new Error(
+      'Invalid server environment configuration: FAKE_DOOR_ENABLED=true in production requires BETA_SESSION_SECRET (>= 16 chars).'
+    );
+  }
+
+  if ((betaInviteRequired || fakeDoorEnabled) && isDevelopment && !betaSessionSecret) {
     betaSessionSecret = 'dev-only-beta-session-secret-change-me';
   }
 
@@ -231,6 +279,14 @@ export function parseServerConfig(
         : isDevelopment
           ? 'memory'
           : 'firestore';
+  const fakeDoorStoreMode: FakeDoorStoreMode =
+    data.FAKE_DOOR_STORE === 'firestore'
+      ? 'firestore'
+      : data.FAKE_DOOR_STORE === 'memory'
+        ? 'memory'
+        : isDevelopment
+          ? 'memory'
+          : 'firestore';
 
   return {
     port: data.PORT,
@@ -251,6 +307,10 @@ export function parseServerConfig(
     dailyQuotaStoreMode,
     feedbackStoreMode,
     socialPostsStoreMode,
+    fakeDoorEnabled,
+    fakeDoorStoreMode,
+    fakeDoorTrialCooldownDays: data.FAKE_DOOR_TRIAL_COOLDOWN_DAYS,
+    fakeDoorMaxTrialsPerIp: data.FAKE_DOOR_MAX_TRIALS_PER_IP,
     emailProvider,
     resendApiKey,
     brevoApiKey,

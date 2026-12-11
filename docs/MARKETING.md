@@ -1,8 +1,8 @@
 # ColoraRicordi — Strategia di Marketing & Prezzi (Fase 2)
 
-> **Versione:** `1.2.1`  
-> **Data:** `2026-12-10`  
-> **Stato:** **Strategia formalizzata per la Fase 2 (post-beta, pagamenti abilitati — non ancora attiva)**  
+> **Versione:** `1.3.0`  
+> **Data:** `2026-12-11`  
+> **Stato:** **Fase 1.5 attiva: Validazione Pubblica Fake Door (`FAKE_DOOR_ENABLED`) + SEO aperta prima dell’attivazione pagamenti Stripe Fase 2**  
 > **Mercato di riferimento:** **Italia**  
 > **Documenti collegati:** [`docs/PAYMENTS.md`](PAYMENTS.md) · [`docs/SOCIAL_AUTOMATION.md`](SOCIAL_AUTOMATION.md)
 
@@ -22,28 +22,24 @@ ColoraRicordi si concentra su **foto singole varie da colorare**: trasformare qu
 
 ---
 
-## 2. Regole di Prezzo & Pagamenti (Decisioni iniziali)
+## 2. Regole di Prezzo, Validazione Fake Door & Pagamenti
 
-Queste regole definiscono il modello economico semplice della Fase 2: **costi fissi vicini allo zero**, **prezzi bassi per l’utente** e **margine sano su ogni vendita**.
+Queste regole definiscono il modello economico semplice fino alla Fase 2: **costi fissi vicini allo zero**, **prezzi bassi per l’utente** e **validazione reale della domanda prima di aprire Partita IVA**.
 
 1. **Solo pacchetti prepagati, nessun abbonamento obbligatorio:** i genitori italiani preferiscono comprare crediti a consumo senza il pensiero di un rinnovo mensile.
 2. **Tetto massimo `4,90 €` per pacchetto:** mantenere l’offerta sotto la soglia psicologica dei `5 €` facilita l’acquisto immediato e spinge gli utenti soddisfatti a ricomprare più volte durante l’anno.
-3. **Listino di riferimento (3 tagli semplici):**
+3. **Listino ufficiale confermato (3 tagli semplici):**
    - **Mini — `1,90 €` → `3` generazioni** (`0,63 €/pagina`) — *taglio d’ingresso "prezzo caffè" per provare senza rischi. Non scendere mai sotto `1,50 €` (es. `0,99 €`), perché le commissioni fisse dei pagamenti erodono troppo margine.*
    - **Standard — `2,90 €` → `6` generazioni** (`0,48 €/pagina`).
-   - **Convenienza *(Più scelto)* — `4,90 €` → `10–12` generazioni** (`0,41–0,49 €/pagina`) — *a soli `2 €` in più rispetto allo Standard offre il doppio delle pagine.*
-4. **Prova gratuita anti-abuso (1 anteprima con watermark, senza registrazione):** invece di regalare molte generazioni libere che bruciano credito AI con i curiosi, offrire **`1` anteprima gratuita a bassa risoluzione con watermark ben visibile** (protetta da **Cloudflare Turnstile**, cookie tecnico `HttpOnly` firmato, limite per IP e tetto giornaliero globale `MAX_DAILY_GENERATIONS`, senza chiedere account né email; costo ~`0,04 €`). L’utente vede subito il risultato sulla propria foto e può sbloccare il PDF A4 pulito acquistando un pacchetto.
-5. **Gateway di pagamento — Stripe Checkout Italia:** usare **Stripe Checkout** (`1,5% + 0,25 €` sulle carte europee standard, Apple Pay / Google Pay inclusi, nessun canone fisso mensile; email già raccolta da Stripe per ricevuta e recupero crediti). Per il solo mercato italiano evitare Merchant of Record esteri (come Paddle, `5% + ~0,46 €`), che sui micro-importi pesano molto di più.
-6. **Gestione crediti senza account (uso immediato sul dispositivo + recupero via email):**
-   - **Saldo lato server su Firestore (evoluzione di `beta-access`):** nessun login e nessuna password; il webhook firmato di Stripe (`checkout.session.completed`) accredita in modo idempotente (`stripeSessionId`) i crediti su Firestore, con scalatura atomica a ogni generazione e rimborso automatico in caso di errore AI.
-   - **Uso immediato sullo stesso dispositivo (zero passaggi extra):** al rientro da Stripe Checkout il server imposta subito il cookie `HttpOnly` firmato sul dispositivo usato per pagare. L’utente vede immediatamente il proprio saldo (es. *«10 crediti disponibili»*) e può generare subito le immagini senza aprire l’email né inserire codici.
-   - **Recupero su altri dispositivi dalla mail:** in parallelo il backend invia 1 email essenziale (Resend/Brevo Free Tier) con il **link personale di accesso** per ritrovare i crediti residui su PC, tablet o un altro telefono; è inoltre previsto un comando *«Recupera i miei crediti»* inserendo l’email usata su Stripe (con eventuale somma sul saldo già legato alla stessa email).
-   - **Regola UX (semplice e con pochi testi):** mantenere l’intero flusso pulito, diretto e privo di muri di testo — pochi messaggi brevi e chiari (saldo crediti ben visibile, conferma rapida del pagamento e una sola nota chiara sul link inviato via email per l’uso da altri dispositivi).
+   - **Convenienza *(Più scelto)* — `4,90 €` → `12` generazioni** (`0,41 €/pagina`) — *taglio definitivo da 12 pagine per offrire il doppio dello Standard con un valore percepito netto.*
+4. **Fase attiva prima di Stripe — Validazione Fake Door trasparente (`FAKE_DOOR_ENABLED=true`):** per misurare quanta gente è davvero disposta a pagare prima di sostenere costi di apertura Partita IVA/INPS, il visitatore carica la propria foto, sceglie stile e consenso, seleziona uno dei 3 pacchetti e clicca **Paga**. Senza chiedere carte né addebitare nulla, vede subito una finestra onesta (*«ColoraRicordi è ancora in beta — i pagamenti non sono attivi»*) che **regala `1` pagina gratis immediata sulla foto già caricata, senza email né registrazione** (protetta da Turnstile, cookie `HttpOnly` `cs_trial`, max `2` prove per IP ogni `7` giorni e `MAX_DAILY_GENERATIONS`). Subito dopo il download può lasciare un feedback anonimo e, **facoltativamente**, un’email nella lista d’attesa GDPR per essere avvisato al lancio dei pagamenti (`/admin?tab=fake-door`).
+5. **Gateway di pagamento futuro (Fase 2) — Stripe Checkout Italia:** al raggiungimento della validazione, collegare **Stripe Checkout** (`1,5% + 0,25 €` sulle carte europee standard, Apple Pay / Google Pay inclusi, nessun canone fisso mensile) con attivazione immediata via cookie `HttpOnly` e recupero crediti via email. Evitare Merchant of Record esteri sui micro-importi.
+6. **Gestione crediti senza account (Fase 2, evoluzione di `beta-access` + `fake-door`):**
+   - Nessun login e nessuna password: accredito idempotente su Firestore via webhook Stripe, uso immediato sul dispositivo e link email di recupero su altri dispositivi.
 7. **Controllo costi infrastruttura & AI:**
-   - Mantenere lo stack serverless *scale-to-zero* (`Cloud Run`, `Firestore Native`, `Resend` o `Brevo` in Free Tier) con costi fissi tecnici nell’ordine di **`1–5 €/mese`**.
-   - Usare il modello bilanciato/economico attivo (`gemini-nano-banana-2.1` ~`0,035 €/pagina`, oppure `gemini-3.1-flash-lite-image` ~`0,032 €/pagina`) mantenendo i ridimensionamenti lato server (`<= 1280 px`).
-   - Tenere sempre attivi il tetto giornaliero globale (`MAX_DAILY_GENERATIONS`) e lo Spend Cap GCP (`infra/monitoring.tf`) per evitare spese impreviste.
-8. **Prerequisito fiscale prima dell’apertura ai pagamenti:** prima di attivare Stripe su un sito pubblico, confrontarsi con un commercialista per l’inquadramento corretto in Italia (Partita IVA / Regime Forfettario) e verificare la posizione **INPS** (ad esempio l’eventuale esonero dai contributi fissi per chi ha già un lavoro dipendente full-time).
+   - Stack serverless *scale-to-zero* (`Cloud Run`, `Firestore Native`, `Resend` / `Brevo` Free Tier) con costi fissi tecnici `1–5 €/mese`.
+   - Modello economico attivo (`gemini-nano-banana-2.1` ~`0,035 €/pagina`), ridimensionamento lato server `<= 1280 px`, `MAX_DAILY_GENERATIONS` e Spend Cap GCP (`infra/monitoring.tf`).
+8. **Prerequisito fiscale prima dell’apertura agli incassi reali:** confrontarsi con un commercialista per l’inquadramento in Italia (Partita IVA / Regime Forfettario / eventuale esonero INPS) solo **dopo** che i dati di `/admin?tab=fake-door` confermeranno un interesse reale sufficiente.
 
 ---
 
@@ -54,8 +50,8 @@ Finché il pacchetto massimo costa **`4,90 €`**, **non si comprano annunci a p
 
 ### Regola 2 — Prerequisiti tecnici prima di aprire al pubblico
 1. **Dominio proprietario (`coloraricordi.it`) — Completato:** registrato su Aruba (`~10–15 €/anno`) e già **attivo in HTTPS** su `https://coloraricordi.it` (con redirect canonico `301` da `www.coloraricordi.it`) tramite **Cloud Run Domain Mapping** gratuito in `europe-west1` e proprietà già verificata in **Google Search Console**, al posto dell’URL tecnico di Cloud Run.
-2. **Sblocco indicizzazione Google:** aggiornare [`web-app/public/robots.txt`](../web-app/public/robots.txt) consentendo l’indicizzazione delle pagine pubbliche (`Allow: /`) ed escludendo solo `/admin` e `/api`, aggiungere una `sitemap.xml` e collegare **Google Search Console** (100% gratuito, zero cookie).
-3. **Zero cookie di profilazione:** finché non usiamo Pixel pubblicitari o analytics invasivi, il sito resta pulito e leggero (senza bisogno di banner cookie invasivi per tracciamento pubblicitario).
+2. **Sblocco indicizzazione Google — Completato:** [`web-app/public/robots.txt`](../web-app/public/robots.txt) consente ora l’indicizzazione delle pagine pubbliche (`Allow: /`, bloccando `/admin` e `/api`), è stata aggiunta [`web-app/public/sitemap.xml`](../web-app/public/sitemap.xml) e la proprietà è collegabile a **Google Search Console** (100% gratuito, zero cookie).
+3. **Zero cookie di profilazione:** finché non usiamo Pixel pubblicitari o analytics invasivi, il sito resta pulito e leggero (solo cookie tecnici `cs_invite` / `cs_trial`).
 
 ### Regola 3 — I 4 canali organici gratuiti su cui concentrarsi
 

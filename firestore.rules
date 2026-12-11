@@ -166,5 +166,18 @@ service cloud.firestore {
         allow read, write: if false;
       }
     }
+
+    // Fake Door validation intents, trial sessions, and waitlist emails are strictly server-only
+    match /fake_door_intents/{intentId} {
+      allow read, write: if false;
+    }
+
+    match /fake_door_trials/{trialId} {
+      allow read, write: if false;
+    }
+
+    match /waitlist_emails/{entryId} {
+      allow read, write: if false;
+    }
   }
 }

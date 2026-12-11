@@ -58,29 +58,32 @@ Copy `.env.example` or set secrets in Secret Manager / hosting environment:
 - `APP_BASE_URL` — Public canonical app URL (e.g. `https://coloraricordi.it`) used for canonical `301`/`308` `www.` → apex redirects in `backend/server.ts`, Pinterest Pin destination links, and `/admin?tab=prompt-lab&run=<runId>` email deep links
 - `PROMPT_EVAL_CRON_SECRET` — Optional shared secret (`>= 16` chars) authorizing free-tier Cloud Scheduler `POST /api/admin/prompt-eval/poll-pending` requests via `X-Cron-Secret`
 - `PROMPT_EVAL_STORE` — Storage adapter for Admin Prompt & Batch Lab runs (`firestore` free tier by default, or `memory` for local dev without GCP credentials)
+- `FAKE_DOOR_ENABLED` — Enables public Fake Door validation (`Mini 3` / `Standard 6` / `Convenienza 12` credit cards triggering transparent Beta notice + `1` free trial generation without email + optional GDPR waitlist, preserving priority for Admin and `cs_invite`)
+- `FAKE_DOOR_STORE` — Persistence adapter for Fake Door intents, trials, and waitlist (`firestore` in production, `memory` in dev)
+- `FAKE_DOOR_TRIAL_COOLDOWN_DAYS` / `FAKE_DOOR_MAX_TRIALS_PER_IP` — Rolling window and IP cap for free trial grants (defaults: `7` days / `2` trials per HMAC-hashed IP)
 
 ## Architecture & Product Phases
 
-Solid boxes show **Phase 1 (Implemented & Active in Private Beta)**; dashed grey boxes show **Phase 2 (Future Roadmap)**.
+Solid boxes show **Phase 1 (Implemented — Private Beta & Optional Public Fake Door Validation)**; dashed grey boxes show **Phase 2 (Future Roadmap)**.
 
 ```mermaid
 flowchart LR
   subgraph Client["Frontend (web-app/)"]
-    Landing["Public Neo-Brutalist Landing<br/>theme.css + siteTemplate.ts + Legal Routes<br/>(Implemented)"]:::done
-    Creator["CreatorSection & ExamplesCarousel<br/>6-Example Hero Slider, Inline Upload, Invite Gate, Fedele vs Creativa<br/>A4 PDF (1/2/4-up) & PNG Download<br/>(Implemented)"]:::done
+    Landing["Public Neo-Brutalist Landing<br/>theme.css + siteTemplate.ts + Legal Routes + SEO<br/>(Implemented)"]:::done
+    Creator["CreatorSection & ExamplesCarousel<br/>Inline Upload, Invite Gate / Fake Door Packages, Fedele vs Creativa<br/>A4 PDF & PNG Download + Waitlist<br/>(Implemented)"]:::done
     Books["Free Books Shelf (#libri-gratuiti)<br/>Thematic Books, Animated Book Modal<br/>& Full-Book A4 PDF<br/>(Implemented)"]:::done
-    AdminUI["Admin-Only Console (/admin via Burger Menu)<br/>Prompt & Batch Lab (-50%), Free Books & Examples Curator<br/>Invites Manager & Cost Telemetry<br/>(Implemented)"]:::done
+    AdminUI["Admin-Only Console (/admin via Burger Menu)<br/>Prompt & Batch Lab, Free Books, Social, Invites<br/>Fake Door KPIs & Cost Telemetry<br/>(Implemented)"]:::done
     BookUI["Multi-Page Book UI (10–15 Photos)<br/>Cover Title & Order Flow<br/>(Phase 2 Roadmap)"]:::pending
   end
 
   subgraph Firebase["Firebase (Auth & Firestore)"]
     FirebaseAuth["Firebase Auth (Google Popup)<br/>Admin Sign-In<br/>(Implemented)"]:::done
-    Firestore["Cloud Firestore + Hardened Rules<br/>beta_invites, free_books & landing_examples, prompt_eval_runs (server-only)<br/>+ generation_logs<br/>(Implemented)"]:::done
+    Firestore["Cloud Firestore + Hardened Rules<br/>beta_invites, fake_door_*, waitlist_emails, free_books, social_posts (server-only)<br/>+ generation_logs<br/>(Implemented)"]:::done
   end
 
   subgraph Server["Backend (backend/ + packages/)"]
-    BetaGate["beta-access Module<br/>HMAC Cookie + Atomic Quotas & Refunds<br/>(Implemented)"]:::done
-    API["Express API (/api/coloring/*, /api/free-books/* & /api/admin/*)<br/>In-Memory Multer, Sharp Mastering, Book PDFs & Batch Lab<br/>(Implemented)"]:::done
+    BetaGate["beta-access & fake-door Modules<br/>HMAC Cookies (cs_invite / cs_trial) + Atomic Quotas & Refunds<br/>(Implemented)"]:::done
+    API["Express API (/api/coloring/*, /api/fake-door/*, /api/free-books/* & /api/admin/*)<br/>In-Memory Multer, Sharp Mastering, Book PDFs & Batch Lab<br/>(Implemented)"]:::done
     Prompts["Versioned Prompts (prompts/v4)<br/>5 Scene Variants/Theme + Fedele Isolation & Age Gates<br/>(Implemented)"]:::done
     JobQueue["Async Book Job Queue &<br/>Post-Beta Monetization / Email<br/>(Phase 2 Roadmap)"]:::pending
   end
@@ -94,9 +97,9 @@ flowchart LR
   Landing --> Creator
   Landing --> Books
   Books -->|"GET /api/free-books/*"| API
-  Creator -->|"POST photo + mode (+ theme/age)"| API
+  Creator -->|"POST intent / photo + mode (+ theme/age)"| API
   AdminUI -->|"signInWithPopup"| FirebaseAuth
-  AdminUI -->|"Bearer ID Token + Invite CRUD"| API
+  AdminUI -->|"Bearer ID Token + Invite/FakeDoor CRUD"| API
   AdminUI -->|"Save & query cost logs"| Firestore
   BookUI -.->|"10–15 photos + book order"| Monetization
 
@@ -112,8 +115,8 @@ flowchart LR
 ```
 
 ### Status Summary
-- **Implemented (Phase 1 — Private Beta):** Neo-brutalist themeable landing UI (`theme.css`, `siteTemplate.ts`, `Navbar` burger menu, fixed-position 6-example `ExamplesCarousel` hero slider, inline `CreatorSection` right on the landing page), real-URL legal routes, **Fedele alla foto** (faithful outlines with zero theme leakage) vs **Creativa** (6 themes + 4 age groups exclusive to creative mode), single-photo validation (`JPG/PNG/WebP/AVIF`) & EXIF/resize (`<=1280px`), print-ready A4 PDF (`1-up`/`2-up`/`4-up` grayscale at 300 DPI) & PNG download, public free coloring books shelf (`#libri-gratuiti`: thematic covers, animated book-opening modal, per-page `PDF`/`PNG` and full-book A4 PDF), Admin curation of free books & landing examples (`free-books`, `free_books`/`landing_examples` on Firestore), Admin Social Post Kit Scenario #1 for Pinterest (`social-posts`, `/admin?tab=social`, `1000×1500` Sharp Pins, `gemini-3.1-flash-lite` SEO copy + offline fallback, server-only `social_posts`), personal Firestore invite access & atomic quotas (`beta-access`), dedicated Admin-Only `/admin` console accessible via the footer popover menu (hosting reusable `packages/prompt-eval-*` **Prompt & Batch Lab** with Standard vs Batch `-50%` APIs, full prompt inspection/copy, ZIP/single downloads, free-tier Resend/Brevo email notifications, and Firestore-persisted run/item ratings & notes, plus `AdminFreeBooksPanel`, `AdminSocialPanel`, `AdminInvitesPanel`, `AdminFeedbackPanel`, and `AdminTelemetryPanel`), `prompts/v4` (5 structured scene variants per theme + age-gated details), active `gemini-nano-banana-2.1` provider (`OpenAIColoringProvider` ready via env), and full Terraform IaC (`infra/`).
-- **Planned for Phase 2 (Future Roadmap):** Prepaid single-page credit packs (`1.90–4.90 EUR`, no subscription) via Stripe Checkout Italy with zero-account server-side credits (immediate `HttpOnly` cookie activation on the paying device + email recovery link for other devices), free watermarked preview without registration, Scenario #2+ expansion of the Admin Social Post Kit (Instagram/Facebook `4:5` carousels via Meta Business Suite, optional TikTok/RSS), optional multi-page coloring book composition (`10–15` photos + cover), and final commercial/legal copy alignment.
+- **Implemented (Phase 1 & 1.5 — Private Beta + Fake Door Validation):** Neo-brutalist themeable landing UI (`theme.css`, `siteTemplate.ts`, `Navbar` burger menu, fixed-position 6-example `ExamplesCarousel` hero slider, inline `CreatorSection`), unlocked SEO (`robots.txt` + `sitemap.xml`), real-URL legal routes, **Fedele alla foto** vs **Creativa** (`prompts/v4` with 5 structured variants per theme + age-gated details), single-photo validation (`JPG/PNG/WebP/AVIF`) & EXIF/resize (`<=1280px`), print-ready A4 PDF & PNG download, public free coloring books shelf (`#libri-gratuiti`), Admin curation (`free-books`), Admin Social Post Kit Scenario #1 for Pinterest (`social-posts`, `/admin?tab=social`), personal Firestore invite access (`beta-access`), **Fake Door Beta Validation & GDPR Waitlist** (`fake-door`, `FakeDoorPackagesPicker` `3/6/12` pages + honest beta modal granting 1 free trial generation + `/admin?tab=fake-door`), dedicated Admin-Only `/admin` console (also hosting `packages/prompt-eval-*`, `AdminInvitesPanel`, `AdminFeedbackPanel`, `AdminTelemetryPanel`), and Terraform IaC (`infra/`).
+- **Planned for Phase 2 (Future Roadmap):** Real prepaid single-page credit packs (`1.90–4.90 EUR`, up to `12` pages, no subscription) via Stripe Checkout Italy with zero-account server-side credits (immediate `HttpOnly` cookie activation on the paying device + email recovery link for other devices), free watermarked preview without registration, Scenario #2+ expansion of the Admin Social Post Kit, optional multi-page coloring book composition (`10–15` photos + cover), and final commercial/tax setup (P.IVA).
 
 ## Scripts
 - `npm run dev` — Starts Express + Vite dev server (`NODE_ENV=development`) on port `3000`.

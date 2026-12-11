@@ -543,6 +543,59 @@
         "updatedAtMs": { "type": "integer" }
       },
       "required": ["assetId", "mimeType", "dataUrl", "updatedAtMs"]
+    },
+    "FakeDoorIntent": {
+      "title": "FakeDoorIntent",
+      "description": "Server-only fake door package payment click validation event",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "trialId": { "type": "string" },
+        "packageId": { "type": "string", "enum": ["mini_3", "standard_6", "convenienza_12"] },
+        "mode": { "type": ["string", "null"], "enum": ["fedele", "creativa", null] },
+        "themeId": { "type": ["string", "null"] },
+        "ageGroup": { "type": ["string", "null"] },
+        "utmSource": { "type": ["string", "null"] },
+        "utmMedium": { "type": ["string", "null"] },
+        "utmCampaign": { "type": ["string", "null"] },
+        "referrerHost": { "type": ["string", "null"] },
+        "trialGranted": { "type": "boolean" },
+        "createdAtMs": { "type": "integer" }
+      },
+      "required": ["id", "trialId", "packageId", "trialGranted", "createdAtMs"]
+    },
+    "FakeDoorTrial": {
+      "title": "FakeDoorTrial",
+      "description": "Server-only fake door trial credit quota keyed by cs_trial cookie and HMAC IP hash",
+      "type": "object",
+      "properties": {
+        "trialId": { "type": "string" },
+        "ipHash": { "type": "string" },
+        "selectedPackageId": { "type": ["string", "null"], "enum": ["mini_3", "standard_6", "convenienza_12", null] },
+        "maxGenerations": { "type": "integer" },
+        "usedGenerations": { "type": "integer" },
+        "createdAtMs": { "type": "integer" },
+        "lastUsedAtMs": { "type": ["integer", "null"] },
+        "expiresAtMs": { "type": "integer" }
+      },
+      "required": ["trialId", "ipHash", "maxGenerations", "usedGenerations", "createdAtMs", "expiresAtMs"]
+    },
+    "WaitlistEmail": {
+      "title": "WaitlistEmail",
+      "description": "Server-only optional GDPR waitlist subscription collected during fake door beta",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "emailHash": { "type": "string" },
+        "selectedPackageId": { "type": ["string", "null"], "enum": ["mini_3", "standard_6", "convenienza_12", null] },
+        "source": { "type": "string", "enum": ["modal", "post_generation", "exhausted"] },
+        "utmSource": { "type": ["string", "null"] },
+        "consentAccepted": { "type": "boolean" },
+        "consentVersion": { "type": "string" },
+        "createdAtMs": { "type": "integer" }
+      },
+      "required": ["id", "email", "emailHash", "source", "consentAccepted", "consentVersion", "createdAtMs"]
     }
   },
   "firestore": {
@@ -644,6 +697,24 @@
         "$ref": "#/entities/SocialPostAsset"
       },
       "description": "Server-only 1000x1500 Pin master, preview WebP, and source assets for social posts"
+    },
+    "/fake_door_intents/{intentId}": {
+      "schema": {
+        "$ref": "#/entities/FakeDoorIntent"
+      },
+      "description": "Server-only fake door package payment click validation events"
+    },
+    "/fake_door_trials/{trialId}": {
+      "schema": {
+        "$ref": "#/entities/FakeDoorTrial"
+      },
+      "description": "Server-only fake door trial sessions keyed by cs_trial cookie and HMAC IP hash"
+    },
+    "/waitlist_emails/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/WaitlistEmail"
+      },
+      "description": "Server-only optional GDPR waitlist emails collected during fake door beta"
     }
   }
 }
