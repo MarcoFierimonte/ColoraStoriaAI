@@ -1,21 +1,15 @@
 import { Sparkles, Wand2 } from 'lucide-react';
 import { SITE_TEMPLATE } from '../config/siteTemplate.ts';
-import type { FakeDoorPackageId } from '../modules/fake-door/index.ts';
 import { ModalDialog, UiBadge, UiButton, UiCard, UiIcon } from './ui/index.ts';
-import { WaitlistEmailBox } from './WaitlistEmailBox.tsx';
 
 export interface FakeDoorBetaModalProps {
   open: boolean;
-  selectedPackageId: FakeDoorPackageId;
-  utmSource?: string;
   onConfirmGenerate: () => void;
   onRequestClose: () => void;
 }
 
 export function FakeDoorBetaModal({
   open,
-  selectedPackageId,
-  utmSource,
   onConfirmGenerate,
   onRequestClose,
 }: FakeDoorBetaModalProps) {
@@ -71,20 +65,6 @@ export function FakeDoorBetaModal({
               {copy.ctaDismiss}
             </UiButton>
           </div>
-
-          <details className="pt-2 border-t-2 border-neutral-200">
-            <summary className="text-xs font-bold text-neutral-800 cursor-pointer select-none">
-              Vuoi ricevere un’email quando apriremo i pagamenti? (facoltativo)
-            </summary>
-            <div className="mt-3">
-              <WaitlistEmailBox
-                selectedPackageId={selectedPackageId}
-                source="modal"
-                utmSource={utmSource}
-                compact
-              />
-            </div>
-          </details>
         </div>
       ) : null}
     </ModalDialog>

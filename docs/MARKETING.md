@@ -1,6 +1,6 @@
 # ColoraRicordi — Strategia di Marketing & Prezzi (Fase 2)
 
-> **Versione:** `1.3.1`  
+> **Versione:** `1.3.2`  
 > **Data:** `2026-12-11`  
 > **Stato:** **Fase 1.5 attiva: Validazione Pubblica Fake Door (`FAKE_DOOR_ENABLED`) + SEO aperta prima dell’attivazione pagamenti Stripe Fase 2**  
 > **Mercato di riferimento:** **Italia**  
@@ -32,7 +32,7 @@ Queste regole definiscono il modello economico semplice fino alla Fase 2: **cost
    - **Mini — `1,90 €` → `3` generazioni** (`0,63 €/pagina`) — *taglio d’ingresso "prezzo caffè" per provare senza rischi. Non scendere mai sotto `1,50 €` (es. `0,99 €`), perché le commissioni fisse dei pagamenti erodono troppo margine.*
    - **Standard — `2,90 €` → `6` generazioni** (`0,48 €/pagina`).
    - **Convenienza *(Più scelto)* — `4,90 €` → `12` generazioni** (`0,41 €/pagina`) — *taglio definitivo da 12 pagine per offrire il doppio dello Standard con un valore percepito netto.*
-4. **Fase attiva prima di Stripe — Validazione Fake Door trasparente (`FAKE_DOOR_ENABLED=true`):** per misurare quanta gente è davvero disposta a pagare prima di sostenere costi di apertura Partita IVA/INPS, il visitatore carica la propria foto, sceglie stile e consenso, seleziona uno dei 3 pacchetti e clicca **Paga**. Senza chiedere carte né addebitare nulla, vede subito una finestra onesta (*«ColoraRicordi è ancora in beta — i pagamenti non sono attivi»*) che **regala `1` pagina gratis immediata sulla foto già caricata, senza email né registrazione** (protetta da Turnstile, cookie `HttpOnly` `cs_trial`, max `2` prove per IP ogni `7` giorni e `MAX_DAILY_GENERATIONS`). Subito dopo il download può lasciare un feedback anonimo e, **facoltativamente**, un’email nella lista d’attesa GDPR per essere avvisato al lancio dei pagamenti (`/admin?tab=fake-door`).
+4. **Fase attiva prima di Stripe — Validazione Fake Door trasparente (`FAKE_DOOR_ENABLED=true`):** per misurare quanta gente è davvero disposta a pagare prima di sostenere costi di apertura Partita IVA/INPS, il visitatore carica la propria foto, sceglie stile e consenso, seleziona uno dei 3 pacchetti e clicca **Paga**. Senza chiedere carte né addebitare nulla, vede subito una finestra onesta (*«ColoraRicordi è ancora in beta — i pagamenti non sono attivi»*) che **regala `1` pagina gratis immediata sulla foto già caricata, senza email né registrazione** (protetta da Turnstile, cookie `HttpOnly` `cs_trial`, max `2` prove per IP ogni `7` giorni e `MAX_DAILY_GENERATIONS`). Subito dopo il download può lasciare un feedback anonimo per migliorare il servizio (`/admin?tab=fake-door`).
 5. **Gateway di pagamento futuro (Fase 2) — Stripe Checkout Italia:** al raggiungimento della validazione, collegare **Stripe Checkout** (`1,5% + 0,25 €` sulle carte europee standard, Apple Pay / Google Pay inclusi, nessun canone fisso mensile) con attivazione immediata via cookie `HttpOnly` e recupero crediti via email. Evitare Merchant of Record esteri sui micro-importi.
 6. **Gestione crediti senza account (Fase 2, evoluzione di `beta-access` + `fake-door`):**
    - Nessun login e nessuna password: accredito idempotente su Firestore via webhook Stripe, uso immediato sul dispositivo e link email di recupero su altri dispositivi.

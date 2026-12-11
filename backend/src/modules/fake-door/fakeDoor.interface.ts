@@ -4,18 +4,14 @@ import type {
   ColoringStyleMode,
   FakeDoorPackageId,
   FakeDoorTrialQuota,
-  FakeDoorWaitlistSource,
   RecordFakeDoorIntentRequest,
   RecordFakeDoorIntentResponse,
-  SubscribeWaitlistRequest,
-  SubscribeWaitlistResponse,
   ThemeId,
 } from '../../../../shared/types/index.ts';
 
 export type FakeDoorErrorReason =
   | 'disabled'
   | 'validation'
-  | 'consent_required'
   | 'trial_missing'
   | 'trial_invalid'
   | 'trial_expired'
@@ -72,18 +68,6 @@ export interface FakeDoorIntentRecord {
   createdAtMs: number;
 }
 
-export interface WaitlistEmailRecord {
-  id: string;
-  email: string;
-  emailHash: string;
-  selectedPackageId: FakeDoorPackageId | null;
-  source: FakeDoorWaitlistSource;
-  utmSource: string | null;
-  consentAccepted: true;
-  consentVersion: string;
-  createdAtMs: number;
-}
-
 export interface FakeDoorTrialReservation {
   trialId: string;
   trialQuota: FakeDoorTrialQuota;
@@ -102,11 +86,6 @@ export interface FakeDoorStore {
   createIntent(record: FakeDoorIntentRecord): Promise<FakeDoorIntentRecord>;
   listIntents(limit: number): Promise<FakeDoorIntentRecord[]>;
   deleteIntent(intentId: string): Promise<boolean>;
-  upsertWaitlist(
-    record: WaitlistEmailRecord
-  ): Promise<{ record: WaitlistEmailRecord; alreadySubscribed: boolean }>;
-  listWaitlist(limit: number): Promise<WaitlistEmailRecord[]>;
-  deleteWaitlist(entryId: string): Promise<boolean>;
 }
 
 export interface FakeDoorService {
@@ -129,10 +108,6 @@ export interface FakeDoorService {
   refundGeneration(
     reservation: FakeDoorTrialReservation | null
   ): Promise<void>;
-  subscribeWaitlist(
-    input: SubscribeWaitlistRequest
-  ): Promise<SubscribeWaitlistResponse>;
   getAdminSummary(limit?: number): Promise<AdminFakeDoorSummaryResponse>;
-  deleteWaitlistEntry(entryId: string): Promise<void>;
   deleteIntent(intentId: string): Promise<void>;
 }

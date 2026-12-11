@@ -133,13 +133,13 @@ variable "max_daily_generations" {
 }
 
 variable "fake_door_enabled" {
-  description = "Enable public Fake Door package validation mode with 1 free trial generation and optional waitlist."
+  description = "Enable public Fake Door package validation mode with 1 free trial generation."
   type        = bool
   default     = false
 }
 
 variable "fake_door_store" {
-  description = "Persistence backend for fake door intents, trials, and waitlist (firestore or memory)."
+  description = "Persistence backend for fake door intents and trials (firestore or memory)."
   type        = string
   default     = "firestore"
 }

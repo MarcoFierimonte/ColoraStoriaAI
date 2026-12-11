@@ -1,7 +1,6 @@
 import type {
   CreditPackageOption,
   FakeDoorPackageId,
-  FakeDoorWaitlistSource,
 } from '../config/packages.ts';
 import type { AccessSessionResponse } from './access.ts';
 import type {
@@ -13,7 +12,6 @@ import type {
 export type {
   CreditPackageOption,
   FakeDoorPackageId,
-  FakeDoorWaitlistSource,
 };
 
 export type FakeDoorTrialStatus = 'eligible' | 'granted' | 'exhausted';
@@ -50,22 +48,6 @@ export interface RecordFakeDoorIntentResponse {
   message: string;
 }
 
-export interface SubscribeWaitlistRequest {
-  email: string;
-  consentAccepted: boolean;
-  selectedPackageId?: FakeDoorPackageId;
-  source: FakeDoorWaitlistSource;
-  utmSource?: string;
-  website?: string;
-}
-
-export interface SubscribeWaitlistResponse {
-  ok: true;
-  id: string;
-  alreadySubscribed: boolean;
-  createdAtMs: number;
-}
-
 export interface AdminFakeDoorIntentItem {
   id: string;
   packageId: FakeDoorPackageId;
@@ -80,24 +62,11 @@ export interface AdminFakeDoorIntentItem {
   createdAtMs: number;
 }
 
-export interface AdminWaitlistEntry {
-  id: string;
-  email: string;
-  selectedPackageId: FakeDoorPackageId | null;
-  source: FakeDoorWaitlistSource;
-  utmSource: string | null;
-  consentAccepted: true;
-  consentVersion: string;
-  createdAtMs: number;
-}
-
 export interface AdminFakeDoorSummaryResponse {
   kpis: {
     totalUniqueIntents: number;
     totalTrialsGranted: number;
     totalTrialsUsed: number;
-    totalWaitlistEntries: number;
-    intentToWaitlistRate: number;
     packageCounts: Record<FakeDoorPackageId, number>;
     modeCounts: {
       fedele: number;
@@ -107,5 +76,4 @@ export interface AdminFakeDoorSummaryResponse {
     sourceCounts: Array<{ label: string; count: number }>;
   };
   recentIntents: AdminFakeDoorIntentItem[];
-  waitlistEntries: AdminWaitlistEntry[];
 }

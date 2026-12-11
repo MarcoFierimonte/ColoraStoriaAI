@@ -53,10 +53,10 @@ export const ADMIN_TABS: Array<{
   },
   {
     id: 'fake-door',
-    label: 'Fake Door & Waitlist',
+    label: 'Fake Door',
     shortLabel: 'Fake Door',
     description:
-      'Analizza intenti sui pacchetti, prove gratuite da 1 pagina e lista d’attesa email GDPR.',
+      'Analizza intenti sui pacchetti, modalità scelte, origini UTM e prove gratuite da 1 pagina.',
   },
   {
     id: 'feedback',

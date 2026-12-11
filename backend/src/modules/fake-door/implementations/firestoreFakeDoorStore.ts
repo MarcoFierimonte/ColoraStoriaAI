@@ -4,20 +4,17 @@ import { fileURLToPath } from 'node:url';
 import { getApps, initializeApp, type App } from 'firebase-admin/app';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 import {
-  FAKE_DOOR_CONSENT_VERSION,
   FAKE_DOOR_TRIAL_MAX_GENERATIONS,
   isAllowedThemeId,
   isColoringAgeGroup,
   isColoringStyleMode,
   isFakeDoorPackageId,
-  isFakeDoorWaitlistSource,
 } from '../../../../../shared/config/index.ts';
 import {
   FakeDoorError,
   type FakeDoorIntentRecord,
   type FakeDoorStore,
   type FakeDoorTrialRecord,
-  type WaitlistEmailRecord,
 } from '../fakeDoor.interface.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -29,7 +26,6 @@ const DEFAULT_FIREBASE_CONFIG_PATH = path.resolve(
 
 const TRIALS_COLLECTION = 'fake_door_trials';
 const INTENTS_COLLECTION = 'fake_door_intents';
-const WAITLIST_COLLECTION = 'waitlist_emails';
 
 interface FirebaseAppletConfig {
   projectId?: string;
@@ -96,32 +92,8 @@ function normalizeIntentRecord(
   };
 }
 
-function normalizeWaitlistRecord(
-  id: string,
-  raw: FirebaseFirestore.DocumentData
-): WaitlistEmailRecord {
-  const rawPkg =
-    typeof raw.selectedPackageId === 'string' ? raw.selectedPackageId : '';
-  const rawSource = typeof raw.source === 'string' ? raw.source : '';
-  return {
-    id: typeof raw.id === 'string' && raw.id ? raw.id : id,
-    email: String(raw.email ?? ''),
-    emailHash: String(raw.emailHash ?? ''),
-    selectedPackageId: isFakeDoorPackageId(rawPkg) ? rawPkg : null,
-    source: isFakeDoorWaitlistSource(rawSource) ? rawSource : 'modal',
-    utmSource: typeof raw.utmSource === 'string' ? raw.utmSource : null,
-    consentAccepted: true,
-    consentVersion:
-      typeof raw.consentVersion === 'string' && raw.consentVersion
-        ? raw.consentVersion
-        : FAKE_DOOR_CONSENT_VERSION,
-    createdAtMs: Math.trunc(Number(raw.createdAtMs ?? 0)),
-  };
-}
-
 /**
- * Firestore-backed store for server-only Fake Door trials, purchase intents,
- * and GDPR-consented waitlist emails.
+ * Firestore-backed store for server-only Fake Door trials and purchase intents.
  */
 export class FirestoreFakeDoorStore implements FakeDoorStore {
   private readonly firebaseConfigPath: string;
@@ -294,40 +266,6 @@ export class FirestoreFakeDoorStore implements FakeDoorStore {
 
   async deleteIntent(intentId: string): Promise<boolean> {
     const docRef = this.getDb().collection(INTENTS_COLLECTION).doc(intentId);
-    const snap = await docRef.get();
-    if (!snap.exists) return false;
-    await docRef.delete();
-    return true;
-  }
-
-  async upsertWaitlist(
-    record: WaitlistEmailRecord
-  ): Promise<{ record: WaitlistEmailRecord; alreadySubscribed: boolean }> {
-    const db = this.getDb();
-    const docRef = db.collection(WAITLIST_COLLECTION).doc(record.id);
-
-    return db.runTransaction(async (tx) => {
-      const snap = await tx.get(docRef);
-      if (snap.exists) {
-        const existing = normalizeWaitlistRecord(snap.id, snap.data() ?? {});
-        return { record: existing, alreadySubscribed: true };
-      }
-      tx.set(docRef, { ...record });
-      return { record: { ...record }, alreadySubscribed: false };
-    });
-  }
-
-  async listWaitlist(limit: number): Promise<WaitlistEmailRecord[]> {
-    const snap = await this.getDb()
-      .collection(WAITLIST_COLLECTION)
-      .orderBy('createdAtMs', 'desc')
-      .limit(limit)
-      .get();
-    return snap.docs.map((doc) => normalizeWaitlistRecord(doc.id, doc.data()));
-  }
-
-  async deleteWaitlist(entryId: string): Promise<boolean> {
-    const docRef = this.getDb().collection(WAITLIST_COLLECTION).doc(entryId);
     const snap = await docRef.get();
     if (!snap.exists) return false;
     await docRef.delete();

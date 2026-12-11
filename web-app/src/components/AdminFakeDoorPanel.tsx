@@ -45,7 +45,6 @@ function downloadBlob(blob: Blob, filename: string): void {
 
 export function AdminFakeDoorPanel() {
   const { authReady, isAdmin, idToken, refreshIdToken } = useAuth();
-  const waitlistHeadingId = useId();
   const intentsHeadingId = useId();
 
   const [summary, setSummary] = useState<AdminFakeDoorSummaryResponse | null>(
@@ -93,30 +92,6 @@ export function AdminFakeDoorPanel() {
     void loadSummary();
   }, [loadSummary]);
 
-  const handleDeleteWaitlist = async (entryId: string, email: string) => {
-    if (!window.confirm(`Eliminare l’iscrizione waitlist per ${email} (GDPR)?`)) {
-      return;
-    }
-    setBusyId(entryId);
-    setErrorMsg(null);
-    setStatusMsg(null);
-    try {
-      const token = await getFreshToken();
-      if (!token) return;
-      await fakeDoorApiClient.deleteWaitlistEntry(token, entryId);
-      setStatusMsg(`Contatto waitlist rimosso (${email}).`);
-      await loadSummary();
-    } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : 'Impossibile eliminare il contatto waitlist.'
-      );
-    } finally {
-      setBusyId(null);
-    }
-  };
-
   const handleDeleteIntent = async (intentId: string) => {
     if (!window.confirm('Eliminare questo evento di intento Fake Door?')) {
       return;
@@ -143,22 +118,30 @@ export function AdminFakeDoorPanel() {
     if (!summary) return;
     const headers = [
       'id',
-      'email',
-      'selectedPackageId',
-      'source',
+      'packageId',
+      'mode',
+      'themeId',
+      'ageGroup',
       'utmSource',
-      'consentVersion',
+      'utmMedium',
+      'utmCampaign',
+      'referrerHost',
+      'trialGranted',
       'createdAtIso',
     ];
-    const rows = summary.waitlistEntries.map((entry) =>
+    const rows = summary.recentIntents.map((intent) =>
       [
-        entry.id,
-        entry.email,
-        entry.selectedPackageId ?? '',
-        entry.source,
-        entry.utmSource ?? '',
-        entry.consentVersion,
-        new Date(entry.createdAtMs).toISOString(),
+        intent.id,
+        intent.packageId,
+        intent.mode ?? '',
+        intent.themeId ?? '',
+        intent.ageGroup ?? '',
+        intent.utmSource ?? '',
+        intent.utmMedium ?? '',
+        intent.utmCampaign ?? '',
+        intent.referrerHost ?? '',
+        intent.trialGranted ? 'true' : 'false',
+        new Date(intent.createdAtMs).toISOString(),
       ]
         .map(escapeCsvCell)
         .join(',')
@@ -166,7 +149,7 @@ export function AdminFakeDoorPanel() {
     const csv = [headers.join(','), ...rows].join('\n');
     downloadBlob(
       new Blob([csv], { type: 'text/csv;charset=utf-8' }),
-      `coloraricordi-waitlist-${new Date().toISOString().slice(0, 10)}.csv`
+      `coloraricordi-fake-door-intents-${new Date().toISOString().slice(0, 10)}.csv`
     );
   };
 
@@ -176,14 +159,14 @@ export function AdminFakeDoorPanel() {
       {
         exportedAt: new Date().toISOString(),
         kpis: summary.kpis,
-        waitlistEntries: summary.waitlistEntries,
+        recentIntents: summary.recentIntents,
       },
       null,
       2
     );
     downloadBlob(
       new Blob([json], { type: 'application/json;charset=utf-8' }),
-      `coloraricordi-waitlist-${new Date().toISOString().slice(0, 10)}.json`
+      `coloraricordi-fake-door-intents-${new Date().toISOString().slice(0, 10)}.json`
     );
   };
 
@@ -210,12 +193,11 @@ export function AdminFakeDoorPanel() {
           <div className="flex items-center gap-2">
             <UiBadge tone="yellow" size="md">
               <UiIcon icon={TrendingUp} size="xs" />
-              <span>Fake Door & Waitlist</span>
+              <span>Fake Door</span>
             </UiBadge>
           </div>
           <p className="text-sm text-[var(--cs-ink-muted)]">
-            Metriche di validazione acquisto, prove omaggio da 1 pagina e lista
-            d’attesa volontaria GDPR.
+            Metriche di validazione acquisto e prove omaggio da 1 pagina.
           </p>
         </div>
 
@@ -245,7 +227,7 @@ export function AdminFakeDoorPanel() {
       {kpis ? (
         <>
           {/* KPI Summary Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <UiCard padding="compact" elevation="sm">
               <p className="text-xs font-bold uppercase text-[var(--cs-ink-muted)]">
                 Intenti unici ("Paga")
@@ -256,26 +238,18 @@ export function AdminFakeDoorPanel() {
             </UiCard>
             <UiCard padding="compact" elevation="sm" tone="mint">
               <p className="text-xs font-bold uppercase text-[var(--cs-ink-muted)]">
-                Prove concesse / usate
+                Prove concesse
               </p>
               <p className="mt-1 text-2xl font-black font-mono-num">
-                {kpis.totalTrialsGranted} / {kpis.totalTrialsUsed}
+                {kpis.totalTrialsGranted}
               </p>
             </UiCard>
             <UiCard padding="compact" elevation="sm" tone="yellow">
               <p className="text-xs font-bold uppercase text-[var(--cs-ink-muted)]">
-                Iscritti Waitlist
+                Prove usate
               </p>
               <p className="mt-1 text-2xl font-black font-mono-num">
-                {kpis.totalWaitlistEntries}
-              </p>
-            </UiCard>
-            <UiCard padding="compact" elevation="sm" tone="lavender">
-              <p className="text-xs font-bold uppercase text-[var(--cs-ink-muted)]">
-                Intento → Waitlist
-              </p>
-              <p className="mt-1 text-2xl font-black font-mono-num">
-                {kpis.intentToWaitlistRate}%
+                {kpis.totalTrialsUsed}
               </p>
             </UiCard>
           </div>
@@ -376,20 +350,20 @@ export function AdminFakeDoorPanel() {
             </UiCard>
           </div>
 
-          {/* Waitlist Table + Export */}
+          {/* Recent Intents Table + Export */}
           <UiCard padding="default" className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h3
-                id={waitlistHeadingId}
+                id={intentsHeadingId}
                 className="text-base font-black uppercase tracking-wide"
               >
-                Lista d’attesa ({summary.waitlistEntries.length})
+                Ultimi intenti registrati ({summary.recentIntents.length})
               </h3>
               <div className="flex flex-wrap items-center gap-2">
                 <UiButton
                   variant="secondary"
                   size="sm"
-                  disabled={summary.waitlistEntries.length === 0}
+                  disabled={summary.recentIntents.length === 0}
                   onClick={handleExportCsv}
                 >
                   <UiIcon icon={Download} size="xs" />
@@ -398,7 +372,7 @@ export function AdminFakeDoorPanel() {
                 <UiButton
                   variant="secondary"
                   size="sm"
-                  disabled={summary.waitlistEntries.length === 0}
+                  disabled={summary.recentIntents.length === 0}
                   onClick={handleExportJson}
                 >
                   <UiIcon icon={FileJson} size="xs" />
@@ -406,79 +380,6 @@ export function AdminFakeDoorPanel() {
                 </UiButton>
               </div>
             </div>
-
-            {summary.waitlistEntries.length === 0 ? (
-              <p className="text-sm text-[var(--cs-ink-muted)]">
-                Nessuna email in waitlist al momento.
-              </p>
-            ) : (
-              <div
-                className="cs-table-wrap"
-                tabIndex={0}
-                role="region"
-                aria-labelledby={waitlistHeadingId}
-              >
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="border-b-2 border-[var(--cs-border)] bg-[var(--cs-bg)]">
-                      <th className="p-2.5 font-black">Email</th>
-                      <th className="p-2.5 font-black">Pacchetto</th>
-                      <th className="p-2.5 font-black">Punto</th>
-                      <th className="p-2.5 font-black">UTM Source</th>
-                      <th className="p-2.5 font-black">Consenso</th>
-                      <th className="p-2.5 font-black">Data</th>
-                      <th className="p-2.5 font-black text-right">GDPR</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {summary.waitlistEntries.map((entry) => (
-                      <tr
-                        key={entry.id}
-                        className="border-b border-neutral-200 last:border-b-0"
-                      >
-                        <th scope="row" className="p-2.5 font-bold font-mono-num">
-                          {entry.email}
-                        </th>
-                        <td className="p-2.5">{entry.selectedPackageId ?? '—'}</td>
-                        <td className="p-2.5">{entry.source}</td>
-                        <td className="p-2.5">{entry.utmSource ?? '—'}</td>
-                        <td className="p-2.5 font-mono-num">
-                          {entry.consentVersion}
-                        </td>
-                        <td className="p-2.5 font-mono-num whitespace-nowrap">
-                          {formatDateTime(entry.createdAtMs)}
-                        </td>
-                        <td className="p-2.5 text-right">
-                          <UiButton
-                            variant="secondary"
-                            size="sm"
-                            disabled={busyId === entry.id}
-                            loading={busyId === entry.id}
-                            aria-label={`Elimina ${entry.email} per GDPR`}
-                            onClick={() =>
-                              void handleDeleteWaitlist(entry.id, entry.email)
-                            }
-                          >
-                            <UiIcon icon={Trash2} size="xs" />
-                            <span>Elimina</span>
-                          </UiButton>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </UiCard>
-
-          {/* Recent Intents Table */}
-          <UiCard padding="default" className="space-y-3">
-            <h3
-              id={intentsHeadingId}
-              className="text-base font-black uppercase tracking-wide"
-            >
-              Ultimi intenti registrati ({summary.recentIntents.length})
-            </h3>
 
             {summary.recentIntents.length === 0 ? (
               <p className="text-sm text-[var(--cs-ink-muted)]">

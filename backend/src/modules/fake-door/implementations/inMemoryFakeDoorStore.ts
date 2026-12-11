@@ -3,7 +3,6 @@ import {
   type FakeDoorIntentRecord,
   type FakeDoorStore,
   type FakeDoorTrialRecord,
-  type WaitlistEmailRecord,
 } from '../fakeDoor.interface.ts';
 
 /**
@@ -12,7 +11,6 @@ import {
 export class InMemoryFakeDoorStore implements FakeDoorStore {
   private readonly trials = new Map<string, FakeDoorTrialRecord>();
   private readonly intents = new Map<string, FakeDoorIntentRecord>();
-  private readonly waitlist = new Map<string, WaitlistEmailRecord>();
 
   async getTrialById(trialId: string): Promise<FakeDoorTrialRecord | null> {
     const found = this.trials.get(trialId);
@@ -106,28 +104,5 @@ export class InMemoryFakeDoorStore implements FakeDoorStore {
 
   async deleteIntent(intentId: string): Promise<boolean> {
     return this.intents.delete(intentId);
-  }
-
-  async upsertWaitlist(
-    record: WaitlistEmailRecord
-  ): Promise<{ record: WaitlistEmailRecord; alreadySubscribed: boolean }> {
-    const existing = this.waitlist.get(record.id);
-    if (existing) {
-      return { record: { ...existing }, alreadySubscribed: true };
-    }
-    const copy = { ...record };
-    this.waitlist.set(copy.id, copy);
-    return { record: { ...copy }, alreadySubscribed: false };
-  }
-
-  async listWaitlist(limit: number): Promise<WaitlistEmailRecord[]> {
-    return [...this.waitlist.values()]
-      .sort((a, b) => b.createdAtMs - a.createdAtMs)
-      .slice(0, limit)
-      .map((item) => ({ ...item }));
-  }
-
-  async deleteWaitlist(entryId: string): Promise<boolean> {
-    return this.waitlist.delete(entryId);
   }
 }

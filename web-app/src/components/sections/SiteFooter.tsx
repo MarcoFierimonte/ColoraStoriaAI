@@ -281,7 +281,7 @@ export function SiteFooter({
                     className="cs-menu-item"
                   >
                     <UiIcon icon={TrendingUp} size="sm" />
-                    <span>Fake Door &amp; Waitlist</span>
+                    <span>Fake Door</span>
                   </button>
                   <button
                     type="button"

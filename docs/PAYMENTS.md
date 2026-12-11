@@ -1,6 +1,6 @@
 # ColoraRicordi — Analisi Funzionale Pagamenti & Piano Operativo (Stripe)
 
-> **Versione:** `1.1.1`  
+> **Versione:** `1.1.2`  
 > **Data:** `2026-12-11`  
 > **Stato:** **Fase 1.5 attiva (Validazione pubblica Fake Door prima dell’attivazione Stripe/P.IVA)**  
 > **Mercato di riferimento:** **Italia**  
@@ -128,7 +128,7 @@ Prima di accettare pagamenti veri con carta su `coloraricordi.it`, vanno complet
 Il percorso consigliato procede per piccoli blocchi verificabili:
 
 0. **Step 0 — Validazione Pubblica Fake Door (Attivo in codice)**  
-   Attivare `FAKE_DOOR_ENABLED=true` (via Terraform / Cloud Run), sbloccare traffico organico (Pinterest, `#libri-gratuiti`, Google) e monitorare in `/admin?tab=fake-door` quanti visitatori cliccano **Paga**, quale pacchetto (`3` / `6` / `12`) converte di più e quanti lasciano la propria email in waitlist prima di sostenere i costi di apertura Partita IVA.
+   Attivare `FAKE_DOOR_ENABLED=true` (via Terraform / Cloud Run), sbloccare traffico organico (Pinterest, `#libri-gratuiti`, Google) e monitorare in `/admin?tab=fake-door` quanti visitatori cliccano **Paga**, quale pacchetto (`3` / `6` / `12`) converte di più e quante prove omaggio vengono completate prima di sostenere i costi di apertura Partita IVA.
 1. **Step 0b — Chiusura decisioni fiscali & setup Stripe**  
    Al superamento della soglia di interesse nella validazione Fake Door, confermare servizio email, politica scadenza crediti e avviare Partita IVA + verifica Stripe Italia.
 2. **Step 1 — Motore pagamenti e crediti (in modalità prova)**  
@@ -138,4 +138,4 @@ Il percorso consigliato procede per piccoli blocchi verificabili:
 4. **Step 3 — Email su dominio, testi legali definitivi e collaudo completo**  
    Collegamento dell’indirizzo email verificato su `coloraricordi.it`, aggiornamento finale delle pagine legali (con P.IVA e `/recesso`) e test completo di tutti gli scenari.
 5. **Step 4 — Eventuale anteprima gratuita & Go-Live reale**  
-   *(Se scelta)* aggiunta dell’anteprima gratuita con filigrana, attivazione delle chiavi reali Stripe, notifica email agli iscritti nella waitlist e primo test reale con pacchetto da `1,90 €` (seguito da rimborso di prova).
+   *(Se scelta)* aggiunta dell’anteprima gratuita con filigrana, attivazione delle chiavi reali Stripe e primo test reale con pacchetto da `1,90 €` (seguito da rimborso di prova).

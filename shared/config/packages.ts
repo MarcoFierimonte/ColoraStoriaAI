@@ -6,19 +6,9 @@ export const FAKE_DOOR_PACKAGE_IDS = [
 
 export type FakeDoorPackageId = (typeof FAKE_DOOR_PACKAGE_IDS)[number];
 
-export const FAKE_DOOR_WAITLIST_SOURCES = [
-  'modal',
-  'post_generation',
-  'exhausted',
-] as const;
-
-export type FakeDoorWaitlistSource =
-  (typeof FAKE_DOOR_WAITLIST_SOURCES)[number];
-
 export const FAKE_DOOR_TRIAL_MAX_GENERATIONS = 1;
 export const FAKE_DOOR_DEFAULT_COOLDOWN_DAYS = 7;
 export const FAKE_DOOR_DEFAULT_MAX_TRIALS_PER_IP = 2;
-export const FAKE_DOOR_CONSENT_VERSION = '2026-12-fake-door-v1';
 export const FAKE_DOOR_ADMIN_DEFAULT_LIMIT = 150;
 export const FAKE_DOOR_ADMIN_MAX_LIMIT = 500;
 
@@ -72,12 +62,6 @@ export function isFakeDoorPackageId(
   value: string
 ): value is FakeDoorPackageId {
   return (FAKE_DOOR_PACKAGE_IDS as readonly string[]).includes(value);
-}
-
-export function isFakeDoorWaitlistSource(
-  value: string
-): value is FakeDoorWaitlistSource {
-  return (FAKE_DOOR_WAITLIST_SOURCES as readonly string[]).includes(value);
 }
 
 export function getCreditPackageById(

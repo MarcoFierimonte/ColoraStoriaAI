@@ -1026,7 +1026,6 @@ test('fake-door packages, admin tab, Firestore rules, and blueprint stay aligned
   for (const col of [
     'fake_door_intents',
     'fake_door_trials',
-    'waitlist_emails',
   ]) {
     assert.match(
       rules,
@@ -1042,7 +1041,7 @@ test('fake-door packages, admin tab, Firestore rules, and blueprint stay aligned
     firestore: Record<string, unknown>;
   };
 
-  for (const entity of ['FakeDoorIntent', 'FakeDoorTrial', 'WaitlistEmail']) {
+  for (const entity of ['FakeDoorIntent', 'FakeDoorTrial']) {
     assert.ok(
       blueprint.entities[entity],
       `firebase-blueprint.json missing entity ${entity}`
@@ -1051,7 +1050,6 @@ test('fake-door packages, admin tab, Firestore rules, and blueprint stay aligned
   for (const fsPath of [
     '/fake_door_intents/{intentId}',
     '/fake_door_trials/{trialId}',
-    '/waitlist_emails/{entryId}',
   ]) {
     assert.ok(
       blueprint.firestore[fsPath],

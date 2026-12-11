@@ -53,7 +53,7 @@ beta_session_secret = ""
 # Tetto globale giornaliero di generazioni AI (giorno Europe/Rome, 0 = disabilitato)
 max_daily_generations = 50
 
-# Modalità validazione pubblica Fake Door (pacchetti senza addebito + 1 prova gratuita + waitlist GDPR)
+# Modalità validazione pubblica Fake Door (pacchetti senza addebito + 1 prova gratuita)
 # fake_door_enabled             = true
 # fake_door_store               = "firestore"
 # fake_door_trial_cooldown_days = 7

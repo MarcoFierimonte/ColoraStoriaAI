@@ -2,8 +2,6 @@ import type {
   AdminFakeDoorSummaryResponse,
   RecordFakeDoorIntentRequest,
   RecordFakeDoorIntentResponse,
-  SubscribeWaitlistRequest,
-  SubscribeWaitlistResponse,
 } from '../../../../../shared/types/index.ts';
 import {
   FakeDoorApiError,
@@ -60,24 +58,6 @@ export class FetchFakeDoorClient implements FakeDoorApiClient {
     return (await res.json()) as RecordFakeDoorIntentResponse;
   }
 
-  async subscribeWaitlist(
-    payload: SubscribeWaitlistRequest
-  ): Promise<SubscribeWaitlistResponse> {
-    const res = await fetch(`${this.baseUrl}/fake-door/waitlist`, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(payload),
-    });
-    await throwIfError(
-      res,
-      'Impossibile completare l’iscrizione alla lista di attesa.'
-    );
-    return (await res.json()) as SubscribeWaitlistResponse;
-  }
-
   async fetchAdminSummary(
     idToken: string,
     limit = 150
@@ -96,23 +76,6 @@ export class FetchFakeDoorClient implements FakeDoorApiClient {
       'Impossibile caricare le statistiche fake door.'
     );
     return (await res.json()) as AdminFakeDoorSummaryResponse;
-  }
-
-  async deleteWaitlistEntry(idToken: string, entryId: string): Promise<void> {
-    const res = await fetch(
-      `${this.baseUrl}/admin/fake-door/waitlist/${encodeURIComponent(entryId)}`,
-      {
-        method: 'DELETE',
-        credentials: 'same-origin',
-        headers: {
-          Authorization: `Bearer ${idToken}`,
-        },
-      }
-    );
-    await throwIfError(
-      res,
-      'Impossibile eliminare il contatto dalla waitlist.'
-    );
   }
 
   async deleteIntent(idToken: string, intentId: string): Promise<void> {

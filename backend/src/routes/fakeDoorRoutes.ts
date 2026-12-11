@@ -5,10 +5,7 @@ import {
   type Response,
 } from 'express';
 import rateLimit from 'express-rate-limit';
-import type {
-  RecordFakeDoorIntentRequest,
-  SubscribeWaitlistRequest,
-} from '../../../shared/types/index.ts';
+import type { RecordFakeDoorIntentRequest } from '../../../shared/types/index.ts';
 import {
   authTokenVerifier,
   type AdminAuthContext,
@@ -31,16 +28,6 @@ const fakeDoorIntentLimiter = rateLimit({
   legacyHeaders: false,
   message: {
     error: 'Troppi tentativi ravvicinati. Riprova tra qualche minuto.',
-  },
-});
-
-const fakeDoorWaitlistLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    error: 'Troppi invii ravvicinati alla lista di attesa. Riprova tra poco.',
   },
 });
 
@@ -120,36 +107,6 @@ export function createPublicFakeDoorRouter(
     }
   );
 
-  router.post(
-    '/waitlist',
-    fakeDoorWaitlistLimiter,
-    async (req: Request, res: Response) => {
-      try {
-        const body = (req.body ?? {}) as SubscribeWaitlistRequest;
-        if (typeof body.website === 'string' && body.website.trim().length > 0) {
-          res.setHeader('Cache-Control', 'no-store');
-          res.status(201).json({
-            ok: true,
-            id: 'accepted',
-            alreadySubscribed: false,
-            createdAtMs: Date.now(),
-          });
-          return;
-        }
-
-        const result = await service.subscribeWaitlist(body);
-        res.setHeader('Cache-Control', 'no-store');
-        res.status(result.alreadySubscribed ? 200 : 201).json(result);
-      } catch (error) {
-        handleFakeDoorRouteError(
-          res,
-          error,
-          'Impossibile salvare la tua email nella lista di attesa.'
-        );
-      }
-    }
-  );
-
   return router;
 }
 
@@ -205,20 +162,6 @@ export function createAdminFakeDoorRouter(
         res,
         error,
         'Impossibile caricare il riepilogo fake door.'
-      );
-    }
-  });
-
-  router.delete('/waitlist/:entryId', async (req: Request, res: Response) => {
-    try {
-      await service.deleteWaitlistEntry(readParam(req.params.entryId));
-      res.setHeader('Cache-Control', 'no-store');
-      res.json({ ok: true });
-    } catch (error) {
-      handleFakeDoorRouteError(
-        res,
-        error,
-        'Impossibile eliminare l’iscrizione dalla waitlist.'
       );
     }
   });

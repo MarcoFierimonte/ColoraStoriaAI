@@ -7,7 +7,7 @@ Currently operating in **Phase 1 (Private Beta)** live at **`https://coloraricor
 ## Repository Layout
 - `AGENTS.md` — Engineering guidelines enforcing Interface vs. Implementation module separation and mandatory Wiki/Requirements maintenance.
 - `DESIGN.md` — Formal neo-brutalist Design System specification (light-only policy, `--cs-*` tokens, WCAG contrast ratios, UI primitives & component state matrix).
-- `docs/REQUIREMENTS.md` — Versioned Product Requirements Wiki in Italian (`v1.33.1`: Phase 1 & 1.5 Fake Door active specs, formal design system, `prompts/v4`, custom domain `coloraricordi.it`, Admin `/admin` console with Fake Door & Waitlist analytics, Scenario #1 Pinterest Social Post Kit & Pinterest Guide, free coloring books & landing example curation, anonymous feedback, Repo & App Datasets, unified Prompt/Batch Lab telemetry, non-functional security/cost rules, Phase 2 roadmap, and changelog).
+- `docs/REQUIREMENTS.md` — Versioned Product Requirements Wiki in Italian (`v1.34.0`: Phase 1 & 1.5 Fake Door active specs, formal design system, `prompts/v4`, custom domain `coloraricordi.it`, Admin `/admin` console with Fake Door analytics, Scenario #1 Pinterest Social Post Kit & Pinterest Guide, free coloring books & landing example curation, anonymous feedback, Repo & App Datasets, unified Prompt/Batch Lab telemetry, non-functional security/cost rules, Phase 2 roadmap, and changelog).
 - `docs/MARKETING.md` — Formalized Italian-market Phase 2 marketing & low-cost pricing strategy (`1.90–4.90 EUR` prepaid single-page packs, Fake Door public validation, Stripe Checkout Italy with zero-account server-side credits activated immediately via cookie + email recovery link, 100% free-tier/organic acquisition, and plain-language rationale).
 - `docs/PAYMENTS.md` — Plain-language Italian functional analysis, design decisions, open choices, external prerequisites, and operational next steps for Stripe payments integration.
 - `docs/LEGAL.md` — Centralized Italian legal & fiscal guide for `coloraricordi.it` (`REQ-FUT-04`): plain-language summary, blockers & solutions, practical next steps, and verified IT/EU statutory sources (Partita IVA, Forfettario vs Ordinario, ATECO 2025, INPS, VAT/TD17, Stripe Tax, withdrawal rules).
@@ -59,8 +59,8 @@ Copy `.env.example` or set secrets in Secret Manager / hosting environment:
 - `APP_BASE_URL` — Public canonical app URL (e.g. `https://coloraricordi.it`) used for canonical `301`/`308` `www.` → apex redirects in `backend/server.ts`, Pinterest Pin destination links, and `/admin?tab=prompt-lab&run=<runId>` email deep links
 - `PROMPT_EVAL_CRON_SECRET` — Optional shared secret (`>= 16` chars) authorizing free-tier Cloud Scheduler `POST /api/admin/prompt-eval/poll-pending` requests via `X-Cron-Secret`
 - `PROMPT_EVAL_STORE` — Storage adapter for Admin Prompt & Batch Lab runs (`firestore` free tier by default, or `memory` for local dev without GCP credentials)
-- `FAKE_DOOR_ENABLED` — Enables public Fake Door validation (`Mini 3` / `Standard 6` / `Convenienza 12` credit cards triggering transparent Beta notice + `1` free trial generation without email + optional GDPR waitlist, preserving priority for Admin and `cs_invite`)
-- `FAKE_DOOR_STORE` — Persistence adapter for Fake Door intents, trials, and waitlist (`firestore` in production, `memory` in dev)
+- `FAKE_DOOR_ENABLED` — Enables public Fake Door validation (`Mini 3` / `Standard 6` / `Convenienza 12` credit cards triggering transparent Beta notice + `1` free trial generation without email, preserving priority for Admin and `cs_invite`)
+- `FAKE_DOOR_STORE` — Persistence adapter for Fake Door intents and trials (`firestore` in production, `memory` in dev)
 - `FAKE_DOOR_TRIAL_COOLDOWN_DAYS` / `FAKE_DOOR_MAX_TRIALS_PER_IP` — Rolling window and IP cap for free trial grants (defaults: `7` days / `2` trials per HMAC-hashed IP)
 
 ## Architecture & Product Phases
@@ -71,7 +71,7 @@ Solid boxes show **Phase 1 (Implemented — Private Beta & Optional Public Fake 
 flowchart LR
   subgraph Client["Frontend (web-app/)"]
     Landing["Public Neo-Brutalist Landing<br/>theme.css + siteTemplate.ts + Legal Routes + SEO<br/>(Implemented)"]:::done
-    Creator["CreatorSection & ExamplesCarousel<br/>Inline Upload, Invite Gate / Fake Door Packages, Fedele vs Creativa<br/>A4 PDF & PNG Download + Waitlist<br/>(Implemented)"]:::done
+    Creator["CreatorSection & ExamplesCarousel<br/>Inline Upload, Invite Gate / Fake Door Packages, Fedele vs Creativa<br/>A4 PDF & PNG Download<br/>(Implemented)"]:::done
     Books["Free Books Shelf (#libri-gratuiti)<br/>Thematic Books, Animated Book Modal<br/>& Full-Book A4 PDF<br/>(Implemented)"]:::done
     AdminUI["Admin-Only Console (/admin via Burger Menu)<br/>Prompt & Batch Lab, Free Books, Social, Invites<br/>Fake Door KPIs & Cost Telemetry<br/>(Implemented)"]:::done
     BookUI["Multi-Page Book UI (10–15 Photos)<br/>Cover Title & Order Flow<br/>(Phase 2 Roadmap)"]:::pending
@@ -79,7 +79,7 @@ flowchart LR
 
   subgraph Firebase["Firebase (Auth & Firestore)"]
     FirebaseAuth["Firebase Auth (Google Popup)<br/>Admin Sign-In<br/>(Implemented)"]:::done
-    Firestore["Cloud Firestore + Hardened Rules<br/>beta_invites, fake_door_*, waitlist_emails, free_books, social_posts (server-only)<br/>+ generation_logs<br/>(Implemented)"]:::done
+    Firestore["Cloud Firestore + Hardened Rules<br/>beta_invites, fake_door_*, free_books, social_posts (server-only)<br/>+ generation_logs<br/>(Implemented)"]:::done
   end
 
   subgraph Server["Backend (backend/ + packages/)"]
@@ -116,7 +116,7 @@ flowchart LR
 ```
 
 ### Status Summary
-- **Implemented (Phase 1 & 1.5 — Private Beta + Fake Door Validation):** Neo-brutalist themeable landing UI (`theme.css`, `siteTemplate.ts`, `Navbar` burger menu, fixed-position 6-example `ExamplesCarousel` hero slider, inline `CreatorSection`), unlocked SEO (`robots.txt` + `sitemap.xml`), real-URL legal routes, **Fedele alla foto** vs **Creativa** (`prompts/v4` with 5 structured variants per theme + age-gated details), single-photo validation (`JPG/PNG/WebP/AVIF`) & EXIF/resize (`<=1280px`), print-ready A4 PDF & PNG download, public free coloring books shelf (`#libri-gratuiti`), Admin curation (`free-books`), Admin Social Post Kit Scenario #1 for Pinterest (`social-posts`, `/admin?tab=social`), personal Firestore invite access (`beta-access`), **Fake Door Beta Validation & GDPR Waitlist** (`fake-door`, `FakeDoorPackagesPicker` `3/6/12` pages + honest beta modal granting 1 free trial generation + `/admin?tab=fake-door`), dedicated Admin-Only `/admin` console (also hosting `packages/prompt-eval-*`, `AdminInvitesPanel`, `AdminFeedbackPanel`, `AdminTelemetryPanel`), and Terraform IaC (`infra/`).
+- **Implemented (Phase 1 & 1.5 — Private Beta + Fake Door Validation):** Neo-brutalist themeable landing UI (`theme.css`, `siteTemplate.ts`, `Navbar` burger menu, fixed-position 6-example `ExamplesCarousel` hero slider, inline `CreatorSection`), unlocked SEO (`robots.txt` + `sitemap.xml`), real-URL legal routes, **Fedele alla foto** vs **Creativa** (`prompts/v4` with 5 structured variants per theme + age-gated details), single-photo validation (`JPG/PNG/WebP/AVIF`) & EXIF/resize (`<=1280px`), print-ready A4 PDF & PNG download, public free coloring books shelf (`#libri-gratuiti`), Admin curation (`free-books`), Admin Social Post Kit Scenario #1 for Pinterest (`social-posts`, `/admin?tab=social`), personal Firestore invite access (`beta-access`), **Fake Door Beta Validation** (`fake-door`, `FakeDoorPackagesPicker` `3/6/12` pages + honest beta modal granting 1 free trial generation + `/admin?tab=fake-door`), dedicated Admin-Only `/admin` console (also hosting `packages/prompt-eval-*`, `AdminInvitesPanel`, `AdminFeedbackPanel`, `AdminTelemetryPanel`), and Terraform IaC (`infra/`).
 - **Planned for Phase 2 (Future Roadmap):** Real prepaid single-page credit packs (`1.90–4.90 EUR`, up to `12` pages, no subscription) via Stripe Checkout Italy with zero-account server-side credits (immediate `HttpOnly` cookie activation on the paying device + email recovery link for other devices), free watermarked preview without registration, Scenario #2+ expansion of the Admin Social Post Kit, optional multi-page coloring book composition (`10–15` photos + cover), and final commercial/tax setup (P.IVA).
 
 ## Scripts

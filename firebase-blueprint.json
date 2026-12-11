@@ -579,23 +579,6 @@
         "expiresAtMs": { "type": "integer" }
       },
       "required": ["trialId", "ipHash", "maxGenerations", "usedGenerations", "createdAtMs", "expiresAtMs"]
-    },
-    "WaitlistEmail": {
-      "title": "WaitlistEmail",
-      "description": "Server-only optional GDPR waitlist subscription collected during fake door beta",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "email": { "type": "string", "format": "email" },
-        "emailHash": { "type": "string" },
-        "selectedPackageId": { "type": ["string", "null"], "enum": ["mini_3", "standard_6", "convenienza_12", null] },
-        "source": { "type": "string", "enum": ["modal", "post_generation", "exhausted"] },
-        "utmSource": { "type": ["string", "null"] },
-        "consentAccepted": { "type": "boolean" },
-        "consentVersion": { "type": "string" },
-        "createdAtMs": { "type": "integer" }
-      },
-      "required": ["id", "email", "emailHash", "source", "consentAccepted", "consentVersion", "createdAtMs"]
     }
   },
   "firestore": {
@@ -709,12 +692,6 @@
         "$ref": "#/entities/FakeDoorTrial"
       },
       "description": "Server-only fake door trial sessions keyed by cs_trial cookie and HMAC IP hash"
-    },
-    "/waitlist_emails/{entryId}": {
-      "schema": {
-        "$ref": "#/entities/WaitlistEmail"
-      },
-      "description": "Server-only optional GDPR waitlist emails collected during fake door beta"
     }
   }
 }

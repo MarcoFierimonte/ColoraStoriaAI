@@ -13,7 +13,6 @@ export {
   type FakeDoorStore,
   type FakeDoorTrialRecord,
   type FakeDoorTrialReservation,
-  type WaitlistEmailRecord,
 } from './fakeDoor.interface.ts';
 export { DefaultFakeDoorService } from './implementations/defaultFakeDoorService.ts';
 export { FirestoreFakeDoorStore } from './implementations/firestoreFakeDoorStore.ts';

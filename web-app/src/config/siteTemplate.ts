@@ -106,23 +106,7 @@ export const SITE_TEMPLATE = {
     exhaustedCard: {
       badge: 'Prova gratuita completata',
       title: 'Hai già utilizzato la tua prova gratuita',
-      body: 'I pacchetti a pagamento non sono ancora attivi. Se vuoi ricevere una sola email quando apriremo gli acquisti, puoi lasciarla qui sotto (facoltativo).',
-    },
-    waitlist: {
-      title: 'Vuoi essere avvisato quando apriamo i pagamenti?',
-      subtitle:
-        'Completamente facoltativo: nessuna newsletter o spam, ti scriviamo una sola volta al lancio.',
-      emailLabel: 'Indirizzo email',
-      emailFormatHint: 'Formato richiesto: nome@dominio.it',
-      emailPlaceholder: 'nome@esempio.it',
-      consentLabel:
-        'Acconsento a ricevere una sola email di notifica quando i pacchetti a pagamento saranno attivi (vedi Privacy).',
-      submitLabel: 'Avvisami al lancio',
-      submittingLabel: 'Salvataggio…',
-      successBanner:
-        'Perfetto! Abbiamo salvato la tua email e ti avviseremo al lancio.',
-      alreadySubscribedBanner:
-        'Questa email è già in lista: ti avviseremo appena apriremo i pagamenti.',
+      body: 'I pacchetti a pagamento non sono ancora attivi. Nel frattempo puoi scaricare subito tutti i disegni dei nostri libri gratuiti oppure tornare a trovarci presto.',
     },
     inviteDiscreetLink: 'Hai già un codice invito?',
     inviteModalTitle: 'Attiva il tuo codice invito',

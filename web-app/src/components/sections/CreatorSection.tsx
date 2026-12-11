@@ -64,7 +64,6 @@ import { FakeDoorBetaModal } from '../FakeDoorBetaModal';
 import { FakeDoorPackagesPicker } from '../FakeDoorPackagesPicker';
 import { FeedbackForm } from '../FeedbackForm';
 import { TURNSTILE_SITE_KEY, TurnstileWidget } from '../TurnstileWidget';
-import { WaitlistEmailBox } from '../WaitlistEmailBox';
 import {
   ModalDialog,
   UiBadge,
@@ -1091,14 +1090,6 @@ export function CreatorSection({
                 </p>
               </div>
 
-              <WaitlistEmailBox
-                selectedPackageId={
-                  fakeDoorTrial?.selectedPackageId ?? selectedPackageId
-                }
-                source="exhausted"
-                utmSource={utmAttribution?.utmSource}
-              />
-
               <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-[var(--cs-border)]/15 pt-3">
                 <a
                   href="#libri-gratuiti"
@@ -1834,16 +1825,6 @@ export function CreatorSection({
                 />
               </UiCard>
             ) : null}
-
-            {result && isFakeDoorVisitor ? (
-              <WaitlistEmailBox
-                selectedPackageId={
-                  fakeDoorTrial?.selectedPackageId ?? selectedPackageId
-                }
-                source="post_generation"
-                utmSource={utmAttribution?.utmSource}
-              />
-            ) : null}
           </div>
           )}
         </div>
@@ -1851,8 +1832,6 @@ export function CreatorSection({
 
       <FakeDoorBetaModal
         open={fakeDoorModalOpen}
-        selectedPackageId={selectedPackageId}
-        utmSource={utmAttribution?.utmSource}
         onConfirmGenerate={() => {
           setFakeDoorModalOpen(false);
           void handleGenerate();

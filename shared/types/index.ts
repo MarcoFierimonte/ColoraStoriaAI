@@ -115,15 +115,11 @@ export {
 export {
   type AdminFakeDoorIntentItem,
   type AdminFakeDoorSummaryResponse,
-  type AdminWaitlistEntry,
   type CreditPackageOption,
   type FakeDoorPackageId,
   type FakeDoorTrialQuota,
   type FakeDoorTrialStatus,
-  type FakeDoorWaitlistSource,
   type RecordFakeDoorIntentRequest,
   type RecordFakeDoorIntentResponse,
-  type SubscribeWaitlistRequest,
-  type SubscribeWaitlistResponse,
 } from './fakeDoor.ts';
 

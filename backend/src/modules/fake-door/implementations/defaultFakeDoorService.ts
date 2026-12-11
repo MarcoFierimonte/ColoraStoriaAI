@@ -1,30 +1,24 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
-import { z } from 'zod';
 import {
   FAKE_DOOR_ADMIN_DEFAULT_LIMIT,
   FAKE_DOOR_ADMIN_MAX_LIMIT,
-  FAKE_DOOR_CONSENT_VERSION,
   FAKE_DOOR_PACKAGE_IDS,
   FAKE_DOOR_TRIAL_MAX_GENERATIONS,
   isAllowedThemeId,
   isColoringAgeGroup,
   isColoringStyleMode,
   isFakeDoorPackageId,
-  isFakeDoorWaitlistSource,
 } from '../../../../../shared/config/index.ts';
 import type {
   AccessSessionResponse,
   AdminFakeDoorIntentItem,
   AdminFakeDoorSummaryResponse,
-  AdminWaitlistEntry,
   ColoringAgeGroup,
   ColoringStyleMode,
   FakeDoorPackageId,
   FakeDoorTrialQuota,
   RecordFakeDoorIntentRequest,
   RecordFakeDoorIntentResponse,
-  SubscribeWaitlistRequest,
-  SubscribeWaitlistResponse,
   ThemeId,
 } from '../../../../../shared/types/index.ts';
 import { getServerConfig, type ServerConfig } from '../../config/index.ts';
@@ -36,14 +30,11 @@ import {
   type FakeDoorStore,
   type FakeDoorTrialRecord,
   type FakeDoorTrialReservation,
-  type WaitlistEmailRecord,
 } from '../fakeDoor.interface.ts';
 
 const TRIAL_COOKIE_NAME = 'cs_trial';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const VALID_DOC_ID = /^[a-zA-Z0-9_-]{1,128}$/;
-const STRICT_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const emailSchema = z.string().email().max(254);
 
 interface SignedTrialCookiePayload {
   t: string;
@@ -132,21 +123,8 @@ function toAdminIntentItem(
   };
 }
 
-function toAdminWaitlistEntry(record: WaitlistEmailRecord): AdminWaitlistEntry {
-  return {
-    id: record.id,
-    email: record.email,
-    selectedPackageId: record.selectedPackageId,
-    source: record.source,
-    utmSource: record.utmSource,
-    consentAccepted: record.consentAccepted,
-    consentVersion: record.consentVersion,
-    createdAtMs: record.createdAtMs,
-  };
-}
-
 /**
- * Default Fake Door beta validation & GDPR waitlist service with signed `cs_trial`
+ * Default Fake Door beta validation service with signed `cs_trial`
  * cookies, HMAC-anonymized IP caps, intent deduplication, and atomic 1-page gift quota.
  */
 export class DefaultFakeDoorService implements FakeDoorService {
@@ -520,69 +498,6 @@ export class DefaultFakeDoorService implements FakeDoorService {
     await this.store.refundTrialGeneration(reservation.trialId);
   }
 
-  async subscribeWaitlist(
-    input: SubscribeWaitlistRequest
-  ): Promise<SubscribeWaitlistResponse> {
-    this.assertEnabled();
-
-    if (input?.consentAccepted !== true) {
-      throw new FakeDoorError(
-        'Conferma il consenso per ricevere l’email quando apriremo i pagamenti.',
-        400,
-        'consent_required'
-      );
-    }
-
-    const rawEmail =
-      typeof input?.email === 'string' ? input.email.trim().toLowerCase() : '';
-    if (
-      !rawEmail ||
-      !emailSchema.safeParse(rawEmail).success ||
-      !STRICT_EMAIL_REGEX.test(rawEmail)
-    ) {
-      throw new FakeDoorError(
-        'Inserisci un indirizzo email valido (es. nome@esempio.it).',
-        400,
-        'validation'
-      );
-    }
-
-    const rawSource =
-      typeof input?.source === 'string' ? input.source.trim() : '';
-    if (!isFakeDoorWaitlistSource(rawSource)) {
-      throw new FakeDoorError('Origine iscrizione non valida.', 400, 'validation');
-    }
-
-    const rawPkg =
-      typeof input?.selectedPackageId === 'string'
-        ? input.selectedPackageId.trim()
-        : '';
-    const selectedPackageId = isFakeDoorPackageId(rawPkg) ? rawPkg : null;
-
-    const emailHash = this.computeHmacHash('email', rawEmail);
-    const id = emailHash.slice(0, 32);
-
-    const record: WaitlistEmailRecord = {
-      id,
-      email: rawEmail,
-      emailHash,
-      selectedPackageId,
-      source: rawSource,
-      utmSource: sanitizeOptionalTag(input?.utmSource),
-      consentAccepted: true,
-      consentVersion: FAKE_DOOR_CONSENT_VERSION,
-      createdAtMs: this.now(),
-    };
-
-    const result = await this.store.upsertWaitlist(record);
-    return {
-      ok: true,
-      id: result.record.id,
-      alreadySubscribed: result.alreadySubscribed,
-      createdAtMs: result.record.createdAtMs,
-    };
-  }
-
   async getAdminSummary(
     limit = FAKE_DOOR_ADMIN_DEFAULT_LIMIT
   ): Promise<AdminFakeDoorSummaryResponse> {
@@ -590,10 +505,9 @@ export class DefaultFakeDoorService implements FakeDoorService {
       ? Math.max(1, Math.min(FAKE_DOOR_ADMIN_MAX_LIMIT, Math.trunc(limit)))
       : FAKE_DOOR_ADMIN_DEFAULT_LIMIT;
 
-    const [intents, trials, waitlist] = await Promise.all([
+    const [intents, trials] = await Promise.all([
       this.store.listIntents(FAKE_DOOR_ADMIN_MAX_LIMIT),
       this.store.listTrials(FAKE_DOOR_ADMIN_MAX_LIMIT),
-      this.store.listWaitlist(FAKE_DOOR_ADMIN_MAX_LIMIT),
     ]);
 
     const packageCounts: Record<FakeDoorPackageId, number> = {
@@ -621,11 +535,6 @@ export class DefaultFakeDoorService implements FakeDoorService {
       0
     );
     const totalUniqueIntents = intents.length;
-    const totalWaitlistEntries = waitlist.length;
-    const intentToWaitlistRate =
-      totalUniqueIntents > 0
-        ? Number(((totalWaitlistEntries / totalUniqueIntents) * 100).toFixed(1))
-        : 0;
 
     const sourceCounts = [...sourceMap.entries()]
       .map(([label, count]) => ({ label, count }))
@@ -637,34 +546,12 @@ export class DefaultFakeDoorService implements FakeDoorService {
         totalUniqueIntents,
         totalTrialsGranted: trials.length,
         totalTrialsUsed,
-        totalWaitlistEntries,
-        intentToWaitlistRate,
         packageCounts,
         modeCounts,
         sourceCounts,
       },
       recentIntents: intents.slice(0, safeLimit).map(toAdminIntentItem),
-      waitlistEntries: waitlist.slice(0, safeLimit).map(toAdminWaitlistEntry),
     };
-  }
-
-  async deleteWaitlistEntry(entryId: string): Promise<void> {
-    const trimmed = typeof entryId === 'string' ? entryId.trim() : '';
-    if (!VALID_DOC_ID.test(trimmed)) {
-      throw new FakeDoorError(
-        'Identificativo iscrizione non valido.',
-        400,
-        'validation'
-      );
-    }
-    const deleted = await this.store.deleteWaitlist(trimmed);
-    if (!deleted) {
-      throw new FakeDoorError(
-        'Iscrizione waitlist non trovata.',
-        404,
-        'not_found'
-      );
-    }
   }
 
   async deleteIntent(intentId: string): Promise<void> {

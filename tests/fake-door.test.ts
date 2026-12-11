@@ -24,7 +24,6 @@ import type {
   AdminFakeDoorSummaryResponse,
   ColoringGenerationResponse,
   RecordFakeDoorIntentResponse,
-  SubscribeWaitlistResponse,
 } from '../shared/types/index.ts';
 
 function extractCookiePair(setCookieHeader: string): string {
@@ -156,71 +155,24 @@ test('DefaultFakeDoorService enforces disabled state, deduplicates intent cookie
   );
   await service.assertCanExportPdf(reqObj);
 
-  // Waitlist consent/validation, case-insensitive deduplication, KPIs, and GDPR deletion
-  await assert.rejects(
-    () =>
-      service.subscribeWaitlist({
-        email: 'parent@example.it',
-        consentAccepted: false,
-        source: 'post_generation',
-      }),
-    (err: unknown) =>
-      err instanceof FakeDoorError &&
-      err.statusCode === 400 &&
-      err.reason === 'consent_required'
-  );
-
-  await assert.rejects(
-    () =>
-      service.subscribeWaitlist({
-        email: 'invalid-email',
-        consentAccepted: true,
-        source: 'post_generation',
-      }),
-    (err: unknown) =>
-      err instanceof FakeDoorError &&
-      err.statusCode === 400 &&
-      err.reason === 'validation'
-  );
-
-  const sub1 = await service.subscribeWaitlist({
-    email: 'Genitore@Example.IT',
-    consentAccepted: true,
-    selectedPackageId: 'convenienza_12',
-    source: 'post_generation',
-    utmSource: 'pinterest',
-  });
-  assert.equal(sub1.alreadySubscribed, false);
-
-  const sub2 = await service.subscribeWaitlist({
-    email: 'genitore@example.it',
-    consentAccepted: true,
-    selectedPackageId: 'standard_6',
-    source: 'exhausted',
-  });
-  assert.equal(sub2.alreadySubscribed, true);
-  assert.equal(sub2.id, sub1.id);
-
+  // Admin summary KPIs and intent deletion
   const summary = await service.getAdminSummary();
   assert.equal(summary.kpis.totalUniqueIntents, 3);
   assert.equal(summary.kpis.totalTrialsGranted, 3);
   assert.equal(summary.kpis.totalTrialsUsed, 1);
-  assert.equal(summary.kpis.totalWaitlistEntries, 1);
   assert.equal(summary.kpis.packageCounts.convenienza_12, 1);
   assert.equal(summary.kpis.packageCounts.standard_6, 1);
   assert.equal(summary.kpis.packageCounts.mini_3, 1);
 
-  await service.deleteWaitlistEntry(sub1.id);
   const intentToRemove = summary.recentIntents[0];
   assert.ok(intentToRemove);
   await service.deleteIntent(intentToRemove.id);
 
   const summaryAfterDelete = await service.getAdminSummary();
-  assert.equal(summaryAfterDelete.kpis.totalWaitlistEntries, 0);
   assert.equal(summaryAfterDelete.kpis.totalUniqueIntents, 2);
 
   await assert.rejects(
-    () => service.deleteWaitlistEntry(sub1.id),
+    () => service.deleteIntent('non-existent-intent'),
     (err: unknown) =>
       err instanceof FakeDoorError &&
       err.statusCode === 404 &&
@@ -399,7 +351,7 @@ test('Fake door HTTP routes cascade auth, filter honeypots, refund on AI failure
     assert.equal(inviteSession.accessSource, 'invite');
     assert.equal(inviteSession.hasAccess, true);
 
-    // 2. Honeypot filtering on /api/fake-door/intent & /waitlist writes nothing
+    // 2. Honeypot filtering on /api/fake-door/intent writes nothing
     const honeypotIntentRes = await fetch(`${baseUrl}/api/fake-door/intent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -495,7 +447,7 @@ test('Fake door HTTP routes cascade auth, filter honeypots, refund on AI failure
     assert.equal(pdfRes.status, 200);
     assert.equal(pdfRes.headers.get('content-type'), 'application/pdf');
 
-    // 8. Public waitlist subscription
+    // 8. Public waitlist endpoint is removed (returns 404)
     const waitlistRes = await fetch(`${baseUrl}/api/fake-door/waitlist`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -507,10 +459,7 @@ test('Fake door HTTP routes cascade auth, filter honeypots, refund on AI failure
         utmSource: 'instagram',
       }),
     });
-    assert.equal(waitlistRes.status, 201);
-    const waitlistBody =
-      (await waitlistRes.json()) as SubscribeWaitlistResponse;
-    assert.equal(waitlistBody.ok, true);
+    assert.equal(waitlistRes.status, 404);
 
     // 9. Admin endpoints require authenticated admin
     const unauthAdminRes = await fetch(`${baseUrl}/api/admin/fake-door/summary`);
@@ -529,16 +478,16 @@ test('Fake door HTTP routes cascade auth, filter honeypots, refund on AI failure
       (await adminSummaryRes.json()) as AdminFakeDoorSummaryResponse;
     assert.equal(adminSummary.kpis.totalUniqueIntents, 1);
     assert.equal(adminSummary.kpis.totalTrialsUsed, 1);
-    assert.equal(adminSummary.kpis.totalWaitlistEntries, 1);
+    assert.equal(adminSummary.recentIntents.length, 1);
 
-    const delWaitlistRes = await fetch(
-      `${baseUrl}/api/admin/fake-door/waitlist/${waitlistBody.id}`,
+    const delIntentRes = await fetch(
+      `${baseUrl}/api/admin/fake-door/intents/${adminSummary.recentIntents[0]!.id}`,
       {
         method: 'DELETE',
         headers: { Authorization: 'Bearer admin-token' },
       }
     );
-    assert.equal(delWaitlistRes.status, 200);
+    assert.equal(delIntentRes.status, 200);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
