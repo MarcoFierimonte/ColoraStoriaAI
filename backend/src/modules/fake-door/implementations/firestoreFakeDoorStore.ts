@@ -271,4 +271,28 @@ export class FirestoreFakeDoorStore implements FakeDoorStore {
     await docRef.delete();
     return true;
   }
+
+  private async deleteCollectionDocs(collectionName: string): Promise<number> {
+    const db = this.getDb();
+    let deleted = 0;
+    while (true) {
+      const snap = await db.collection(collectionName).limit(450).get();
+      if (snap.empty) break;
+      const batch = db.batch();
+      for (const doc of snap.docs) {
+        batch.delete(doc.ref);
+      }
+      await batch.commit();
+      deleted += snap.size;
+    }
+    return deleted;
+  }
+
+  async clearAll(): Promise<{ deletedIntents: number; deletedTrials: number }> {
+    const [deletedIntents, deletedTrials] = await Promise.all([
+      this.deleteCollectionDocs(INTENTS_COLLECTION),
+      this.deleteCollectionDocs(TRIALS_COLLECTION),
+    ]);
+    return { deletedIntents, deletedTrials };
+  }
 }

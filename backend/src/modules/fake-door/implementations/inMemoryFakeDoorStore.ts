@@ -105,4 +105,12 @@ export class InMemoryFakeDoorStore implements FakeDoorStore {
   async deleteIntent(intentId: string): Promise<boolean> {
     return this.intents.delete(intentId);
   }
+
+  async clearAll(): Promise<{ deletedIntents: number; deletedTrials: number }> {
+    const deletedIntents = this.intents.size;
+    const deletedTrials = this.trials.size;
+    this.intents.clear();
+    this.trials.clear();
+    return { deletedIntents, deletedTrials };
+  }
 }

@@ -11,7 +11,7 @@ export const LEGAL_ROUTES: Record<
     label: 'Contatti',
     title: 'Contatti',
     paragraphs: [
-      `Per domande, supporto o per richiedere un accesso alla beta privata puoi scrivere a ${ORDER_CONFIG.supportEmail}.`,
+      `Per domande, supporto o segnalazioni su ColoraRicordi puoi scrivere a ${ORDER_CONFIG.supportEmail}.`,
       'Titolare del trattamento: Marco Fierimonte (Italia).',
     ],
   },

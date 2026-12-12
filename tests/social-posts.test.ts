@@ -432,7 +432,10 @@ test('Admin /api/admin/social-posts routes enforce auth & privacy, compose 1000x
     ).post;
     assert.equal(createdBa.kind, 'before_after');
     assert.equal(createdBa.status, 'ready');
-    assert.equal(createdBa.destinationUrl, 'https://coloraricordi.it/#crea');
+    assert.equal(
+      createdBa.destinationUrl,
+      'https://coloraricordi.it/?utm_source=pinterest&utm_medium=social&utm_campaign=prima-dopo#crea'
+    );
     assert.equal(createdBa.pinWidth, 1000);
     assert.equal(createdBa.pinHeight, 1500);
     assert.ok(createdBa.previewDataUrl?.startsWith('data:image/webp;base64,'));
@@ -468,7 +471,7 @@ test('Admin /api/admin/social-posts routes enforce auth & privacy, compose 1000x
     assert.equal(createdFd.kind, 'free_drawing');
     assert.equal(
       createdFd.destinationUrl,
-      'https://coloraricordi.it/#libri-gratuiti'
+      'https://coloraricordi.it/?utm_source=pinterest&utm_medium=social&utm_campaign=disegni-gratis#libri-gratuiti'
     );
 
     // 7. Create custom_upload via multipart/form-data
@@ -495,7 +498,10 @@ test('Admin /api/admin/social-posts routes enforce auth & privacy, compose 1000x
       (await uploadRes.json()) as AdminSocialPostDetailResponse
     ).post;
     assert.equal(uploadedPost.sourceKind, 'custom_upload');
-    assert.equal(uploadedPost.destinationUrl, 'https://coloraricordi.it/#crea');
+    assert.equal(
+      uploadedPost.destinationUrl,
+      'https://coloraricordi.it/?utm_source=pinterest&utm_medium=social&utm_campaign=prima-dopo#crea'
+    );
 
     // 8. PATCH updates SEO fields, recomposes Pin when overlayHeadline changes, and marks published
     const patchRes = await fetch(`${base}/${createdBa.id}`, {

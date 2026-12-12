@@ -11,6 +11,7 @@ export type {
   FakeDoorTrialStatus,
   RecordFakeDoorIntentRequest,
   RecordFakeDoorIntentResponse,
+  ResetFakeDoorMetricsResponse,
 } from '../../../../shared/types/index.ts';
 export {
   FakeDoorApiError,

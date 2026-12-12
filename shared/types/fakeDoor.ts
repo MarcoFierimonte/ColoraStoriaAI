@@ -77,3 +77,9 @@ export interface AdminFakeDoorSummaryResponse {
   };
   recentIntents: AdminFakeDoorIntentItem[];
 }
+
+export interface ResetFakeDoorMetricsResponse {
+  ok: true;
+  deletedIntents: number;
+  deletedTrials: number;
+}

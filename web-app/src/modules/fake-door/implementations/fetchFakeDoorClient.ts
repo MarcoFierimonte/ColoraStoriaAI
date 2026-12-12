@@ -2,6 +2,7 @@ import type {
   AdminFakeDoorSummaryResponse,
   RecordFakeDoorIntentRequest,
   RecordFakeDoorIntentResponse,
+  ResetFakeDoorMetricsResponse,
 } from '../../../../../shared/types/index.ts';
 import {
   FakeDoorApiError,
@@ -93,5 +94,20 @@ export class FetchFakeDoorClient implements FakeDoorApiClient {
       res,
       'Impossibile eliminare l’evento di intento.'
     );
+  }
+
+  async resetMetrics(idToken: string): Promise<ResetFakeDoorMetricsResponse> {
+    const res = await fetch(`${this.baseUrl}/admin/fake-door/metrics`, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+      },
+    });
+    await throwIfError(
+      res,
+      'Impossibile azzerare le metriche fake door.'
+    );
+    return (await res.json()) as ResetFakeDoorMetricsResponse;
   }
 }

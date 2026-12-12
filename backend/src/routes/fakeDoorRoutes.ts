@@ -181,5 +181,19 @@ export function createAdminFakeDoorRouter(
     }
   });
 
+  router.delete('/metrics', async (_req: Request, res: Response) => {
+    try {
+      const result = await service.resetMetrics();
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(result);
+    } catch (error) {
+      handleFakeDoorRouteError(
+        res,
+        error,
+        'Impossibile azzerare le metriche fake door.'
+      );
+    }
+  });
+
   return router;
 }

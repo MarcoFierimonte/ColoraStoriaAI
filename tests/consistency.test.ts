@@ -1110,5 +1110,12 @@ test('Fake Door launch removes top hero beta banner and gates beta invite UI beh
     'utf8'
   );
   assert.match(creatorSrc, /betaInvitesEnabled[\s\S]*inviteDiscreetLink/);
+
+  const adminFakeDoorSrc = fs.readFileSync(
+    path.join(ROOT_DIR, 'web-app', 'src', 'components', 'AdminFakeDoorPanel.tsx'),
+    'utf8'
+  );
+  assert.match(adminFakeDoorSrc, /Azzera metriche/);
+  assert.match(adminFakeDoorSrc, /resetMetrics/);
 });
 

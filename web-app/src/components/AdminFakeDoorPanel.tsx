@@ -13,7 +13,7 @@ import {
   type AdminFakeDoorSummaryResponse,
   type FakeDoorPackageId,
 } from '../modules/fake-door';
-import { UiBadge, UiButton, UiCard, UiIcon } from './ui';
+import { ModalDialog, UiBadge, UiButton, UiCard, UiIcon } from './ui';
 
 function formatDateTime(ms: number): string {
   return new Intl.DateTimeFormat('it-IT', {
@@ -54,6 +54,8 @@ export function AdminFakeDoorPanel() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
 
   const idTokenRef = useRef<string | null>(idToken);
   useEffect(() => {
@@ -114,6 +116,33 @@ export function AdminFakeDoorPanel() {
     }
   };
 
+  const handleResetMetrics = async () => {
+    setIsResetting(true);
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      const token = await getFreshToken();
+      if (!token) {
+        setErrorMsg('Token amministratore non disponibile.');
+        return;
+      }
+      const res = await fakeDoorApiClient.resetMetrics(token);
+      setResetModalOpen(false);
+      setStatusMsg(
+        `Metriche azzerate: eliminati ${res.deletedIntents} intenti e ${res.deletedTrials} prove.`
+      );
+      await loadSummary();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Impossibile azzerare le metriche Fake Door.'
+      );
+    } finally {
+      setIsResetting(false);
+    }
+  };
+
   const handleExportCsv = () => {
     if (!summary) return;
     const headers = [
@@ -171,6 +200,12 @@ export function AdminFakeDoorPanel() {
   };
 
   const kpis = summary?.kpis;
+  const hasAnyMetrics = Boolean(
+    kpis &&
+      (kpis.totalUniqueIntents > 0 ||
+        kpis.totalTrialsGranted > 0 ||
+        kpis.totalTrialsUsed > 0)
+  );
   const maxPackageCount = kpis
     ? Math.max(
         1,
@@ -201,15 +236,27 @@ export function AdminFakeDoorPanel() {
           </p>
         </div>
 
-        <UiButton
-          variant="secondary"
-          size="compact"
-          loading={isLoading}
-          onClick={() => void loadSummary()}
-        >
-          <UiIcon icon={RefreshCw} size="xs" />
-          <span>Aggiorna</span>
-        </UiButton>
+        <div className="flex flex-wrap items-center gap-2">
+          <UiButton
+            variant="secondary"
+            size="compact"
+            loading={isLoading}
+            disabled={isResetting}
+            onClick={() => void loadSummary()}
+          >
+            <UiIcon icon={RefreshCw} size="xs" />
+            <span>Aggiorna</span>
+          </UiButton>
+          <UiButton
+            variant="secondary"
+            size="compact"
+            disabled={!hasAnyMetrics || isLoading || isResetting}
+            onClick={() => setResetModalOpen(true)}
+          >
+            <UiIcon icon={Trash2} size="xs" />
+            <span>Azzera metriche</span>
+          </UiButton>
+        </div>
       </div>
 
       {errorMsg ? (
@@ -447,6 +494,55 @@ export function AdminFakeDoorPanel() {
           </UiCard>
         </>
       ) : null}
+
+      <ModalDialog
+        open={resetModalOpen}
+        title="Azzerare le metriche Fake Door?"
+        titleAs="h1"
+        closeLabel="Chiudi finestra azzeramento metriche"
+        onRequestClose={() => {
+          if (!isResetting) setResetModalOpen(false);
+        }}
+      >
+        {resetModalOpen ? (
+          <div className="px-4 pb-[calc(20px+env(safe-area-inset-bottom,0px))] pt-1 space-y-4 text-left">
+            <UiCard tone="danger" padding="compact" elevation="flat">
+              <p className="text-sm font-bold leading-relaxed">
+                Questa azione elimina definitivamente tutti gli intenti
+                registrati ({kpis?.totalUniqueIntents ?? 0}) e azzera i contatori
+                di prove concesse ({kpis?.totalTrialsGranted ?? 0}) e prove
+                usate ({kpis?.totalTrialsUsed ?? 0}).
+              </p>
+            </UiCard>
+            <p className="text-xs font-medium text-[var(--cs-ink-muted)] leading-relaxed">
+              Utile per ripartire da zero dopo i test interni prima di lanciare
+              i Pin su Pinterest. L’operazione non è reversibile.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <UiButton
+                type="button"
+                variant="yellow"
+                loading={isResetting}
+                disabled={isResetting}
+                onClick={() => void handleResetMetrics()}
+                className="flex-1 justify-center"
+              >
+                <UiIcon icon={Trash2} size="xs" />
+                <span>Sì, azzera tutto</span>
+              </UiButton>
+              <UiButton
+                type="button"
+                variant="secondary"
+                size="compact"
+                disabled={isResetting}
+                onClick={() => setResetModalOpen(false)}
+              >
+                Annulla
+              </UiButton>
+            </div>
+          </div>
+        ) : null}
+      </ModalDialog>
     </div>
   );
 }

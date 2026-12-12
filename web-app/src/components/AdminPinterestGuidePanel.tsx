@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  AlertTriangle,
   ArrowRight,
   BookMarked,
   CalendarClock,
@@ -241,84 +240,71 @@ export function AdminPinterestGuidePanel({
         </div>
       </UiCard>
 
-      {/* Section 2: Prerequisiti importanti prima del traffico pubblico */}
-      <UiCard tone="yellow" padding="default" elevation="sm" className="space-y-3.5">
+      {/* Section 2: Stato tecnico pre-lancio */}
+      <UiCard tone="mint" padding="default" elevation="sm" className="space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <UiIcon icon={Globe} size="md" />
             <h4 className="text-base font-bold text-[var(--cs-ink)]">
-              2. Cosa controllare prima di portare traffico pubblico (Dominio,
-              robots.txt &amp; Beta)
+              2. Stato tecnico pre-lancio (Dominio, robots.txt &amp; Fake Door)
             </h4>
           </div>
-          <UiBadge tone="white">Importante pre-lancio</UiBadge>
+          <UiBadge tone="white">Pronto al lancio</UiBadge>
         </div>
 
         <div className="space-y-3 text-xs sm:text-sm text-[var(--cs-ink)] leading-relaxed">
           <div className="flex items-start gap-2.5">
-            <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
+            <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
             <div>
               <p className="font-bold">
-                1. Dominio proprio (coloraricordi.it) al posto dell’URL{' '}
-                <code className="font-mono-num">*.run.app</code>
+                1. Dominio proprio (<code className="font-mono-num">coloraricordi.it</code>) attivo in HTTPS
               </p>
               <p className="text-[var(--cs-ink-muted)]">
-                Un indirizzo tecnico come{' '}
-                <code className="font-mono-num">...-ew.a.run.app</code> riduce
-                la fiducia dei genitori, stona con la firma{' '}
-                <code className="font-mono-num">coloraricordi.it</code> stampata
-                sul Pin, impedisce la rivendicazione ufficiale del sito e resta
-                bloccato nei Pin salvati da altri utenti anche dopo un cambio
-                dominio. Un dominio <code className="font-mono-num">.it</code>{' '}
-                costa <strong>~6–15 €/anno</strong> e su Cloud Run (
-                <code className="font-mono-num">europe-west1</code>) il{' '}
-                <em>Domain Mapping</em> è gratuito. Se vuoi solo fare pratica
-                oggi a <strong>0 €</strong>, crea l’account e carica i Pin di
-                prova in una <strong>bacheca segreta</strong> visibile solo a
-                te.
+                Il dominio apex{' '}
+                <code className="font-mono-num">https://coloraricordi.it</code> è
+                attivo con redirect canonico automatico da{' '}
+                <code className="font-mono-num">www.</code> e variabile{' '}
+                <code className="font-mono-num">APP_BASE_URL</code> configurata:
+                ogni Pin mostra e linka il dominio ufficiale, pronto per la
+                rivendicazione su Pinterest Business.
               </p>
             </div>
           </div>
 
           <div className="flex items-start gap-2.5">
-            <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
+            <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
             <div>
               <p className="font-bold">
-                2. Sblocco di <code className="font-mono-num">robots.txt</code>{' '}
-                al lancio pubblico
+                2. Indicizzazione <code className="font-mono-num">robots.txt</code>{' '}
+                e <code className="font-mono-num">sitemap.xml</code> aperta
               </p>
               <p className="text-[var(--cs-ink-muted)]">
-                Finché siamo in beta privata,{' '}
                 <code className="font-mono-num">web-app/public/robots.txt</code>{' '}
-                imposta <code className="font-mono-num">Disallow: /</code>,
-                bloccando sia Google sia <strong>Pinterestbot</strong>. Prima di
-                pubblicare i Pin definitivi, andrà aperto con{' '}
-                <code className="font-mono-num">Allow: /</code> (mantenendo
-                esclusi solo <code className="font-mono-num">/admin</code> e{' '}
-                <code className="font-mono-num">/api</code>) e configurata la
-                variabile <code className="font-mono-num">APP_BASE_URL</code>.
+                consente la scansione pubblica (<code className="font-mono-num">Allow: /</code>,
+                escludendo solo <code className="font-mono-num">/admin</code> e{' '}
+                <code className="font-mono-num">/api</code>), così{' '}
+                <strong>Google</strong> e <strong>Pinterestbot</strong> possono
+                leggere anteprima, titolo e descrizione della pagina.
               </p>
             </div>
           </div>
 
           <div className="flex items-start gap-2.5">
-            <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
+            <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
             <div>
               <p className="font-bold">
-                3. Coerenza con lo stato Beta su invito (
-                <code className="font-mono-num">inviteRequired</code>)
+                3. Validazione pubblica Fake Door attiva con link UTM automatici
               </p>
               <p className="text-[var(--cs-ink-muted)]">
-                Finché <code className="font-mono-num">/#crea</code> richiede
-                un codice invito, chi clicca un Pin <em>Prima → Dopo</em>{' '}
-                aspettandosi <em>«prova subito gratis»</em> troverà il blocco
-                invito. In questa fase i Pin{' '}
-                <strong>Disegno Gratuito</strong> verso{' '}
-                <code className="font-mono-num">/#libri-gratuiti</code> (già
-                aperto a tutti senza invito) convertono senza attrito; per i Pin{' '}
-                <em>Prima → Dopo</em> conviene modificare la descrizione
-                scrivendo onestamente{' '}
-                <em>«Richiedi l’accesso gratuito alla beta»</em>.
+                I visitatori che arrivano da Pinterest possono caricare subito
+                una foto in <code className="font-mono-num">/#crea</code> o
+                scaricare gratis da{' '}
+                <code className="font-mono-num">/#libri-gratuiti</code> senza
+                codice invito. Tutti i link generati nel Preparatore Pin includono
+                automaticamente{' '}
+                <code className="font-mono-num">?utm_source=pinterest&amp;utm_medium=social</code>{' '}
+                per misurare i clic reali in{' '}
+                <code className="font-mono-num">/admin?tab=fake-door</code>.
               </p>
             </div>
           </div>

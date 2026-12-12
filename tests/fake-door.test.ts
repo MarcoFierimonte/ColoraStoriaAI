@@ -24,6 +24,7 @@ import type {
   AdminFakeDoorSummaryResponse,
   ColoringGenerationResponse,
   RecordFakeDoorIntentResponse,
+  ResetFakeDoorMetricsResponse,
 } from '../shared/types/index.ts';
 
 function extractCookiePair(setCookieHeader: string): string {
@@ -179,6 +180,18 @@ test('DefaultFakeDoorService enforces disabled state, deduplicates intent cookie
       err.statusCode === 404 &&
       err.reason === 'not_found'
   );
+
+  // Admin resetMetrics clears all intents and trials
+  const resetResult = await service.resetMetrics();
+  assert.equal(resetResult.ok, true);
+  assert.equal(resetResult.deletedIntents, 2);
+  assert.equal(resetResult.deletedTrials, 3);
+
+  const summaryAfterReset = await service.getAdminSummary();
+  assert.equal(summaryAfterReset.kpis.totalUniqueIntents, 0);
+  assert.equal(summaryAfterReset.kpis.totalTrialsGranted, 0);
+  assert.equal(summaryAfterReset.kpis.totalTrialsUsed, 0);
+  assert.equal(summaryAfterReset.recentIntents.length, 0);
 });
 
 test('Fake door HTTP routes cascade auth, filter honeypots, refund on AI failure, and enforce admin permissions', async () => {
@@ -491,6 +504,46 @@ test('Fake door HTTP routes cascade auth, filter honeypots, refund on AI failure
       }
     );
     assert.equal(delIntentRes.status, 200);
+
+    // 10. Reset metrics endpoint requires admin auth and clears all KPIs
+    const unauthResetRes = await fetch(
+      `${baseUrl}/api/admin/fake-door/metrics`,
+      { method: 'DELETE' }
+    );
+    assert.equal(unauthResetRes.status, 401);
+
+    const nonAdminResetRes = await fetch(
+      `${baseUrl}/api/admin/fake-door/metrics`,
+      {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer user-token' },
+      }
+    );
+    assert.equal(nonAdminResetRes.status, 403);
+
+    const adminResetRes = await fetch(
+      `${baseUrl}/api/admin/fake-door/metrics`,
+      {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer admin-token' },
+      }
+    );
+    assert.equal(adminResetRes.status, 200);
+    const adminReset =
+      (await adminResetRes.json()) as ResetFakeDoorMetricsResponse;
+    assert.equal(adminReset.ok, true);
+    assert.equal(adminReset.deletedTrials, 1);
+
+    const postResetSummaryRes = await fetch(
+      `${baseUrl}/api/admin/fake-door/summary`,
+      { headers: { Authorization: 'Bearer admin-token' } }
+    );
+    const postResetSummary =
+      (await postResetSummaryRes.json()) as AdminFakeDoorSummaryResponse;
+    assert.equal(postResetSummary.kpis.totalUniqueIntents, 0);
+    assert.equal(postResetSummary.kpis.totalTrialsGranted, 0);
+    assert.equal(postResetSummary.kpis.totalTrialsUsed, 0);
+    assert.equal(postResetSummary.recentIntents.length, 0);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }

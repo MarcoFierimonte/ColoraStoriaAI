@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PDFDocument } from 'pdf-lib';
+import zlib from 'node:zlib';
+import { PDFDocument, PDFRawStream } from 'pdf-lib';
 import sharp from 'sharp';
 import {
   PrintPdfError,
@@ -61,4 +62,59 @@ test('SharpPdfLibGenerator supports SVG data URLs and rejects invalid payloads',
     () => generator.generatePdf({ imageDataUrl: 'https://example.com/x.png', layout: '1-up' }),
     (err: unknown) => err instanceof PrintPdfError && err.statusCode === 400
   );
+});
+
+function readInflatedPdfContentStreams(doc: PDFDocument): string {
+  const chunks: string[] = [];
+  for (const [, obj] of doc.context.enumerateIndirectObjects()) {
+    if (obj instanceof PDFRawStream) {
+      try {
+        chunks.push(zlib.inflateSync(obj.contents).toString('latin1'));
+      } catch {
+        // Non-deflate or non-text streams are ignored
+      }
+    }
+  }
+  return chunks.join('\n');
+}
+
+const EXPECTED_FOOTER_HEX = Buffer.from(
+  'Creato con ColoraRicordi · coloraricordi.it',
+  'latin1'
+)
+  .toString('hex')
+  .toUpperCase();
+
+test('SharpPdfLibGenerator generates multi-page book PDFs with brand footer text', async () => {
+  const samplePng = await sharp({
+    create: {
+      width: 600,
+      height: 800,
+      channels: 3,
+      background: { r: 255, g: 255, b: 255 },
+    },
+  })
+    .png()
+    .toBuffer();
+
+  const dataUrl = `data:image/png;base64,${samplePng.toString('base64')}`;
+  const single = await generator.generatePdf({ imageDataUrl: dataUrl, layout: '1-up' });
+  const singleDoc = await PDFDocument.load(single.pdfBuffer);
+  assert.equal(singleDoc.getPageCount(), 1);
+  const singleStreams = readInflatedPdfContentStreams(singleDoc);
+  assert.ok(singleStreams.includes('/Helvetica-'));
+  assert.ok(singleStreams.includes(EXPECTED_FOOTER_HEX));
+
+  const book = await generator.generateBookPdf({
+    bookTitle: 'Animali della fattoria',
+    filenameSlug: 'animali-fattoria',
+    pagesDataUrls: [dataUrl, dataUrl],
+  });
+  assert.equal(book.filename, 'coloraricordi-animali-fattoria.pdf');
+  assert.equal(book.pageCount, 2);
+  const bookDoc = await PDFDocument.load(book.pdfBuffer);
+  assert.equal(bookDoc.getPageCount(), 2);
+  const bookStreams = readInflatedPdfContentStreams(bookDoc);
+  const footerMatches = bookStreams.match(new RegExp(EXPECTED_FOOTER_HEX, 'g')) ?? [];
+  assert.equal(footerMatches.length, 2);
 });

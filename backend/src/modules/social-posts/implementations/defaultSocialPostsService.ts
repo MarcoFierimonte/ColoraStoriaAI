@@ -77,8 +77,8 @@ function deriveBrandDomain(baseUrl: string): string {
 
 function buildDestinationUrl(baseUrl: string, kind: SocialPostKind): string {
   return kind === 'before_after'
-    ? `${baseUrl}/#crea`
-    : `${baseUrl}/#libri-gratuiti`;
+    ? `${baseUrl}/?utm_source=pinterest&utm_medium=social&utm_campaign=prima-dopo#crea`
+    : `${baseUrl}/?utm_source=pinterest&utm_medium=social&utm_campaign=disegni-gratis#libri-gratuiti`;
 }
 
 function hasPersonHint(title: string, category?: LandingExampleCategory): boolean {

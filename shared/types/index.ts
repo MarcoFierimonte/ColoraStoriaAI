@@ -121,5 +121,6 @@ export {
   type FakeDoorTrialStatus,
   type RecordFakeDoorIntentRequest,
   type RecordFakeDoorIntentResponse,
+  type ResetFakeDoorMetricsResponse,
 } from './fakeDoor.ts';
 

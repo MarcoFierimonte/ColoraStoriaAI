@@ -1,4 +1,10 @@
-import { PDFDocument, rgb, type PDFPage } from 'pdf-lib';
+import {
+  PDFDocument,
+  StandardFonts,
+  rgb,
+  type PDFFont,
+  type PDFPage,
+} from 'pdf-lib';
 import sharp from 'sharp';
 import type { PrintPdfLayout } from '../../../../../shared/types/index.ts';
 import {
@@ -18,6 +24,9 @@ const SAFE_MARGIN_PT = 12 * MM_TO_PT; // 12 mm safe home-printer margin (~34.02 
 const CELL_GAP_PT = 10 * MM_TO_PT; // 10 mm gap between copies (~28.35 pt)
 const PRINT_DPI = 300;
 const MAX_DECODED_IMAGE_BYTES = 16 * 1024 * 1024;
+const PDF_FOOTER_TEXT = 'Creato con ColoraRicordi · coloraricordi.it';
+const PDF_FOOTER_FONT_SIZE_PT = 8;
+const PDF_FOOTER_Y_PT = 15;
 
 interface ParsedDataUrl {
   mimeType: string;
@@ -155,6 +164,20 @@ function drawCutGuides(page: PDFPage, geometry: LayoutGeometry) {
   }
 }
 
+function drawBrandFooter(page: PDFPage, font: PDFFont, pageWidthPt: number) {
+  const textWidth = font.widthOfTextAtSize(
+    PDF_FOOTER_TEXT,
+    PDF_FOOTER_FONT_SIZE_PT
+  );
+  page.drawText(PDF_FOOTER_TEXT, {
+    x: Math.max(SAFE_MARGIN_PT, (pageWidthPt - textWidth) / 2),
+    y: PDF_FOOTER_Y_PT,
+    size: PDF_FOOTER_FONT_SIZE_PT,
+    font,
+    color: rgb(0.45, 0.45, 0.45),
+  });
+}
+
 function sanitizeBookFilenameSlug(raw?: string): string {
   const normalized = (raw ?? '')
     .normalize('NFKD')
@@ -232,6 +255,7 @@ export class SharpPdfLibGenerator implements PrintPdfGenerator {
     pdfDoc.setCreator('ColoraRicordi Print Engine');
     pdfDoc.setProducer('ColoraRicordi');
 
+    const footerFont = await pdfDoc.embedFont(StandardFonts.Helvetica);
     const page = pdfDoc.addPage([geometry.pageWidthPt, geometry.pageHeightPt]);
     const embeddedImage = await pdfDoc.embedPng(masteredPng);
 
@@ -267,6 +291,7 @@ export class SharpPdfLibGenerator implements PrintPdfGenerator {
     }
 
     drawCutGuides(page, geometry);
+    drawBrandFooter(page, footerFont, geometry.pageWidthPt);
 
     const pdfBytes = await pdfDoc.save();
     return {
@@ -299,6 +324,7 @@ export class SharpPdfLibGenerator implements PrintPdfGenerator {
     pdfDoc.setTitle(`ColoraRicordi - ${safeTitle}`);
     pdfDoc.setCreator('ColoraRicordi Print Engine');
     pdfDoc.setProducer('ColoraRicordi');
+    const footerFont = await pdfDoc.embedFont(StandardFonts.Helvetica);
 
     for (const pageDataUrl of input.pagesDataUrls) {
       const masteredPng = await this.masterImageForCell(
@@ -324,6 +350,7 @@ export class SharpPdfLibGenerator implements PrintPdfGenerator {
         width: drawWidth,
         height: drawHeight,
       });
+      drawBrandFooter(page, footerFont, geometry.pageWidthPt);
     }
 
     const slug = sanitizeBookFilenameSlug(input.filenameSlug ?? input.bookTitle);

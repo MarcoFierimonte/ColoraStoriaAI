@@ -6,6 +6,7 @@ import type {
   FakeDoorTrialQuota,
   RecordFakeDoorIntentRequest,
   RecordFakeDoorIntentResponse,
+  ResetFakeDoorMetricsResponse,
   ThemeId,
 } from '../../../../shared/types/index.ts';
 
@@ -86,6 +87,7 @@ export interface FakeDoorStore {
   createIntent(record: FakeDoorIntentRecord): Promise<FakeDoorIntentRecord>;
   listIntents(limit: number): Promise<FakeDoorIntentRecord[]>;
   deleteIntent(intentId: string): Promise<boolean>;
+  clearAll(): Promise<{ deletedIntents: number; deletedTrials: number }>;
 }
 
 export interface FakeDoorService {
@@ -110,4 +112,5 @@ export interface FakeDoorService {
   ): Promise<void>;
   getAdminSummary(limit?: number): Promise<AdminFakeDoorSummaryResponse>;
   deleteIntent(intentId: string): Promise<void>;
+  resetMetrics(): Promise<ResetFakeDoorMetricsResponse>;
 }

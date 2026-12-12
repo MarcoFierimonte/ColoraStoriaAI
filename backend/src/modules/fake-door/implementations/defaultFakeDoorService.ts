@@ -19,6 +19,7 @@ import type {
   FakeDoorTrialQuota,
   RecordFakeDoorIntentRequest,
   RecordFakeDoorIntentResponse,
+  ResetFakeDoorMetricsResponse,
   ThemeId,
 } from '../../../../../shared/types/index.ts';
 import { getServerConfig, type ServerConfig } from '../../config/index.ts';
@@ -569,5 +570,14 @@ export class DefaultFakeDoorService implements FakeDoorService {
     if (!deleted) {
       throw new FakeDoorError('Intento non trovato.', 404, 'not_found');
     }
+  }
+
+  async resetMetrics(): Promise<ResetFakeDoorMetricsResponse> {
+    const { deletedIntents, deletedTrials } = await this.store.clearAll();
+    return {
+      ok: true,
+      deletedIntents,
+      deletedTrials,
+    };
   }
 }
