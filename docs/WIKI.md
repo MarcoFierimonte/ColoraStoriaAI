@@ -243,9 +243,9 @@ Guida rapida, chiara e senza gergo inutile per capire **cos’è**, **a cosa ser
 - **Cos’è:** Il runner di test integrato in Node.js (`node:test`) verifica senza librerie extra validazione upload (magic bytes e dimensioni), configurazione Zod, auth admin, provider registry, coerenza dei temi tra `shared/config`, `prompts/` e `firestore.rules`, nonché contrasti WCAG 2.1, allineamento tra `theme.css` e `DESIGN.md`, supporto `forced-colors` e assenza di override Tailwind `!important` (`tests/design-system.test.ts`). **GitHub Actions** e **Dependabot** automatizzano questi controlli e gli aggiornamenti di sicurezza su ogni modifica.
 - **Come e dov’è usato:** `tests/*.test.ts` (eseguiti con `npm test`), `.github/workflows/ci.yml` e `.github/dependabot.yml`.
 
-### Docker Multi-Stage (`Dockerfile`) & `npm` con `package-lock.json`
-- **Cos’è:** Il `Dockerfile` crea un’immagine di produzione leggera e isolata (`node:24-slim`) compilando prima il frontend (con eventuale `--build-arg VITE_TURNSTILE_SITE_KEY=...` per il widget Turnstile) e installando poi solo le dipendenze necessarie a runtime (`npm ci --omit=dev`), eseguendo l’app con utente non privilegiato (`USER node`). Tutto il progetto usa `npm` e `package-lock.json` come unico package manager.
-- **Come e dov’è usato:** Nella root (`Dockerfile`, `.dockerignore`, `package.json`, `package-lock.json`), pronto per il deploy su Cloud Run Free Tier documentato in `README.md`.
+### Docker Multi-Stage (`Dockerfile`), `cloudbuild.yaml` & `npm` con `package-lock.json`
+- **Cos’è:** Il `Dockerfile` crea un’immagine di produzione leggera e isolata (`node:24-slim`) compilando prima il frontend (con eventuale `--build-arg VITE_TURNSTILE_SITE_KEY=...`, passato in Cloud Build tramite `cloudbuild.yaml` e `--substitutions=_VITE_TURNSTILE_SITE_KEY=...`, per il widget Turnstile) e installando poi solo le dipendenze necessarie a runtime (`npm ci --omit=dev`), eseguendo l’app con utente non privilegiato (`USER node`). Tutto il progetto usa `npm` e `package-lock.json` come unico package manager.
+- **Come e dov’è usato:** Nella root (`Dockerfile`, `cloudbuild.yaml`, `.dockerignore`, `package.json`, `package-lock.json`), pronto per il deploy su Cloud Run Free Tier documentato in `README.md` e `infra/README.md`.
 
 ### Infrastructure as Code (`infra/`, Terraform)
 - **Cos’è:** Lo standard universale per definire e ricreare risorse cloud tramite codice dichiarativo e versionabile, senza dipendere da configurazioni manuali nella console web.

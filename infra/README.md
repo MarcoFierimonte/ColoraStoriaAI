@@ -83,18 +83,19 @@ terraform apply
 ---
 
 ### 3. Compila e Invia l’Immagine Docker
-Dalla **root del repository**:
+Dalla **root del repository** (passando `_VITE_TURNSTILE_SITE_KEY` tramite `cloudbuild.yaml` se Cloudflare Turnstile è attivo):
 ```bash
 gcloud builds submit \
   --project="IL_TUO_PROJECT_ID" \
   --region=europe-west1 \
-  --tag="europe-west1-docker.pkg.dev/IL_TUO_PROJECT_ID/colorastoria-repo/colorastoria:latest" \
+  --config=cloudbuild.yaml \
+  --substitutions=_VITE_TURNSTILE_SITE_KEY="0x4..." \
   .
 
 gcloud run services update colorastoria \
   --project="IL_TUO_PROJECT_ID" \
   --region=europe-west1 \
-  --image="europe-west1-docker.pkg.dev/IL_TUO_PROJECT_ID/colorastoria-repo/colorastoria:latest"
+  --image="europe-west1-docker.pkg.dev/IL_TUO_PROJECT_ID/colorastoria-repo/colorastoria@sha256:<DIGEST>"
 ```
 
 ---

@@ -1,0 +1,17 @@
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - --build-arg
+      - VITE_TURNSTILE_SITE_KEY=${_VITE_TURNSTILE_SITE_KEY}
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_IMAGE}:${_TAG}
+      - .
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_IMAGE}:${_TAG}
+substitutions:
+  _REGION: europe-west1
+  _REPO: colorastoria-repo
+  _IMAGE: colorastoria
+  _TAG: latest
+  _VITE_TURNSTILE_SITE_KEY: ''
