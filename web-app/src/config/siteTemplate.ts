@@ -86,7 +86,7 @@ export const SITE_TEMPLATE = {
     sectionHint: 'Scegli quante pagine generare dalle tue foto: zero abbonamenti.',
     mostPopularLabel: 'Più scelto',
     payButtonPrefix: 'Paga',
-    payButtonSubmitting: 'Apertura prova beta…',
+    payButtonSubmitting: 'Preparazione…',
     preconditionsNote:
       'Carica prima una foto, controlla le opzioni e spunta la dichiarazione sui diritti qui sopra per abilitare il pagamento.',
     alreadyUnlockedNotice:
@@ -100,7 +100,7 @@ export const SITE_TEMPLATE = {
       feedbackHint:
         'Dopo aver scaricato il disegno, se ti va, lasciaci un breve feedback: ci aiuterà tantissimo a migliorare il servizio.',
       ctaGenerate: 'Crea ora la mia pagina gratis',
-      ctaDismiss: 'Annulla',
+      ctaDismiss: 'Usa dopo',
     },
     exhaustedCard: {
       badge: 'Prova gratuita completata',
@@ -320,6 +320,18 @@ export const SITE_TEMPLATE = {
       'Le immagini non vengono salvate dall’app, né usate per addestrare un’intelligenza artificiale (AI).',
     generateCta: 'Crea la pagina',
     generatingCta: 'Sto disegnando…',
+    generatingBadge: 'Creazione in corso',
+    generatingTitle: 'Stiamo disegnando la tua pagina…',
+    generatingHint:
+      'Stiamo trasformando la tua foto in un disegno A4 in bianco e nero pronto da stampare. Di solito servono 15–25 secondi.',
+    generatePreconditionRights:
+      'Spunta prima la dichiarazione sui diritti qui sopra per creare la pagina.',
+    generatePreconditionSecurity:
+      'Completa la verifica di sicurezza prima di creare la pagina.',
+    resultNoCreditsFakeDoorHint:
+      'Hai completato la tua pagina gratuita della beta: ricordati di scaricare o salvare il disegno qui sopra prima di chiudere la pagina (non viene salvato sui nostri server).',
+    resultNoCreditsInviteHint:
+      'Hai usato tutte le generazioni di questo invito: salva il disegno qui sopra prima di cambiare codice.',
     showPdfLayoutSelector: false,
     pdfLayoutLabel: 'Formato stampa A4',
     pdfLayouts: [

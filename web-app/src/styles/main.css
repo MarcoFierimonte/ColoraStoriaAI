@@ -1097,14 +1097,13 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    border: var(--cs-border-width) solid var(--cs-border);
+    border: var(--cs-border-width-thin) solid var(--cs-border);
     border-radius: var(--cs-radius-pill);
     padding: 5px 13px;
     font: inherit;
     font-size: 0.92rem;
     font-weight: 700;
     color: var(--cs-ink);
-    box-shadow: var(--cs-shadow-sm);
   }
 
   .cs-dropzone {

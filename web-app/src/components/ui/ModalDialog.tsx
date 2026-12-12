@@ -15,6 +15,7 @@ export interface ModalDialogProps {
   closedByMode?: 'any' | 'closerequest' | 'none';
   scrollTopKey?: string | number;
   onRequestClose: () => void;
+  onBlockedDismiss?: () => void;
   children: ReactNode;
 }
 
@@ -40,6 +41,7 @@ export function ModalDialog({
   closedByMode = 'any',
   scrollTopKey,
   onRequestClose,
+  onBlockedDismiss,
   children,
 }: ModalDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -70,7 +72,10 @@ export function ModalDialog({
     'closedBy' in HTMLDialogElement.prototype;
 
   const handlePointerDown = (event: PointerEvent<HTMLDialogElement>) => {
-    if (closedByMode !== 'any' || supportsClosedBy) {
+    const needsOutsideTracking =
+      (closedByMode === 'any' && !supportsClosedBy) ||
+      (closedByMode === 'none' && Boolean(onBlockedDismiss));
+    if (!needsOutsideTracking) {
       pressedOutsideRef.current = false;
       return;
     }
@@ -83,12 +88,17 @@ export function ModalDialog({
   const handlePointerUp = (event: PointerEvent<HTMLDialogElement>) => {
     const wasPressedOutside = pressedOutsideRef.current;
     pressedOutsideRef.current = false;
-    if (closedByMode !== 'any' || supportsClosedBy || !wasPressedOutside) {
+    if (!wasPressedOutside) {
       return;
     }
     const dialog = dialogRef.current;
-    if (dialog && isPointerOutsideDialog(event, dialog)) {
+    if (!dialog || !isPointerOutsideDialog(event, dialog)) {
+      return;
+    }
+    if (closedByMode === 'any' && !supportsClosedBy) {
       onRequestClose();
+    } else if (closedByMode === 'none') {
+      onBlockedDismiss?.();
     }
   };
 
@@ -111,6 +121,8 @@ export function ModalDialog({
         event.preventDefault();
         if (closedByMode !== 'none') {
           onRequestClose();
+        } else {
+          onBlockedDismiss?.();
         }
       }}
       onClose={() => {

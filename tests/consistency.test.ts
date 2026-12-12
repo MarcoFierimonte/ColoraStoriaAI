@@ -1119,3 +1119,64 @@ test('Fake Door launch removes top hero beta banner and gates beta invite UI beh
   assert.match(adminFakeDoorSrc, /resetMetrics/);
 });
 
+test('UX flow continuity fixes: Fake Door deferred commit, generating status panel, 0-credit result guard, modal & feedback protection', () => {
+  const betaModalSrc = fs.readFileSync(
+    path.join(ROOT_DIR, 'web-app', 'src', 'components', 'FakeDoorBetaModal.tsx'),
+    'utf8'
+  );
+  assert.match(betaModalSrc, /closedByMode="closerequest"/);
+
+  const creatorSrc = fs.readFileSync(
+    path.join(
+      ROOT_DIR,
+      'web-app',
+      'src',
+      'components',
+      'sections',
+      'CreatorSection.tsx'
+    ),
+    'utf8'
+  );
+  assert.match(creatorSrc, /pendingFakeDoorSession/);
+  assert.match(creatorSrc, /canGenerateAnother/);
+  assert.match(creatorSrc, /canGenerateNow/);
+  assert.match(creatorSrc, /creator\.generatingTitle/);
+
+  const freeBooksSrc = fs.readFileSync(
+    path.join(
+      ROOT_DIR,
+      'web-app',
+      'src',
+      'components',
+      'sections',
+      'FreeBooksSection.tsx'
+    ),
+    'utf8'
+  );
+  assert.match(freeBooksSrc, /betaInvitesEnabled\s*\?/);
+  const zoomModalIdx = freeBooksSrc.indexOf('open={Boolean(zoomPage)}');
+  assert.ok(zoomModalIdx !== -1, 'FreeBooksSection.tsx must define zoom ModalDialog');
+  const zoomModalBlock = freeBooksSrc.slice(zoomModalIdx);
+  assert.match(zoomModalBlock, /downloadError/);
+
+  const feedbackCtaSrc = fs.readFileSync(
+    path.join(
+      ROOT_DIR,
+      'web-app',
+      'src',
+      'components',
+      'sections',
+      'FeedbackCtaSection.tsx'
+    ),
+    'utf8'
+  );
+  assert.match(feedbackCtaSrc, /closedByMode=\{isFormDirty \? 'none' : 'any'\}/);
+  assert.match(feedbackCtaSrc, /onBlockedDismiss/);
+
+  const appSrc = fs.readFileSync(
+    path.join(ROOT_DIR, 'web-app', 'src', 'App.tsx'),
+    'utf8'
+  );
+  assert.match(appSrc, /hidden=\{route\.kind === 'legal'\}/);
+});
+

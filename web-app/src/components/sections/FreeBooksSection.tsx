@@ -78,7 +78,13 @@ function isPointerOutsideElement(
   );
 }
 
-export function FreeBooksSection() {
+export interface FreeBooksSectionProps {
+  betaInvitesEnabled?: boolean;
+}
+
+export function FreeBooksSection({
+  betaInvitesEnabled = false,
+}: FreeBooksSectionProps) {
   const [books, setBooks] = useState<FreeBookPublicDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -89,6 +95,7 @@ export function FreeBooksSection() {
 
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [downloadNotice, setDownloadNotice] = useState<string | null>(null);
 
   const [zoomPage, setZoomPage] = useState<{
     book: FreeBookPublicDto;
@@ -104,6 +111,25 @@ export function FreeBooksSection() {
   const bookShellRef = useRef<HTMLDivElement>(null);
   const pressedOutsideRef = useRef(false);
   const closingRef = useRef(false);
+  const downloadNoticeTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (downloadNoticeTimerRef.current !== null) {
+        window.clearTimeout(downloadNoticeTimerRef.current);
+      }
+    };
+  }, []);
+
+  const showDownloadNotice = useCallback((message: string) => {
+    setDownloadNotice(message);
+    if (downloadNoticeTimerRef.current !== null) {
+      window.clearTimeout(downloadNoticeTimerRef.current);
+    }
+    downloadNoticeTimerRef.current = window.setTimeout(() => {
+      setDownloadNotice(null);
+    }, 3500);
+  }, []);
 
   const loadBooks = useCallback(async () => {
     setLoading(true);
@@ -233,6 +259,7 @@ export function FreeBooksSection() {
     closingRef.current = false;
     setOpenBook(null);
     setDownloadError(null);
+    setDownloadNotice(null);
   }, []);
 
   const scrollShelf = (direction: -1 | 1) => {
@@ -267,8 +294,10 @@ export function FreeBooksSection() {
   ) => {
     setDownloadingKey(key);
     setDownloadError(null);
+    setDownloadNotice(null);
     try {
       await freeBooksClient.downloadFile(url, fallbackFilename);
+      showDownloadNotice('Download avviato!');
     } catch (err) {
       setDownloadError(
         err instanceof Error
@@ -294,7 +323,11 @@ export function FreeBooksSection() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <UiBadge tone="mint">100% Gratis · Senza invito</UiBadge>
+              <UiBadge tone="mint">
+                {betaInvitesEnabled
+                  ? '100% Gratis · Senza invito'
+                  : '100% Gratis · Pronti da stampare'}
+              </UiBadge>
             </div>
             <h2 id="libri-gratuiti-heading" className="cs-text-h1">
               Libri da colorare gratuiti
@@ -366,6 +399,7 @@ export function FreeBooksSection() {
                       type="button"
                       onClick={() => {
                         setDownloadError(null);
+                        setDownloadNotice(null);
                         setOpenBook(book);
                       }}
                       className={`group relative w-full text-left flex overflow-hidden rounded-[14px] border-[3px] border-[var(--cs-border)] ${coverBg} cursor-pointer touch-manipulation shadow-[5px_5px_0_var(--cs-border)] transition-[translate,box-shadow] hover:-translate-y-1 hover:shadow-[7px_7px_0_var(--cs-border)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_var(--cs-border)] focus-visible:outline-[3px] focus-visible:outline-[var(--cs-pink-strong)] focus-visible:outline-offset-[3px]`}
@@ -475,6 +509,7 @@ export function FreeBooksSection() {
           if (openBook) {
             setOpenBook(null);
             setDownloadError(null);
+            setDownloadNotice(null);
           }
         }}
         onPointerDown={(event) => {
@@ -557,7 +592,18 @@ export function FreeBooksSection() {
                   </button>
                 </div>
 
-                {downloadError ? (
+                {!zoomPage && downloadNotice ? (
+                  <UiCard
+                    tone="mint"
+                    padding="compact"
+                    className="text-xs font-bold"
+                    role="status"
+                  >
+                    {downloadNotice}
+                  </UiCard>
+                ) : null}
+
+                {!zoomPage && downloadError ? (
                   <UiCard
                     tone="danger"
                     padding="compact"
@@ -588,6 +634,8 @@ export function FreeBooksSection() {
                           type="button"
                           aria-label={`Ingrandisci pagina ${pageIdx + 1}`}
                           onClick={() => {
+                            setDownloadError(null);
+                            setDownloadNotice(null);
                             setZoomPdfLayout('1-up');
                             setZoomPage({
                               book: renderedBook,
@@ -658,7 +706,11 @@ export function FreeBooksSection() {
             : 'Anteprima disegno'
         }
         closeLabel="Chiudi anteprima"
-        onRequestClose={() => setZoomPage(null)}
+        onRequestClose={() => {
+          setZoomPage(null);
+          setDownloadError(null);
+          setDownloadNotice(null);
+        }}
       >
         {zoomPage ? (
           <div className="px-4 pb-[calc(20px+env(safe-area-inset-bottom,0px))] space-y-4">
@@ -688,6 +740,28 @@ export function FreeBooksSection() {
                   ))}
                 </div>
               </fieldset>
+            ) : null}
+
+            {downloadNotice ? (
+              <UiCard
+                tone="mint"
+                padding="compact"
+                className="text-xs font-bold"
+                role="status"
+              >
+                {downloadNotice}
+              </UiCard>
+            ) : null}
+
+            {downloadError ? (
+              <UiCard
+                tone="danger"
+                padding="compact"
+                className="text-xs font-bold"
+                role="alert"
+              >
+                {downloadError}
+              </UiCard>
             ) : null}
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

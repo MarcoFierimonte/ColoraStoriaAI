@@ -138,6 +138,8 @@ function ExampleImage({
 interface DrawingTileProps {
   src: string;
   alt: string;
+  styleLabel?: string;
+  showStyleLabel?: boolean;
   loading?: 'lazy';
   fetchPriority?: 'high' | 'low';
   width?: number;
@@ -148,43 +150,59 @@ interface DrawingTileProps {
 function DrawingTile({
   src,
   alt,
+  styleLabel,
+  showStyleLabel = false,
   loading,
   fetchPriority,
   width,
   height,
   onClick,
 }: DrawingTileProps) {
+  const tileCaption = styleLabel
+    ? `${EXAMPLE_DRAWING_CAPTION} · ${styleLabel}`
+    : EXAMPLE_DRAWING_CAPTION;
+  const tileAriaLabel = styleLabel
+    ? `Ingrandisci disegno ${styleLabel.toLowerCase()}`
+    : `Ingrandisci ${EXAMPLE_DRAWING_CAPTION.toLowerCase()}`;
+
   return (
-    <button
-      type="button"
-      onClick={() => onClick?.({ label: EXAMPLE_DRAWING_CAPTION, src, alt })}
-      aria-label={`Ingrandisci ${EXAMPLE_DRAWING_CAPTION.toLowerCase()}`}
-      className="group relative block w-full cursor-zoom-in overflow-hidden rounded-[14px] border-[3px] border-[var(--cs-border)] bg-white p-1.5 shadow-[5px_5px_0_var(--cs-border)] focus-visible:outline-[3px] focus-visible:outline-[var(--cs-pink-strong)] focus-visible:outline-offset-2"
-    >
-      <ExampleImage
-        key={src}
-        src={src}
-        alt={alt}
-        width={width}
-        height={height}
-        loading={loading}
-        fetchPriority={fetchPriority}
-        aspectClassName="aspect-[3/4] rounded-[8px]"
-        imgClassName="object-contain"
-      />
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute right-2 bottom-2 inline-grid h-7 w-7 place-items-center rounded-[7px] border-2 border-[var(--cs-border)] bg-[var(--cs-bg)]/95 opacity-75 transition-opacity group-hover:opacity-100"
+    <div className="min-w-0">
+      <button
+        type="button"
+        onClick={() => onClick?.({ label: tileCaption, src, alt })}
+        aria-label={tileAriaLabel}
+        className="group relative block w-full cursor-zoom-in overflow-hidden rounded-[14px] border-[3px] border-[var(--cs-border)] bg-white p-1.5 shadow-[5px_5px_0_var(--cs-border)] focus-visible:outline-[3px] focus-visible:outline-[var(--cs-pink-strong)] focus-visible:outline-offset-2"
       >
-        <ZoomIn className="h-3.5 w-3.5" />
-      </span>
-    </button>
+        <ExampleImage
+          key={src}
+          src={src}
+          alt={alt}
+          width={width}
+          height={height}
+          loading={loading}
+          fetchPriority={fetchPriority}
+          aspectClassName="aspect-[3/4] rounded-[8px]"
+          imgClassName="object-contain"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute right-2 bottom-2 inline-grid h-7 w-7 place-items-center rounded-[7px] border-2 border-[var(--cs-border)] bg-[var(--cs-bg)]/95 opacity-75 transition-opacity group-hover:opacity-100"
+        >
+          <ZoomIn className="h-3.5 w-3.5" />
+        </span>
+      </button>
+      {showStyleLabel && styleLabel ? (
+        <span className="mt-1.5 block text-center text-xs font-bold text-[var(--cs-ink-muted)]">
+          {styleLabel}
+        </span>
+      ) : null}
+    </div>
   );
 }
 
 /**
  * One example slide: "Foto originale" → curved arrow → "Foto da colorare".
- * No titles, tags or badges: the visual transition tells the story.
+ * Clean visual transition with concise Fedele/Creativa labels below side-by-side drawings.
  */
 export function ExampleTrio({
   item,
@@ -197,12 +215,22 @@ export function ExampleTrio({
 
   const drawings = [
     item.faithfulSrc
-      ? { src: item.faithfulSrc, alt: item.faithfulAlt ?? 'Disegno da colorare' }
+      ? {
+          src: item.faithfulSrc,
+          alt: item.faithfulAlt ?? 'Disegno da colorare fedele',
+          styleLabel: item.faithfulLabel || 'Fedele',
+        }
       : null,
     item.creativeSrc
-      ? { src: item.creativeSrc, alt: item.creativeAlt ?? 'Disegno da colorare' }
+      ? {
+          src: item.creativeSrc,
+          alt: item.creativeAlt ?? 'Disegno da colorare creativo',
+          styleLabel: 'Creativa',
+        }
       : null,
-  ].filter((d): d is { src: string; alt: string } => d !== null);
+  ].filter(
+    (d): d is { src: string; alt: string; styleLabel: string } => d !== null
+  );
 
   const photoAlt = item.photoAlt ?? EXAMPLE_PHOTO_CAPTION;
 
@@ -261,6 +289,8 @@ export function ExampleTrio({
                 key={drawing.src}
                 src={drawing.src}
                 alt={drawing.alt}
+                styleLabel={drawing.styleLabel}
+                showStyleLabel={drawings.length > 1}
                 loading={loading}
                 fetchPriority={
                   priority === 'lcp' && idx === 0 ? 'high' : lowPriority

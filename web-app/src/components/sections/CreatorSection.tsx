@@ -127,6 +127,21 @@ function writePersistedRightsAck(value: boolean) {
   }
 }
 
+function scrollElementIntoView(
+  el: HTMLElement | null,
+  options?: { block?: ScrollLogicalPosition; focusTarget?: HTMLElement | null }
+) {
+  if (typeof window === 'undefined' || !el) return;
+  const prefersReducedMotion = window.matchMedia(
+    '(prefers-reduced-motion: reduce)'
+  ).matches;
+  el.scrollIntoView({
+    behavior: prefersReducedMotion ? 'auto' : 'smooth',
+    block: options?.block ?? 'start',
+  });
+  options?.focusTarget?.focus({ preventScroll: true });
+}
+
 async function downloadColoringResultAsPng(result: ColoringGenerationResponse) {
   if (result.outputFormat === 'raster') {
     const link = document.createElement('a');
@@ -331,12 +346,15 @@ export function CreatorSection({
   const [selectedPackageId, setSelectedPackageId] =
     useState<FakeDoorPackageId>('convenienza_12');
   const [fakeDoorModalOpen, setFakeDoorModalOpen] = useState(false);
+  const [pendingFakeDoorSession, setPendingFakeDoorSession] =
+    useState<AccessSessionResponse | null>(null);
   const [isRecordingFakeDoorIntent, setIsRecordingFakeDoorIntent] =
     useState(false);
   const [fakeDoorIntentError, setFakeDoorIntentError] = useState<
     string | null
   >(null);
   const [ipLimitExhausted, setIpLimitExhausted] = useState(false);
+  const [ipLimitMessage, setIpLimitMessage] = useState<string | null>(null);
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
 
   const photoRef = useRef<ValidatedPhoto | null>(null);
@@ -348,6 +366,9 @@ export function CreatorSection({
   const pendingPdfRef = useRef<{ key: string; promise: Promise<Blob> } | null>(
     null
   );
+  const studioCardRef = useRef<HTMLDivElement | null>(null);
+  const errorBannerRef = useRef<HTMLDivElement | null>(null);
+  const generateActionsRef = useRef<HTMLDivElement | null>(null);
 
   const supportsWebShare = useMemo(() => canSharePdfFiles(), []);
 
@@ -516,6 +537,9 @@ export function CreatorSection({
     setPdfNotice(null);
     setStatusBanner(null);
     setIsGenerating(true);
+    window.requestAnimationFrame(() =>
+      scrollElementIntoView(studioCardRef.current, { block: 'start' })
+    );
 
     try {
       const freshToken = isAdmin && user ? await refreshIdToken() : idToken;
@@ -549,6 +573,12 @@ export function CreatorSection({
       if (generated.fakeDoorTrial) {
         onFakeDoorTrialUpdate?.(generated.fakeDoorTrial);
       }
+      window.requestAnimationFrame(() =>
+        scrollElementIntoView(studioCardRef.current, {
+          block: 'start',
+          focusTarget: headingRef?.current ?? null,
+        })
+      );
 
       if (isAdmin && hasAdminClaim && user && generated.adminTelemetry) {
         void saveGenerationLog({
@@ -577,6 +607,9 @@ export function CreatorSection({
             : { rawBodySnippet: String(err) }
         );
       }
+      window.requestAnimationFrame(() =>
+        scrollElementIntoView(errorBannerRef.current, { block: 'nearest' })
+      );
     } finally {
       if (runCounterRef.current === currentRun) {
         setIsGenerating(false);
@@ -779,6 +812,7 @@ export function CreatorSection({
       setInviteCodeInput('');
       setInviteModalOpen(false);
       setIpLimitExhausted(false);
+      setIpLimitMessage(null);
       onAccessSessionChange?.(session);
       if (session.invite) {
         showStatusNotice(
@@ -817,6 +851,12 @@ export function CreatorSection({
     });
   };
 
+  const commitPendingFakeDoorSession = () => {
+    if (!pendingFakeDoorSession) return;
+    onAccessSessionChange?.(pendingFakeDoorSession);
+    setPendingFakeDoorSession(null);
+  };
+
   const handleFakeDoorPayClick = async (packageId: FakeDoorPackageId) => {
     if (
       !photo ||
@@ -850,12 +890,19 @@ export function CreatorSection({
         utmCampaign: utmAttribution?.utmCampaign,
         referrerHost: utmAttribution?.referrerHost,
       });
-      onAccessSessionChange?.(response.session);
       if (response.trialGranted) {
+        setPendingFakeDoorSession(response.session);
         setFakeDoorModalOpen(true);
       } else {
+        onAccessSessionChange?.(response.session);
         setIpLimitExhausted(true);
-        showStatusNotice(response.message);
+        setIpLimitMessage(response.message);
+        window.requestAnimationFrame(() =>
+          scrollElementIntoView(headingRef?.current ?? sectionRef?.current ?? null, {
+            block: 'start',
+            focusTarget: headingRef?.current ?? null,
+          })
+        );
       }
     } catch (err) {
       setFakeDoorIntentError(
@@ -909,6 +956,26 @@ export function CreatorSection({
     : TURNSTILE_SITE_KEY && !isAdmin && !turnstileToken
       ? 'Completa la verifica di sicurezza prima di procedere.'
       : SITE_TEMPLATE.fakeDoor.preconditionsNote;
+  const canGenerateNow = Boolean(
+    photo &&
+      acceptedRights &&
+      !isValidatingPhoto &&
+      !isGenerating &&
+      (!TURNSTILE_SITE_KEY || isAdmin || Boolean(turnstileToken))
+  );
+  const generatePreconditionReason = !acceptedRights
+    ? creator.generatePreconditionRights
+    : TURNSTILE_SITE_KEY && !isAdmin && !turnstileToken
+      ? creator.generatePreconditionSecurity
+      : null;
+  const canGenerateAnother = Boolean(
+    isAdmin ||
+      (activeInvite ? activeInvite.remainingGenerations > 0 : false) ||
+      (isFakeDoorVisitor ? hasActiveFakeDoorGift : false) ||
+      (!isFakeDoorVisitor &&
+        !activeInvite &&
+        !(betaInvitesEnabled && accessSession?.inviteRequired))
+  );
 
   return (
     <section
@@ -1082,7 +1149,7 @@ export function CreatorSection({
             </UiCard>
           ) : isFakeDoorExhausted ? (
             <UiCard className="max-w-[580px] space-y-4">
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <UiBadge tone="yellow">
                   <UiIcon icon={Sparkles} size="xs" />
                   <span>{SITE_TEMPLATE.fakeDoor.exhaustedCard.badge}</span>
@@ -1090,6 +1157,15 @@ export function CreatorSection({
                 <p className="text-base font-bold text-[var(--cs-ink)]">
                   {SITE_TEMPLATE.fakeDoor.exhaustedCard.title}
                 </p>
+                {ipLimitMessage ? (
+                  <div
+                    className="cs-studio-callout text-xs sm:text-sm font-semibold leading-snug"
+                    data-tone="warn"
+                    role="alert"
+                  >
+                    {ipLimitMessage}
+                  </div>
+                ) : null}
                 <p className="text-sm leading-relaxed text-[var(--cs-ink-muted)]">
                   {SITE_TEMPLATE.fakeDoor.exhaustedCard.body}
                 </p>
@@ -1200,10 +1276,10 @@ export function CreatorSection({
             </div>
           ) : (
             /* Inline 2-column desktop / stacked mobile studio + post-generation feedback */
-            <div className="space-y-4">
+            <div ref={studioCardRef} className="space-y-4 scroll-mt-24">
               <UiCard padding="relaxed">
               <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(250px,330px)_1fr] md:gap-8 md:items-start">
-                {/* Left column: A4 Preview + Native progress bar during generation */}
+                {/* Left column: A4 Preview */}
                 <div className="space-y-4">
                   <div
                     onDragOver={(event) => {
@@ -1249,35 +1325,7 @@ export function CreatorSection({
                     ) : null}
                   </div>
 
-                  {isGenerating ? (
-                    <div className="space-y-2 rounded-[10px] border-2 border-[var(--cs-border)] bg-[var(--cs-surface)] p-2.5">
-                      <div
-                        aria-hidden="true"
-                        className="flex items-center justify-between gap-2 text-xs font-bold text-[var(--cs-ink)]"
-                      >
-                        <span className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--cs-border)] bg-[var(--cs-yellow)] px-1.5 py-0.5">
-                          <UiIcon icon={Camera} size="xs" className="h-3 w-3" />
-                          <span>1</span>
-                        </span>
-                        <span className="h-0.5 flex-1 bg-[var(--cs-border)]/25" />
-                        <span className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--cs-border)] bg-[var(--cs-mint)] px-1.5 py-0.5">
-                          <UiIcon icon={Sparkles} size="xs" className="h-3 w-3" />
-                          <span>2</span>
-                        </span>
-                        <span className="h-0.5 flex-1 bg-[var(--cs-border)]/25" />
-                        <span className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--cs-border)] bg-[var(--cs-surface)] px-1.5 py-0.5">
-                          <UiIcon icon={FileDown} size="xs" className="h-3 w-3" />
-                          <span>3</span>
-                        </span>
-                      </div>
-                      <progress
-                        className="cs-progress"
-                        aria-label={creator.generatingCta}
-                      />
-                    </div>
-                  ) : null}
-
-                  {!result && photo ? (
+                  {!result && !isGenerating && photo ? (
                     <div className="flex flex-wrap gap-2.5">
                       <UiFileButton
                         id="creator-photo-change"
@@ -1412,47 +1460,131 @@ export function CreatorSection({
                         </UiButton>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2">
-                        {photo ? (
+                      {canGenerateAnother ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                          {photo ? (
+                            <UiButton
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => {
+                                setResult(null);
+                                setResultContext(null);
+                                setPdfError(null);
+                                setPdfNotice(null);
+                                setStatusBanner(null);
+                                setErrorBanner(null);
+                                setErrorDetails(null);
+                              }}
+                            >
+                              {creator.retrySamePhotoCta}
+                            </UiButton>
+                          ) : null}
                           <UiButton
                             variant="secondary"
                             size="sm"
-                            onClick={() => {
-                              setResult(null);
-                              setResultContext(null);
-                              setPdfError(null);
-                              setPdfNotice(null);
-                              setStatusBanner(null);
-                              setErrorBanner(null);
-                              setErrorDetails(null);
-                            }}
+                            onClick={resetCreator}
                           >
-                            {creator.retrySamePhotoCta}
+                            {creator.resetCta}
                           </UiButton>
-                        ) : null}
-                        <UiButton
-                          variant="secondary"
-                          size="sm"
-                          onClick={resetCreator}
+                        </div>
+                      ) : (
+                        <UiCard
+                          tone="yellow"
+                          padding="compact"
+                          elevation="flat"
+                          className="border-2 rounded-[10px] space-y-2.5"
                         >
-                          {creator.resetCta}
-                        </UiButton>
-                      </div>
+                          <p className="text-xs sm:text-sm font-semibold text-[var(--cs-ink)] leading-snug">
+                            {isFakeDoorVisitor
+                              ? creator.resultNoCreditsFakeDoorHint
+                              : creator.resultNoCreditsInviteHint}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <a
+                              href="#libri-gratuiti"
+                              className="cs-btn cs-btn-secondary cs-btn-sm"
+                            >
+                              {creator.inviteBrowseFreeBooksCta}
+                            </a>
+                            {activeInvite && betaInvitesEnabled ? (
+                              <UiButton
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => setInviteModalOpen(true)}
+                              >
+                                {creator.inviteLogoutCta}
+                              </UiButton>
+                            ) : null}
+                          </div>
+                        </UiCard>
+                      )}
                     </div>
                   </div>
                 ) : (
-                  <form
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      if (isFakeDoorVisitor && !hasActiveFakeDoorGift) {
-                        void handleFakeDoorPayClick(selectedPackageId);
-                        return;
-                      }
-                      void handleGenerate();
-                    }}
-                    aria-labelledby={headingId}
-                    className="flex flex-col gap-5"
-                  >
+                  <>
+                    {isGenerating ? (
+                      <div className="flex flex-col gap-4 py-1" aria-busy="true">
+                        <div className="space-y-2">
+                          <UiBadge tone="yellow">
+                            <UiIcon icon={Sparkles} size="xs" />
+                            <span>{creator.generatingBadge}</span>
+                          </UiBadge>
+                          <h3 className="text-lg sm:text-xl font-bold leading-tight text-[var(--cs-ink)]">
+                            {creator.generatingTitle}
+                          </h3>
+                          <p className="text-sm text-[var(--cs-ink-muted)] leading-relaxed">
+                            {creator.generatingHint}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <UiBadge tone="mint">
+                            {mode === 'creativa'
+                              ? `Creativa · ${selectedTheme?.name ?? themeId} · ${ageGroup} anni`
+                              : 'Fedele alla foto'}
+                          </UiBadge>
+                        </div>
+
+                        <div className="space-y-2.5 rounded-[12px] border-2 border-[var(--cs-border)] bg-[var(--cs-bg)]/60 p-3.5">
+                          <div
+                            aria-hidden="true"
+                            className="flex items-center justify-between gap-2 text-xs font-bold text-[var(--cs-ink)]"
+                          >
+                            <span className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--cs-border)] bg-[var(--cs-yellow)] px-2 py-0.5">
+                              <UiIcon icon={Camera} size="xs" className="h-3 w-3" />
+                              <span>1. Foto</span>
+                            </span>
+                            <span className="h-0.5 flex-1 bg-[var(--cs-border)]/25" />
+                            <span className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--cs-border)] bg-[var(--cs-mint)] px-2 py-0.5">
+                              <UiIcon icon={Sparkles} size="xs" className="h-3 w-3" />
+                              <span>2. Disegno</span>
+                            </span>
+                            <span className="h-0.5 flex-1 bg-[var(--cs-border)]/25" />
+                            <span className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--cs-border)] bg-[var(--cs-surface)] px-2 py-0.5">
+                              <UiIcon icon={FileDown} size="xs" className="h-3 w-3" />
+                              <span>3. PDF</span>
+                            </span>
+                          </div>
+                          <progress
+                            className="cs-progress"
+                            aria-label={creator.generatingCta}
+                          />
+                        </div>
+                      </div>
+                    ) : null}
+                    <form
+                      hidden={isGenerating}
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        if (isFakeDoorVisitor && !hasActiveFakeDoorGift) {
+                          void handleFakeDoorPayClick(selectedPackageId);
+                          return;
+                        }
+                        void handleGenerate();
+                      }}
+                      aria-labelledby={headingId}
+                      className="flex flex-col gap-5"
+                    >
                     {photo?.qualityWarning ? (
                       <div
                         className="cs-studio-callout flex items-start gap-2.5 text-xs sm:text-[0.82rem] font-semibold leading-snug"
@@ -1682,82 +1814,84 @@ export function CreatorSection({
                     </div>
 
                     {errorBanner ? (
-                      <UiCard
-                        tone="danger"
-                        padding="compact"
-                        elevation="flat"
-                        className="border-2 rounded-[10px] space-y-2"
-                        role="alert"
-                      >
-                        <p className="text-sm font-bold">{errorBanner}</p>
-                        {isAdmin && errorDetails ? (
-                          <div className="rounded-[8px] border-2 border-[var(--cs-border)] bg-white p-2.5 text-xs text-[var(--cs-ink)] space-y-1.5">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="font-bold uppercase tracking-wider text-[11px]">
-                                Dettaglio Admin
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => void handleCopyAdminError()}
-                                className="inline-flex items-center gap-1 rounded-[6px] border-2 border-[var(--cs-border)] bg-[var(--cs-yellow)] px-2 py-0.5 text-[11px] font-bold cursor-pointer"
-                              >
-                                {copiedError ? (
-                                  <>
-                                    <UiIcon
-                                      icon={Check}
-                                      size="xs"
-                                      className="h-3 w-3"
-                                    />
-                                    <span>Copiato</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <UiIcon
-                                      icon={Copy}
-                                      size="xs"
-                                      className="h-3 w-3"
-                                    />
-                                    <span>Copia</span>
-                                  </>
-                                )}
-                              </button>
-                            </div>
-                            <div className="font-mono-num space-y-1 break-words text-[11px]">
-                              {errorDetails.statusCode !== undefined ? (
-                                <p>
-                                  HTTP: {errorDetails.statusCode}{' '}
-                                  {errorDetails.statusText ?? ''}{' '}
-                                  {errorDetails.contentType
-                                    ? `(${errorDetails.contentType})`
-                                    : ''}
-                                </p>
-                              ) : null}
-                              {errorDetails.backendDetails ? (
-                                <>
+                      <div ref={errorBannerRef}>
+                        <UiCard
+                          tone="danger"
+                          padding="compact"
+                          elevation="flat"
+                          className="border-2 rounded-[10px] space-y-2"
+                          role="alert"
+                        >
+                          <p className="text-sm font-bold">{errorBanner}</p>
+                          {isAdmin && errorDetails ? (
+                            <div className="rounded-[8px] border-2 border-[var(--cs-border)] bg-white p-2.5 text-xs text-[var(--cs-ink)] space-y-1.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-bold uppercase tracking-wider text-[11px]">
+                                  Dettaglio Admin
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => void handleCopyAdminError()}
+                                  className="inline-flex items-center gap-1 rounded-[6px] border-2 border-[var(--cs-border)] bg-[var(--cs-yellow)] px-2 py-0.5 text-[11px] font-bold cursor-pointer"
+                                >
+                                  {copiedError ? (
+                                    <>
+                                      <UiIcon
+                                        icon={Check}
+                                        size="xs"
+                                        className="h-3 w-3"
+                                      />
+                                      <span>Copiato</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <UiIcon
+                                        icon={Copy}
+                                        size="xs"
+                                        className="h-3 w-3"
+                                      />
+                                      <span>Copia</span>
+                                    </>
+                                  )}
+                                </button>
+                              </div>
+                              <div className="font-mono-num space-y-1 break-words text-[11px]">
+                                {errorDetails.statusCode !== undefined ? (
                                   <p>
-                                    Classe:{' '}
-                                    {errorDetails.backendDetails.errorName ??
-                                      'Error'}{' '}
-                                    · Provider:{' '}
-                                    {errorDetails.backendDetails.provider ??
-                                      'default'}
+                                    HTTP: {errorDetails.statusCode}{' '}
+                                    {errorDetails.statusText ?? ''}{' '}
+                                    {errorDetails.contentType
+                                      ? `(${errorDetails.contentType})`
+                                      : ''}
                                   </p>
-                                  {errorDetails.backendDetails.rawMessage ? (
-                                    <pre className="whitespace-pre-wrap break-all">
-                                      {errorDetails.backendDetails.rawMessage}
-                                    </pre>
-                                  ) : null}
-                                </>
-                              ) : null}
-                              {errorDetails.rawBodySnippet ? (
-                                <pre className="whitespace-pre-wrap break-all">
-                                  {errorDetails.rawBodySnippet}
-                                </pre>
-                              ) : null}
+                                ) : null}
+                                {errorDetails.backendDetails ? (
+                                  <>
+                                    <p>
+                                      Classe:{' '}
+                                      {errorDetails.backendDetails.errorName ??
+                                        'Error'}{' '}
+                                      · Provider:{' '}
+                                      {errorDetails.backendDetails.provider ??
+                                        'default'}
+                                    </p>
+                                    {errorDetails.backendDetails.rawMessage ? (
+                                      <pre className="whitespace-pre-wrap break-all">
+                                        {errorDetails.backendDetails.rawMessage}
+                                      </pre>
+                                    ) : null}
+                                  </>
+                                ) : null}
+                                {errorDetails.rawBodySnippet ? (
+                                  <pre className="whitespace-pre-wrap break-all">
+                                    {errorDetails.rawBodySnippet}
+                                  </pre>
+                                ) : null}
+                              </div>
                             </div>
-                          </div>
-                        ) : null}
-                      </UiCard>
+                          ) : null}
+                        </UiCard>
+                      </div>
                     ) : null}
 
                     {isFakeDoorVisitor && !hasActiveFakeDoorGift ? (
@@ -1776,7 +1910,10 @@ export function CreatorSection({
                         />
                       </div>
                     ) : (
-                      <div className="flex flex-col gap-4 border-t-2 border-[var(--cs-border)]/15 pt-5">
+                      <div
+                        ref={generateActionsRef}
+                        className="flex flex-col gap-3 border-t-2 border-[var(--cs-border)]/15 pt-5 scroll-mt-24"
+                      >
                         {hasActiveFakeDoorGift ? (
                           <div
                             className="cs-studio-callout flex items-start gap-2.5 text-xs sm:text-sm font-bold leading-snug"
@@ -1794,7 +1931,7 @@ export function CreatorSection({
                         <UiButton
                           type="submit"
                           loading={isGenerating}
-                          disabled={!acceptedRights || isValidatingPhoto}
+                          disabled={!canGenerateNow}
                           className="min-h-[54px] text-[1.06rem]"
                         >
                           {!isGenerating ? <UiIcon icon={Wand2} size="sm" /> : null}
@@ -1802,9 +1939,17 @@ export function CreatorSection({
                             {isGenerating ? creator.generatingCta : creator.generateCta}
                           </span>
                         </UiButton>
+                        {!canGenerateNow &&
+                        !isGenerating &&
+                        generatePreconditionReason ? (
+                          <p className="text-xs font-medium text-[var(--cs-ink-muted)] text-center">
+                            {generatePreconditionReason}
+                          </p>
+                        ) : null}
                       </div>
                     )}
-                  </form>
+                    </form>
+                  </>
                 )}
               </div>
             </UiCard>
@@ -1840,10 +1985,17 @@ export function CreatorSection({
       <FakeDoorBetaModal
         open={fakeDoorModalOpen}
         onConfirmGenerate={() => {
+          commitPendingFakeDoorSession();
           setFakeDoorModalOpen(false);
           void handleGenerate();
         }}
-        onRequestClose={() => setFakeDoorModalOpen(false)}
+        onRequestClose={() => {
+          commitPendingFakeDoorSession();
+          setFakeDoorModalOpen(false);
+          window.requestAnimationFrame(() =>
+            scrollElementIntoView(generateActionsRef.current, { block: 'center' })
+          );
+        }}
       />
 
       <ModalDialog

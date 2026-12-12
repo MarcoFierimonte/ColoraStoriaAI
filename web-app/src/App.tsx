@@ -318,7 +318,7 @@ export default function App() {
   }, [route.kind, creatorScrollSeq]);
 
   useEffect(() => {
-    if (route.kind !== 'home') return;
+    if (route.kind !== 'home' || landingExamples !== null) return;
     let cancelled = false;
     void freeBooksClient
       .listPublicLandingExamples()
@@ -339,7 +339,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [route.kind]);
+  }, [route.kind, landingExamples]);
 
   useEffect(() => {
     if (!authReady) return;
@@ -541,46 +541,51 @@ export default function App() {
               onNavigateHome={() => navigateToPath('/')}
             />
           </Suspense>
-        ) : route.kind === 'legal' && route.legalSlug ? (
-          <Suspense
-            fallback={
-              <div className="cs-wrap py-12">
-                <UiCard className="p-6 text-center text-sm font-bold">
-                  Caricamento…
-                </UiCard>
-              </div>
-            }
-          >
-            <LegalPage
-              slug={route.legalSlug}
-              onNavigateHome={() => navigateToPath('/')}
-              onNavigateLegal={(slug) => navigateToPath(LEGAL_ROUTES[slug].path)}
-            />
-          </Suspense>
         ) : (
-          <div>
-            <HeroSection
-              isAdmin={isAdmin}
-              accessSession={accessSession}
-              examplesItems={landingExamples ?? undefined}
-              isExamplesLoading={landingExamples === null}
-              activeSlideIndex={safeSlideIndex}
-              onActiveSlideChange={setActiveSlideIndex}
-            />
-            <HowItWorksSection />
-            <CreatorSection
-              sectionRef={creatorSectionRef}
-              headingRef={creatorHeadingRef}
-              accessSession={accessSession}
-              onAccessSessionChange={handleAccessSessionChange}
-              onInviteQuotaUpdate={handleInviteQuotaUpdate}
-              onFakeDoorTrialUpdate={handleFakeDoorTrialUpdate}
-              utmAttribution={utmAttribution}
-              onTelemetryGenerated={setLatestTelemetry}
-            />
-            <FreeBooksSection />
-            <FeedbackCtaSection />
-          </div>
+          <>
+            {route.kind === 'legal' && route.legalSlug ? (
+              <Suspense
+                fallback={
+                  <div className="cs-wrap py-12">
+                    <UiCard className="p-6 text-center text-sm font-bold">
+                      Caricamento…
+                    </UiCard>
+                  </div>
+                }
+              >
+                <LegalPage
+                  slug={route.legalSlug}
+                  onNavigateHome={() => navigateToPath('/')}
+                  onNavigateLegal={(slug) => navigateToPath(LEGAL_ROUTES[slug].path)}
+                />
+              </Suspense>
+            ) : null}
+            <div hidden={route.kind === 'legal'}>
+              <HeroSection
+                isAdmin={isAdmin}
+                accessSession={accessSession}
+                examplesItems={landingExamples ?? undefined}
+                isExamplesLoading={landingExamples === null}
+                activeSlideIndex={safeSlideIndex}
+                onActiveSlideChange={setActiveSlideIndex}
+              />
+              <HowItWorksSection />
+              <CreatorSection
+                sectionRef={creatorSectionRef}
+                headingRef={creatorHeadingRef}
+                accessSession={accessSession}
+                onAccessSessionChange={handleAccessSessionChange}
+                onInviteQuotaUpdate={handleInviteQuotaUpdate}
+                onFakeDoorTrialUpdate={handleFakeDoorTrialUpdate}
+                utmAttribution={utmAttribution}
+                onTelemetryGenerated={setLatestTelemetry}
+              />
+              <FreeBooksSection
+                betaInvitesEnabled={Boolean(accessSession?.betaInvitesEnabled)}
+              />
+              <FeedbackCtaSection />
+            </div>
+          </>
         )}
       </main>
 

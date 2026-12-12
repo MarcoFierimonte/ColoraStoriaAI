@@ -1,4 +1,4 @@
-import { CreditCard, Sparkles } from 'lucide-react';
+import { Check, CreditCard, Sparkles } from 'lucide-react';
 import { SITE_TEMPLATE } from '../config/siteTemplate.ts';
 import {
   CREDIT_PACKAGES,
@@ -35,10 +35,10 @@ export function FakeDoorPackagesPicker({
   return (
     <div className="space-y-3">
       <div className="space-y-1 text-left">
-        <h3 className="text-sm font-black uppercase tracking-wide text-black">
+        <h3 className="text-sm font-black uppercase tracking-wide text-[var(--cs-ink)]">
           {copy.sectionHeading}
         </h3>
-        <p className="text-xs font-medium text-neutral-700">
+        <p className="text-xs font-medium text-[var(--cs-ink-muted)]">
           {copy.sectionHint}
         </p>
       </div>
@@ -57,7 +57,7 @@ export function FakeDoorPackagesPicker({
               role="radio"
               aria-checked={isSelected}
               onClick={() => onSelectPackage(pkg.id)}
-              className="text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black rounded-lg"
+              className="cursor-pointer text-left rounded-[14px] focus-visible:outline-[3px] focus-visible:outline-[var(--cs-pink-strong)] focus-visible:outline-offset-2"
             >
               <UiCard
                 tone={isSelected ? 'yellow' : 'surface'}
@@ -68,8 +68,26 @@ export function FakeDoorPackagesPicker({
                 <div className="flex flex-col justify-between gap-2 h-full">
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-1.5 min-h-[22px]">
-                      <span className="text-xs font-black uppercase tracking-wide text-black">
-                        {pkg.name}
+                      <span className="inline-flex items-center gap-1.5 min-w-0">
+                        <span
+                          aria-hidden="true"
+                          className={`inline-grid h-4 w-4 shrink-0 place-items-center rounded-full border-2 ${
+                            isSelected
+                              ? 'border-[var(--cs-border)] bg-[var(--cs-ink)] text-[var(--cs-surface)]'
+                              : 'border-[var(--cs-border)]/40 bg-[var(--cs-surface)]'
+                          }`}
+                        >
+                          {isSelected ? (
+                            <UiIcon
+                              icon={Check}
+                              size="xs"
+                              className="h-2.5 w-2.5"
+                            />
+                          ) : null}
+                        </span>
+                        <span className="text-xs font-black uppercase tracking-wide text-[var(--cs-ink)] truncate">
+                          {pkg.name}
+                        </span>
                       </span>
                       {pkg.badge ? (
                         <UiBadge tone={isSelected ? 'white' : 'mint'} size="default">
@@ -79,18 +97,18 @@ export function FakeDoorPackagesPicker({
                       ) : null}
                     </div>
                     <div className="flex items-baseline justify-between gap-1">
-                      <span className="text-lg font-black text-black">
+                      <span className="text-lg font-black text-[var(--cs-ink)]">
                         {pkg.credits} pagine
                       </span>
-                      <span className="text-base font-black text-black">
+                      <span className="text-base font-black text-[var(--cs-ink)] font-mono-num">
                         {pkg.priceLabel}
                       </span>
                     </div>
-                    <p className="text-xs font-bold text-neutral-800">
+                    <p className="text-xs font-bold text-[var(--cs-ink)]">
                       {pkg.unitPriceLabel}
                     </p>
                   </div>
-                  <p className="text-[11px] font-medium text-neutral-700 leading-snug">
+                  <p className="text-[11px] font-medium text-[var(--cs-ink-muted)] leading-snug">
                     {pkg.description}
                   </p>
                 </div>
@@ -109,7 +127,7 @@ export function FakeDoorPackagesPicker({
           loading={isSubmitting}
           onClick={() => onClickPay(activePackage.id)}
         >
-          <UiIcon icon={CreditCard} size="sm" />
+          {!isSubmitting ? <UiIcon icon={CreditCard} size="sm" /> : null}
           <span>
             {isSubmitting
               ? copy.payButtonSubmitting
@@ -118,18 +136,21 @@ export function FakeDoorPackagesPicker({
         </UiButton>
 
         {!canProceed ? (
-          <p className="text-xs font-medium text-neutral-700 text-center">
+          <p className="text-xs font-medium text-[var(--cs-ink-muted)] text-center">
             {preconditionReason || copy.preconditionsNote}
           </p>
         ) : null}
 
         {errorMessage ? (
-          <p
+          <UiCard
+            tone="danger"
+            padding="compact"
+            elevation="flat"
             role="alert"
-            className="text-xs font-bold text-red-700 bg-red-50 border-2 border-red-700 rounded-md px-3 py-2 text-center"
+            className="border-2 rounded-[10px] text-xs font-bold text-center"
           >
             {errorMessage}
-          </p>
+          </UiCard>
         ) : null}
       </div>
     </div>

@@ -20,6 +20,7 @@ export function FakeDoorBetaModal({
       open={open}
       title={copy.title}
       titleAs="h1"
+      closedByMode="closerequest"
       closeLabel="Chiudi finestra prova beta"
       onRequestClose={onRequestClose}
     >
@@ -30,18 +31,18 @@ export function FakeDoorBetaModal({
               <UiIcon icon={Sparkles} size="xs" />
               <span>{copy.badge}</span>
             </UiBadge>
-            <p className="text-sm font-semibold text-neutral-800 leading-relaxed">
+            <p className="text-sm font-semibold text-[var(--cs-ink)] leading-relaxed">
               {copy.lead}
             </p>
           </div>
 
           <UiCard tone="mint" padding="compact" elevation="sm">
-            <p className="text-sm font-black text-black leading-relaxed">
+            <p className="text-sm font-black text-[var(--cs-ink)] leading-relaxed">
               {copy.giftHighlight}
             </p>
           </UiCard>
 
-          <p className="text-xs font-medium text-neutral-700 leading-relaxed">
+          <p className="text-xs font-medium text-[var(--cs-ink-muted)] leading-relaxed">
             {copy.feedbackHint}
           </p>
 

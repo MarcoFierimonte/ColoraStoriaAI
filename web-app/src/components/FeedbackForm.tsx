@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { CheckCircle2, Send, Star } from 'lucide-react';
 import {
   FEEDBACK_COMMENT_MAX_LENGTH,
@@ -29,6 +29,7 @@ export interface FeedbackFormProps {
   generationContext?: FeedbackGenerationContext | null;
   autoFocusFirstField?: boolean;
   headingId?: string;
+  onDirtyChange?: (dirty: boolean) => void;
   onSubmitted?: (res: SubmitFeedbackResponse) => void;
   onClose?: () => void;
 }
@@ -43,6 +44,7 @@ export function FeedbackForm({
   generationContext = null,
   autoFocusFirstField = false,
   headingId,
+  onDirtyChange,
   onSubmitted,
   onClose,
 }: FeedbackFormProps) {
@@ -50,6 +52,7 @@ export function FeedbackForm({
   const ratingGroupId = `${formId}-rating`;
   const ratingHintId = `${formId}-rating-hint`;
   const photoCommentId = `${formId}-photo-comment`;
+  const photoCommentHintId = `${formId}-photo-comment-hint`;
   const generalId = `${formId}-general`;
   const generalCountId = `${formId}-general-count`;
   const errorId = `${formId}-error`;
@@ -70,6 +73,24 @@ export function FeedbackForm({
   const firstRadioRef = useRef<HTMLInputElement | null>(null);
   const photoCommentRef = useRef<HTMLTextAreaElement | null>(null);
   const generalTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const isDirty =
+    !submittedResponse &&
+    (variant === 'landing_generic'
+      ? generalFeedback.trim().length > 0
+      : photoRating !== null ||
+        photoComment.trim().length > 0 ||
+        generalFeedback.trim().length > 0);
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
+
+  useEffect(() => {
+    return () => {
+      onDirtyChange?.(false);
+    };
+  }, [onDirtyChange]);
 
   const clearValidationError = () => {
     if (errorMsg) setErrorMsg(null);
@@ -352,6 +373,14 @@ export function FeedbackForm({
                 (opzionale)
               </span>
             </label>
+            {photoRating === null ? (
+              <p
+                id={photoCommentHintId}
+                className="text-xs font-medium text-[var(--cs-ink-muted)]"
+              >
+                Per commentare il disegno seleziona anche un voto da 1 a 5 qui sopra.
+              </p>
+            ) : null}
             <UiTextarea
               ref={photoCommentRef}
               id={photoCommentId}
@@ -359,7 +388,14 @@ export function FeedbackForm({
               maxLength={FEEDBACK_COMMENT_MAX_LENGTH}
               disabled={isSubmitting}
               invalid={hasPhotoCommentError}
-              aria-describedby={hasPhotoCommentError ? errorId : undefined}
+              aria-describedby={
+                [
+                  photoRating === null ? photoCommentHintId : null,
+                  hasPhotoCommentError ? errorId : null,
+                ]
+                  .filter(Boolean)
+                  .join(' ') || undefined
+              }
               placeholder="Linee troppo sottili, dettagli mancanti, somiglianza…"
               value={photoComment}
               onChange={(event) => {
